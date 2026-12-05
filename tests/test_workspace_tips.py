@@ -107,7 +107,7 @@ class WorkspaceTipsTest(unittest.TestCase):
         # accepting a passing mention somewhere on a very long Help page.
         controls = {
             "dictation": ("Right Ctrl", "five minutes", "microphone"),
-            "dictate-draft": ("Import audio file", "24 MiB", "Use reviewed cleanup",
+            "dictate-draft": ("Import audio file", "splits longer recordings", "Use reviewed cleanup",
                               "Insert approved sections", "Clear recordings"),
             "ocr-import": ("Show unchecked thumbnails", "Online OCR sends", "raw", "LLM"),
             "speed-reader": ("Space", "Escape", "Flash (ms)", "Repeats", "flashing"),

@@ -26,7 +26,7 @@ Open **Scene tools → Dictate draft** when you want to read a longer piece alou
 
 The recording is split into sections at quiet points or after about 45 seconds, and each snippet is converted to text for you to review.
 
-**Import audio file** accepts WAV, MP3, M4A/MP4, AAC, FLAC, Ogg/Opus, WebM, AIFF, WMA, AMR and 3GP, up to 24 MiB per file. Longer recordings are split automatically; there's no separate duration limit. Conversion stays local and leaves your original file alone. Completed sections are kept if you cancel or a later stage fails.
+**Import audio file** accepts WAV, MP3, M4A/MP4, AAC, FLAC, Ogg/Opus, WebM, AIFF, WMA, AMR and 3GP. Verwrity splits longer recordings into sections automatically. Conversion stays local and leaves your original file alone. Completed sections are kept if you cancel or a later stage fails.
 
 You can keep the raw transcript or ask an LLM to clean it up. Cleanup tries to recover plausible spoken wording from imperfect recognition, including punctuation, paragraphing and small mishearings. You can choose whether to keep the 'raw' text-to-speech output or the 'cleaned up' version. **Model had no notes** means the raw text is available unchanged.
 

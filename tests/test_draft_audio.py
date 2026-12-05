@@ -28,7 +28,7 @@ def recording(seconds=1, rate=8000, channels=2):
 @unittest.skipUnless(importlib.util.find_spec("av"), "optional PyAV audio import extra")
 class AudioConversionTest(unittest.TestCase):
     def test_stereo_wav_resamples_to_complete_mono_16k_wav(self):
-        with wave.open(BytesIO(next(prepare_audio(recording())).audio), "rb") as audio:
+        with wave.open(BytesIO(next(prepare_audio(BytesIO(recording()))).audio), "rb") as audio:
             self.assertEqual((audio.getnchannels(), audio.getsampwidth(), audio.getframerate(), audio.getnframes()),
                 (1, 2, 16000, 16000))
             self.assertTrue(any(audio.readframes(16000)))
@@ -49,20 +49,19 @@ class AudioConversionTest(unittest.TestCase):
                     frame.planes[0].update(b"\x00\x08" * (rate // 10))
                     for packet in stream.encode(frame): container.mux(packet)
                     for packet in stream.encode(): container.mux(packet)
-                with wave.open(BytesIO(next(prepare_audio(output.getvalue())).audio), "rb") as decoded:
+                output.seek(0)
+                with wave.open(BytesIO(next(prepare_audio(output)).audio), "rb") as decoded:
                     self.assertEqual(decoded.getframerate(), 16000)
                     self.assertGreater(decoded.getnframes(), 0)
 
-    def test_invalid_empty_and_oversized_audio_are_rejected(self):
+    def test_invalid_and_empty_audio_are_rejected(self):
         for data in [b"", b"private words not audio", recording(0)]:
-            with self.subTest(size=len(data)), self.assertRaises(AudioImportError): list(prepare_audio(data))
-        with patch("verwrity.ai.draft_audio.MAX_IMPORT_BYTES", 8), self.assertRaises(AudioImportError):
-            list(prepare_audio(b"x" * 9))
+            with self.subTest(size=len(data)), self.assertRaises(AudioImportError): list(prepare_audio(BytesIO(data)))
 
     def test_recording_over_thirty_minutes_streams_bounded_contiguous_sections(self):
         # A low-rate WAV keeps the source small while genuinely decoding >30 min.
         end, count, maximum = 0, 0, 0
-        for section in prepare_audio(recording(31 * 60, rate=1000, channels=1)):
+        for section in prepare_audio(BytesIO(recording(31 * 60, rate=1000, channels=1))):
             self.assertEqual(section.start, end)
             self.assertLessEqual(section.end - section.start, 45.3)
             with wave.open(BytesIO(section.audio), "rb") as audio:
@@ -75,7 +74,7 @@ class AudioConversionTest(unittest.TestCase):
 
     def test_chunk_limit_reports_partial_completion_instead_of_silent_truncation(self):
         with patch("verwrity.ai.draft_audio.MAX_SECTION_SECONDS", 1), patch("verwrity.ai.draft_audio.MAX_SECTIONS", 2):
-            sections = prepare_audio(recording(4))
+            sections = prepare_audio(BytesIO(recording(4)))
             self.assertEqual(next(sections).start, 0)
             self.assertGreater(next(sections).end, 2)
             with self.assertRaisesRegex(AudioImportError, "500 sections"):
@@ -83,7 +82,7 @@ class AudioConversionTest(unittest.TestCase):
 
     def test_missing_optional_decoder_has_install_instructions(self):
         with patch.dict("sys.modules", {"av": None}), self.assertRaisesRegex(AudioImportError, "audio-import"):
-            list(prepare_audio(recording()))
+            list(prepare_audio(BytesIO(recording())))
 
 
 class AudioImportRouteTest(unittest.TestCase):
@@ -100,7 +99,10 @@ class AudioImportRouteTest(unittest.TestCase):
 
     def test_local_conversion_is_project_bound_no_store_and_never_calls_providers(self):
         self.assertEqual(self.context["audio_import_protocol"], "wav-sections-v2")
-        with patch("verwrity.web.routes.dictate_draft.prepare_audio", return_value=(section for section in [AudioSection(b"RIFF synthetic", 0, 1, False)])) as convert, \
+        def sections(source):
+            self.assertEqual(source.read(), b"encoded file")
+            yield AudioSection(b"RIFF synthetic", 0, 1, False)
+        with patch("verwrity.web.routes.dictate_draft.prepare_audio", side_effect=sections) as convert, \
                 patch("verwrity.ai.llm.HTTPChatClient.complete") as llm, \
                 patch("verwrity.ai.stt.FasterWhisperProvider.transcribe") as stt:
             response = self.client.post("/ai/dictate-draft/audio", data=b"encoded file", headers=self.headers,
@@ -111,17 +113,35 @@ class AudioImportRouteTest(unittest.TestCase):
         self.assertEqual(base64.b64decode(packets[0]["audio"]), b"RIFF synthetic")
         self.assertEqual(packets[-1], {"done": True})
         self.assertEqual(response.headers["Cache-Control"], "no-store")
-        convert.assert_called_once_with(b"encoded file")
+        convert.assert_called_once()
+        source, = convert.call_args.args
+        response.close()
+        self.assertTrue(source.closed)
         llm.assert_not_called(); stt.assert_not_called()
 
-    def test_stale_project_invalid_audio_and_size_do_not_disclose_input(self):
+    @unittest.skipUnless(importlib.util.find_spec("av"), "optional PyAV audio import extra")
+    def test_route_decodes_a_wav_above_the_default_request_limit(self):
+        # High-rate stereo crosses both old caps without a long decode.
+        data = recording(seconds=36, rate=192000)
+        self.assertGreater(len(data), self.app.config["MAX_CONTENT_LENGTH"])
+        with self.client.post("/ai/dictate-draft/audio", data=data, headers=self.headers,
+                content_type="application/octet-stream") as response:
+            self.assertEqual(response.status_code, 200)
+            section, done = [json.loads(line) for line in response.data.splitlines()]
+        self.assertEqual((section["start"], section["end"]), (0, 36))
+        self.assertEqual(done, {"done": True})
+        with wave.open(BytesIO(base64.b64decode(section["audio"])), "rb") as audio:
+            self.assertEqual(audio.getnframes(), 36 * 16000)
+
+    def test_stale_project_empty_and_invalid_audio_do_not_disclose_input(self):
         with patch("verwrity.web.routes.dictate_draft.prepare_audio") as convert:
             self.assertEqual(self.client.post("/ai/dictate-draft/audio", data=b"private", headers={
                 "X-Verwrity-Project": "stale"}).status_code, 409)
             convert.assert_not_called()
-        with patch("verwrity.web.routes.dictate_draft.MAX_IMPORT_BYTES", 8), \
-                patch("verwrity.web.routes.dictate_draft.prepare_audio") as convert:
-            self.assertEqual(self.client.post("/ai/dictate-draft/audio", data=b"123456789", headers=self.headers).status_code, 400)
+        with patch("verwrity.web.routes.dictate_draft.prepare_audio") as convert:
+            response = self.client.post("/ai/dictate-draft/audio", data=b"", headers=self.headers)
+            self.assertEqual(response.status_code, 400)
+            self.assertIn("non-empty", response.json["error"])
             convert.assert_not_called()
         with patch("verwrity.web.routes.dictate_draft.prepare_audio", side_effect=AudioImportError("No decodable audio.")):
             response = self.client.post("/ai/dictate-draft/audio", data=b"private audio", headers=self.headers)
@@ -148,8 +168,11 @@ class AudioImportRouteTest(unittest.TestCase):
                 self.fail("A cancelled response must not decode the next section")
             finally:
                 closed.append(True)
-        with patch("verwrity.web.routes.dictate_draft.prepare_audio", return_value=sections()):
+        with patch("verwrity.web.routes.dictate_draft.prepare_audio", return_value=sections()) as convert:
             response = self.client.post("/ai/dictate-draft/audio", data=b"encoded", headers=self.headers, buffered=False)
+            source, = convert.call_args.args
+            self.assertFalse(source.closed)
             self.assertFalse(closed)
             response.close()
             self.assertEqual(closed, [True])
+            self.assertTrue(source.closed)

@@ -337,22 +337,20 @@ async function importAudioFile(file) {
   if (!file || clearing || importing || ["recording", "opening", "pausing"].includes(phase)) return;
   if (window.verwrityQuickDictationActive) throw new Error("Finish quick dictation before importing audio.");
   if (context.audio_import_protocol !== "wav-sections-v2") throw new Error("Restart Verwrity and reopen Dictate draft to enable audio import.");
-  if (!file.size || file.size > 24 * 1024 * 1024) throw new Error("Choose a non-empty audio file of at most 24 MiB.");
+  if (!file.size) throw new Error("Choose a non-empty audio file.");
   checkInputSettings();
   const owner = draft, epoch = ++importEpoch;
   const sttConfiguration = context.configurations.stt, prepareCleanup = $("cleanup").checked;
   const cancelled = () => disposed || owner !== draft || epoch !== importEpoch;
   const controller = new AbortController(); controllers.add(controller);
-  const timeout = setTimeout(() => controller.abort(), 2 * 60 * 1000);
   let imported = 0, importedSeconds = 0;
   const origin = owner.elapsed;
   importing = true; phase = "importing"; error = "";
-  importMessage = "Converting audio locally…"; window.verwrityDraftRecording = true; render();
+  importMessage = "Preparing audio for local conversion…"; window.verwrityDraftRecording = true; render();
   try {
     const response = await fetch("/ai/dictate-draft/audio", { method: "POST", body: file,
       headers: { "Content-Type": "application/octet-stream", "X-Verwrity-Project": owner.projectId }, signal: controller.signal });
     if (!response.ok) { const failure = await response.json(); throw new Error(failure.error || "Audio conversion failed."); }
-    clearTimeout(timeout);
     if (cancelled()) return;
     const result = await readImportedAudio(response, async info => {
       // Keep the same small retained-audio queue as microphone capture. Reading
@@ -387,7 +385,7 @@ async function importAudioFile(file) {
     importMessage = imported ? `Import stopped after ${Math.floor(importedSeconds / 60)}:${String(Math.floor(importedSeconds % 60)).padStart(2, "0")} (${imported} sections). Those sections are retained. Reimporting the whole file would repeat them.` : "Audio import did not finish. Existing dictation is retained; you can retry the original file.";
     throw failure;
   } finally {
-    clearTimeout(timeout); controllers.delete(controller);
+    controllers.delete(controller);
     if (!cancelled()) { importing = false; window.verwrityDraftRecording = false; finishStatus(); }
   }
 }

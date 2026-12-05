@@ -3,8 +3,11 @@
 from copy import deepcopy
 import base64
 import json
+from shutil import copyfileobj
+from tempfile import TemporaryFile
 from flask import Blueprint, Response, current_app, jsonify, request
-from verwrity.ai.draft_audio import AudioImportError, IMPORT_PROTOCOL, MAX_IMPORT_BYTES, prepare_audio
+from werkzeug.wsgi import get_input_stream
+from verwrity.ai.draft_audio import AudioImportError, IMPORT_PROTOCOL, prepare_audio
 
 from verwrity.ai.dictate_draft import (CLEANUP_PROTOCOL, cleanup_prompt, configuration_hash, review_cleanup,
     vocabulary, vocabulary_prompt, validate_vocabulary)
@@ -41,21 +44,30 @@ def context():
 
 @draft_blueprint.post("/ai/dictate-draft/audio")
 def import_audio():
-    # Only local conversion happens here. No provider call, manuscript input,
-    # temporary upload file, or project lock held during decoding.
+    # Conversion stays local and runs outside the project lock.
     with PROJECT_LOCK:
         store = active_store()
         store.ensure_current()
         if request.headers.get("X-Verwrity-Project") != str(store.get().project_id):
             return jsonify(error="The active project changed. Reopen Dictate draft before importing audio."), 409
-    if request.content_length and request.content_length > MAX_IMPORT_BYTES:
-        return jsonify(error="Choose an audio file of at most 24 MiB."), 400
-    data = request.stream.read(MAX_IMPORT_BYTES + 1)
     try:
-        sections = prepare_audio(data)
-        first = next(sections)
+        # Bypass Flask's default body limit for this route. PyAV needs a
+        # seekable input, so spool to disk in bounded reads.
+        source = TemporaryFile()
+        try:
+            copyfileobj(get_input_stream(request.environ), source, length=1024 * 1024)
+            if not source.tell():
+                raise AudioImportError("Choose a non-empty audio file.")
+            source.seek(0)
+            sections = prepare_audio(source)
+            first = next(sections)
+        except BaseException:
+            source.close()
+            raise
     except AudioImportError as error:
         return jsonify(error=str(error)), 400
+    except OSError:
+        return jsonify(error="Could not save the audio temporarily for local conversion. Check the available disk space and try again."), 500
     def stream():
         def packet(section):
             return json.dumps({"audio": base64.b64encode(section.audio).decode("ascii"),
@@ -69,7 +81,9 @@ def import_audio():
             yield json.dumps({"error": str(error)}) + "\n"
         finally:
             sections.close()
-    return Response(stream(), mimetype="application/x-ndjson")
+    response = Response(stream(), mimetype="application/x-ndjson")
+    response.call_on_close(source.close)
+    return response
 
 
 @draft_blueprint.post("/ai/dictate-draft/<action>")

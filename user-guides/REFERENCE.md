@@ -254,7 +254,7 @@ The recorder divides the session into sections around pauses in your speech, wit
 
 #### Importing an audio file
 
-You can also import an existing voice note or recording, up to 24 MiB per file. Supported formats include WAV, MP3, M4A/MP4, AAC, FLAC, OGG, Opus, WebM, AIFF, WMA, AMR and 3GP, subject to the decoder supporting the file's codec. Decoding and splitting happen locally, and the original file isn't changed.
+You can also import an existing voice note or recording. Supported formats include WAV, MP3, M4A/MP4, AAC, FLAC, OGG, Opus, WebM, AIFF, WMA, AMR and 3GP, subject to the decoder supporting the file's codec. There’s no per-file size limit. Verwrity uses temporary disk space to decode and split the recording locally, leaving the original file alone.
 
 If audio import isn't installed, add it from the project folder:
 

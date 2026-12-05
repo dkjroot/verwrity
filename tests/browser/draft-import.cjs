@@ -110,7 +110,7 @@ function wav(seconds, rate = 16000) {
     await page.locator("#dictate-draft-dialog").waitFor({ state: "hidden" });
     assert.equal(await page.evaluate(() => window.verwrityEditor.getText()),
       "Before My approved first section.\n\nMy unapproved second-section edit.\n\nI read section 3.\n\ni read section 4. after");
-    await page.locator(".ProseMirror").focus(); await page.keyboard.press("Control+z");
+    await page.locator(".ProseMirror").focus(); await page.keyboard.press("ControlOrMeta+z");
     assert.equal(await page.evaluate(() => window.verwrityEditor.getText()), "Before after");
     await open();
     assert(await page.locator("[data-draft-approve-all]").isDisabled(), "inserted receipts remain excluded from bulk approval");
@@ -167,7 +167,8 @@ function wav(seconds, rate = 16000) {
     await click("new"); await page.locator("[data-app-dialog-accept]").click();
     await page.waitForFunction(() => document.querySelector("[data-draft-status]").textContent.startsWith("idle"));
     holdSpeech = true; releaseSpeech = undefined;
-    await upload(wav(31 * 60, 1000));
+    // Cross both the old 24 MiB import cap and Flask's 25 MiB default.
+    await upload(wav(31 * 60, 8000));
     await page.waitForFunction(() => /Waiting for transcription/.test(document.querySelector("[data-draft-import-status]").textContent));
     const waiting = await retained();
     assert.equal(waiting.chunks.length, 5, "long imports pause stream consumption at five pending audio sections");

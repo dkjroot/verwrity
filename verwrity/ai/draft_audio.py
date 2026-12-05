@@ -6,7 +6,6 @@ from io import BytesIO
 import sys
 import wave
 
-MAX_IMPORT_BYTES = 24 * 1024 * 1024
 IMPORT_RATE = 16000
 IMPORT_PROTOCOL = "wav-sections-v2"
 MAX_SECTIONS = 500
@@ -71,17 +70,15 @@ def _sections(blocks):
     if pending: yield section()
 
 
-def prepare_audio(data: bytes):
-    """Yield independent WAVs as decoding progresses; no recording-duration cap."""
-    if not data or len(data) > MAX_IMPORT_BYTES:
-        raise AudioImportError("Choose a non-empty audio file of at most 24 MiB.")
+def prepare_audio(encoded_audio):
+    """Decode a seekable audio file into independent WAV sections."""
     try:
         import av
     except ImportError:
         raise AudioImportError("Audio file import needs PyAV. Install it with pip install -e '.[audio-import]', then restart Verwrity.") from None
     try:
         resampler = av.AudioResampler(format="s16", layout="mono", rate=IMPORT_RATE)
-        with av.open(BytesIO(data), mode="r", options={"protocol_whitelist": "pipe"}) as source:
+        with av.open(encoded_audio, mode="r", options={"protocol_whitelist": "pipe"}) as source:
             def blocks():
                 for frame in source.decode(audio=0):
                     frame.pts = None
