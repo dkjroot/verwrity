@@ -278,7 +278,10 @@ async function open() {
     }
     setVocabulary([...context.terms, ...(draft.extraVocabulary || "").split(/[,\n]/)].map(term => term.trim()).filter(Boolean).join("\n"));
     const { stt, llm } = context.settings;
-    $("providers").textContent = `Speech: ${stt.provider} · ${stt.model || stt.model_path || "local model not configured"} · ${stt.provider === "faster_whisper" ? "offline" : stt.endpoint}. Cleanup: ${llm.standard} · ${llm.model || "not configured"} · ${llm.endpoint}. Raw-only mode needs no LLM.`;
+    const speech = stt.provider === "faster_whisper"
+      ? `Faster Whisper · ${stt.model_path || "local model not configured"} · offline`
+      : `${stt.model || "model not configured"} · ${stt.endpoint}`;
+    $("providers").textContent = `Speech: ${speech}. Cleanup: ${llm.standard} · ${llm.model || "not configured"} · ${llm.endpoint}. Raw-only mode needs no LLM.`;
     if (!cleanupCompatible()) $("providers").textContent += " Restart Verwrity, then reopen this panel to enable the updated section cleanup. Your dictation is retained; raw-only recording remains available.";
     $("consent-label").hidden = local(llm.endpoint);
     $("consent-text").textContent = `I allow each section's raw transcript and selected words to go to ${llm.endpoint} for cleanup.`;

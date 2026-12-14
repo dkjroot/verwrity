@@ -738,11 +738,16 @@ ol, ul { padding-left: 20px; }
   border-color: var(--line);
 }
 .writing-restore-controls[hidden], .writing-restore-controls button[hidden] { display: none; }
+.workspace-control-icon { display: none; }
 
 /* Exact +28px top-padding delta when toolbar is hidden / maximized */
 body[data-editor-maximized="true"] .manuscript,
 body[data-toolbar-hidden="true"] .manuscript { padding-top: 38px; }
 body[data-toolbar-hidden="true"] .wiki-heading { padding-right: 108px; }
+body:has(> .workspace[data-focus-mode="focus"]) > .writing-restore-controls { top: 10px; left: 14px; right: auto; }
+body:has(> .workspace[data-focus-mode="focus"]) .writing-restore-actions { left: 0; right: auto; }
+.writing-workspace:is([data-editor-maximized="true"], [data-toolbar-hidden="true"]) .workspace[data-focus-mode="focus"] .manuscript { padding-top: 10px; }
+.writing-workspace:is([data-editor-maximized="true"], [data-toolbar-hidden="true"]) .workspace[data-focus-mode="focus"] .manuscript-heading-label { margin-left: 112px; }
 
 /* ==========================================================================
    Left Sidebar — Storyboard Panel
@@ -983,11 +988,12 @@ body[data-toolbar-hidden="true"] .wiki-heading { padding-right: 108px; }
   gap: 10px;
   margin-bottom: 8px;
 }
+.manuscript-heading-label { display: contents; }
 .focus-scene-navigation, .focus-word-counts { display: none; }
 .workspace[data-focus-mode="focus"] .manuscript { container-type: inline-size; }
 .workspace[data-focus-mode="focus"] .manuscript > .panel-heading {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);
 }
 .workspace[data-focus-mode="focus"] .focus-scene-navigation,
 .workspace[data-focus-mode="focus"] .focus-word-counts {
@@ -998,22 +1004,39 @@ body[data-toolbar-hidden="true"] .wiki-heading { padding-right: 108px; }
   grid-column: 2;
   justify-self: center;
 }
-.workspace[data-focus-mode="focus"] .manuscript-heading-status {
-  grid-column: 3;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 5px 10px;
+.workspace[data-focus-mode="focus"] .focus-word-counts {
+  justify-self: end;
+  white-space: nowrap;
 }
-.workspace[data-focus-mode="focus"] .save-indicator { flex-wrap: wrap; justify-content: flex-end; }
-@container (max-width: 560px) {
+.workspace[data-focus-mode="focus"] .manuscript-heading-label {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 10px;
+}
+.workspace[data-focus-mode="focus"] .manuscript-heading-label h2 { flex-wrap: nowrap; white-space: nowrap; }
+.workspace[data-focus-mode="focus"] .manuscript-scene-title,
+.workspace[data-focus-mode="focus"] .save-indicator .status {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.workspace[data-focus-mode="focus"] .save-indicator { min-width: 0; flex: 0 1 auto; }
+.workspace[data-focus-mode="focus"] .save-indicator .status::before { display: inline-block; margin-right: 6px; }
+.workspace[data-focus-mode="focus"] .save-indicator button { white-space: nowrap; }
+@container (max-width: 650px) {
   .workspace[data-focus-mode="focus"] .manuscript > .panel-heading {
-    grid-template-columns: minmax(0, 1fr) auto;
-    row-gap: 5px;
+    gap: 5px;
   }
-  .focus-scene-navigation { grid-column: 1 / -1; grid-row: 1; }
-  .workspace[data-focus-mode="focus"] .manuscript-heading-status { grid-column: 2; }
+  .focus-scene-navigation-label { display: none; }
+  .focus-word-counts .manuscript-count-status { padding-inline: 5px; }
+}
+@media (max-width: 700px) {
+  body:has(> .workspace[data-focus-mode="focus"]) .workspace-control-label,
+  body:has(> .workspace[data-focus-mode="focus"]) .writing-restore-controls > summary::after { display: none; }
+  body:has(> .workspace[data-focus-mode="focus"]) .workspace-control-icon { display: inline; }
+  .writing-workspace:is([data-editor-maximized="true"], [data-toolbar-hidden="true"]) .workspace[data-focus-mode="focus"] .manuscript-heading-label { margin-left: 42px; }
 }
 .manuscript > .panel-heading h2 {
   min-width: 0;

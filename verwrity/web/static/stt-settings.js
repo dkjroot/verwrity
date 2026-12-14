@@ -4,7 +4,7 @@ let defaultDownloadDirectory = "";
 let savedTokenEndpoint = "";
 const presets = {
   local: { endpoint: "http://localhost:8080/v1", model: "whisper-1" },
-  openai: { endpoint: "https://api.openai.com/v1", model: "whisper-1" },
+  openai: { endpoint: "https://api.openai.com/v1", model: "gpt-transcribe" },
   groq: { endpoint: "https://api.groq.com/openai/v1", model: "whisper-large-v3-turbo" },
 };
 

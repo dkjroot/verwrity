@@ -70,6 +70,7 @@ window.verwrityAllowUnload = () => { allowUnload = true; };
 function setSaveStatus(message, state) {
   if (!saveStatus) return;
   saveStatus.textContent = message;
+  saveStatus.title = message;
   saveStatus.dataset.state = state;
   if (retrySaveButton) retrySaveButton.hidden = state !== "error";
 }

@@ -92,6 +92,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
     await settings.locator('[name="endpoint"]').fill("https://another.example/v1");
     assert.equal(await settings.locator('[name="remote_consent"]').isChecked(), false);
     await settings.locator('[data-stt-preset]').selectOption("openai");
+    assert.equal(await settings.locator('[name="model"]').inputValue(), "gpt-transcribe");
     assert.equal(await settings.locator('[name="token"]').evaluate(input => input.required), true, "A key saved for Groq cannot satisfy OpenAI's requirement");
     await settings.locator("[data-stt-preset]").selectOption("local");
     await settings.locator('button[type="submit"]').click();

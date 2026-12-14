@@ -189,9 +189,13 @@ class OpenAITranscriptionProvider:
             raise STTConfigurationError("Acknowledge the online audio disclosure in AI Models first.")
         boundary = "verwrity-" + uuid4().hex
         body = bytearray()
-        for key, value in {"model": settings["model"], "response_format": "json", "language": settings["language"]}.items():
-            if value:
-                body.extend(f'--{boundary}\r\nContent-Disposition: form-data; name="{key}"\r\n\r\n{value}\r\n'.encode())
+        fields = {"model": settings["model"], "response_format": "json"}
+        if settings["language"]:
+            # OpenAI's newer model uses a list of hints. Legacy and compatible APIs use a single hint.
+            language_field = "languages[]" if urlparse(endpoint).hostname == "api.openai.com" and settings["model"] == "gpt-transcribe" else "language"
+            fields[language_field] = settings["language"]
+        for key, value in fields.items():
+            body.extend(f'--{boundary}\r\nContent-Disposition: form-data; name="{key}"\r\n\r\n{value}\r\n'.encode())
         extension = AUDIO_TYPES[audio.media_type]
         body.extend(f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="dictation.{extension}"\r\nContent-Type: {audio.media_type}\r\n\r\n'.encode())
         body.extend(audio.data)

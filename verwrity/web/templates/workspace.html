@@ -35,7 +35,7 @@
 {% include '_speed_reader.html' %}
 {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
 <details class="writing-restore-controls" hidden>
-  <summary aria-label="Writing workspace controls" title="Restore writing workspace">Workspace</summary>
+  <summary aria-label="Writing workspace controls" title="Restore writing workspace"><span class="workspace-control-label">Workspace</span><span class="workspace-control-icon" aria-hidden="true">☰</span></summary>
   <div class="writing-restore-actions">
   <button type="button" data-restore-editor hidden>Show editor controls</button>
   <button type="button" data-exit-focus hidden>Exit focus</button>
@@ -88,18 +88,18 @@
   <div class="column-resizer storyboard-resizer" data-column-resizer="storyboard" role="separator" aria-orientation="vertical" aria-label="Resize storyboard panel" aria-controls="storyboard-panel" tabindex="0"></div>
   <section class="panel manuscript">
     <div class="panel-heading">
-      <h2>Manuscript{% if active_scene %} <span class="manuscript-scene-title" data-manuscript-scene-title="{{ active_scene.id }}"{% if active_scene.note_color or word_counts.active_color %} style="--scene-note-color: {{ active_scene.note_color or word_counts.active_color }}"{% endif %}>{{ active_scene.title }}</span>{% endif %}</h2>
+      <div class="manuscript-heading-label">
+        <h2>Manuscript{% if active_scene %} <span class="manuscript-scene-title" data-manuscript-scene-title="{{ active_scene.id }}"{% if active_scene.note_color or word_counts.active_color %} style="--scene-note-color: {{ active_scene.note_color or word_counts.active_color }}"{% endif %}>{{ active_scene.title }}</span>{% endif %}</h2>
+        <div class="save-indicator"><span class="status" data-save-status role="status" aria-live="polite">Draft saved</span><button type="button" class="retry-save" data-retry-save hidden>Retry save</button><span class="analysis-stale-status" data-analysis-stale-status role="status" aria-live="polite" hidden>Analysis is stale</span><button type="button" class="retry-save" data-rerun-analysis hidden>Rerun analysis</button></div>
+      </div>
       {% set can_cycle = current_scenes|length > 1 and active.index is not none %}
       <nav class="focus-scene-navigation" aria-label="Scene navigation">
-        <button type="submit"{% if can_cycle %} form="select-scene-{{ current_scenes[active.index - 1].id }}"{% else %} disabled{% endif %}>Previous scene</button>
-        <button type="submit"{% if can_cycle %} form="select-scene-{{ current_scenes[(active.index + 1) % (current_scenes|length)].id }}"{% else %} disabled{% endif %}>Next scene</button>
+        <button type="submit" aria-label="Previous scene" title="Previous scene"{% if can_cycle %} form="select-scene-{{ current_scenes[active.index - 1].id }}"{% else %} disabled{% endif %}><span aria-hidden="true">←</span><span class="focus-scene-navigation-label">Previous scene</span></button>
+        <button type="submit" aria-label="Next scene" title="Next scene"{% if can_cycle %} form="select-scene-{{ current_scenes[(active.index + 1) % (current_scenes|length)].id }}"{% else %} disabled{% endif %}><span aria-hidden="true">→</span><span class="focus-scene-navigation-label">Next scene</span></button>
       </nav>
-      <div class="manuscript-heading-status">
-        <div class="save-indicator"><span class="status" data-save-status role="status" aria-live="polite">Draft saved</span><button type="button" class="retry-save" data-retry-save hidden>Retry save</button><span class="analysis-stale-status" data-analysis-stale-status role="status" aria-live="polite" hidden>Analysis is stale</span><button type="button" class="retry-save" data-rerun-analysis hidden>Rerun analysis</button></div>
-        <div class="focus-word-counts" role="group" aria-label="Word counts">
-          <span class="manuscript-count-status" title="Words in this scene">Scene <span data-focus-scene-word-count>{{ word_counts.active }}</span></span>
-          <span class="manuscript-count-status" title="Total words in the current manuscript">Project <span data-manuscript-word-count>{{ word_counts.total }}</span></span>
-        </div>
+      <div class="focus-word-counts" role="group" aria-label="Word counts">
+        <span class="manuscript-count-status" title="Words in this scene">Scene <span data-focus-scene-word-count>{{ word_counts.active }}</span></span>
+        <span class="manuscript-count-status" title="Total words in the current manuscript">Project <span data-manuscript-word-count>{{ word_counts.total }}</span></span>
       </div>
     </div>
     <div class="editor-toolbar" aria-label="Writing view options">
