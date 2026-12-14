@@ -608,6 +608,7 @@ textarea:focus {
 .workspace[data-focus-mode="focus"] .project-question-dock,
 .workspace[data-focus-mode="focus"] .project-question-progress,
 .workspace[data-focus-mode="focus"] .text-analysis-progress,
+.workspace[data-focus-mode="focus"] [data-writing-count-status],
 .workspace[data-focus-mode="focus"] [data-toggle-ai-highlight] { display: none; }
 
 /* Panels */
@@ -982,6 +983,38 @@ body[data-toolbar-hidden="true"] .wiki-heading { padding-right: 108px; }
   gap: 10px;
   margin-bottom: 8px;
 }
+.focus-scene-navigation, .focus-word-counts { display: none; }
+.workspace[data-focus-mode="focus"] .manuscript { container-type: inline-size; }
+.workspace[data-focus-mode="focus"] .manuscript > .panel-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+}
+.workspace[data-focus-mode="focus"] .focus-scene-navigation,
+.workspace[data-focus-mode="focus"] .focus-word-counts {
+  display: flex;
+  gap: 5px;
+}
+.focus-scene-navigation {
+  grid-column: 2;
+  justify-self: center;
+}
+.workspace[data-focus-mode="focus"] .manuscript-heading-status {
+  grid-column: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px 10px;
+}
+.workspace[data-focus-mode="focus"] .save-indicator { flex-wrap: wrap; justify-content: flex-end; }
+@container (max-width: 560px) {
+  .workspace[data-focus-mode="focus"] .manuscript > .panel-heading {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 5px;
+  }
+  .focus-scene-navigation { grid-column: 1 / -1; grid-row: 1; }
+  .workspace[data-focus-mode="focus"] .manuscript-heading-status { grid-column: 2; }
+}
 .manuscript > .panel-heading h2 {
   min-width: 0;
   margin: 0;
@@ -1064,6 +1097,7 @@ body[data-toolbar-hidden="true"] .wiki-heading { padding-right: 108px; }
 }
 .editor-toolbar select,
 .editor-toolbar button,
+.focus-scene-navigation button,
 .editor-menu summary {
   height: 28px;
   display: inline-flex;
@@ -1080,11 +1114,13 @@ body[data-toolbar-hidden="true"] .wiki-heading { padding-right: 108px; }
   white-space: nowrap;
 }
 .editor-toolbar button:hover:not(:disabled),
+.focus-scene-navigation button:hover:not(:disabled),
 .editor-menu summary:hover {
   background: var(--glass-control-hover);
   border-color: var(--line-strong);
 }
-.editor-toolbar button { cursor: pointer; }
+.editor-toolbar button, .focus-scene-navigation button:not(:disabled) { cursor: pointer; }
+.focus-scene-navigation button:disabled { opacity: .45; }
 .editor-toolbar button[aria-pressed="true"] {
   border-color: var(--accent);
   background: var(--accent-soft);
