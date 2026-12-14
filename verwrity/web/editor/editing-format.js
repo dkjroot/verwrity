@@ -1,5 +1,5 @@
 import { Extension } from "@tiptap/core";
-import { Plugin, PluginKey } from "@tiptap/pm/state";
+import { Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { closeHistory } from "@tiptap/pm/history";
 import { Fragment, Slice } from "@tiptap/pm/model";
@@ -174,13 +174,18 @@ export function editingFormatControls(editor, canEdit) {
     editor.view.focus();
   });
   editor.view.dom.addEventListener("keydown", event => {
-    if (event.key === "Tab" && !event.shiftKey && !event.ctrlKey && !event.metaKey && canEdit()) {
-      const { $from, empty } = editor.state.selection;
-      const prefix = $from.parent.textBetween(0, $from.parentOffset, "", "\n");
-      if (empty && paragraphIndentation(prefix) === prefix) {
-        event.preventDefault();
-        editor.commands.insertContent("\t");
-      }
+    if (event.key !== "Tab" || event.shiftKey || event.ctrlKey || event.metaKey || event.altKey
+        || event.isComposing || !editor.isEditable) return;
+    const { $head } = editor.state.selection;
+    if (!$head.parent.isTextblock) return;
+    event.preventDefault();
+    const prefix = $head.parent.textBetween(0, $head.parentOffset, "", "\n");
+    const tr = closeHistory(editor.state.tr);
+    tr.setSelection(TextSelection.create(tr.doc, $head.pos));
+    if ($head.parent.type.name === "paragraph" && paragraphIndentation(prefix) !== prefix) {
+      tr.split($head.pos);
     }
+    editor.view.dispatch(tr.insertText("\t").scrollIntoView());
+    editor.view.dispatch(closeHistory(editor.state.tr));
   });
 }

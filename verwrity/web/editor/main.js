@@ -53,12 +53,22 @@ let caretMovementEnabled = false;
 let sourceGeneration = 0;
 
 const cursorMovementKeys = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown", "Delete"]);
-function handleTypewriterKeyDown(_view, event) {
+function handleTypewriterKeyDown(event) {
   if (!typewriterMode || caretMovementEnabled) return false;
   const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
   const undoOrSelectionShortcut = (event.ctrlKey || event.metaKey) && ["a", "z", "y"].includes(key);
   if (!cursorMovementKeys.has(event.key) && !undoOrSelectionShortcut) return false;
   event.preventDefault();
+  return true;
+}
+
+function handleEditorKeyDown(view, event) {
+  if (handleTypewriterKeyDown(event)) return true;
+  if ((event.key !== "Home" && event.key !== "End") || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return false;
+  const selection = view.root.getSelection();
+  if (!selection?.modify || !view.dom.contains(selection.focusNode)) return false;
+  // The browser's selection knows the visual line boundaries, including wrapped lines.
+  selection.modify(event.shiftKey ? "extend" : "move", event.key === "Home" ? "backward" : "forward", "lineboundary");
   return true;
 }
 
@@ -119,7 +129,7 @@ const editor = new Editor({
   content: textToHtml(initialText),
   editorProps: {
     handleScrollToSelection: () => writingView?.scrollToSelection() || false,
-    handleKeyDown: handleTypewriterKeyDown,
+    handleKeyDown: handleEditorKeyDown,
     handleClick: () => typewriterMode && !caretMovementEnabled,
     handleDOMEvents: {
       mousedown: (view, event) => {

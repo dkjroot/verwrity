@@ -19,6 +19,16 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
       window.verwrityEditor.setText(text);
       window.dispatchEvent(new Event("verwrity-editor-change"));
     }, text);
+    const placeCaret = async offset => {
+      await page.locator(".ProseMirror").focus();
+      await page.evaluate(start => {
+        window.verwrityEditor.selectSourceRange(start, start + 1);
+        document.getSelection().collapseToStart();
+      }, offset);
+      await page.waitForFunction(start => window.verwrityEditor.getCaretOffset() === start
+        && !window.verwrityEditor.getSelectedRange(), offset);
+    };
+    const waitForCaret = offset => page.waitForFunction(start => window.verwrityEditor.getCaretOffset() === start, offset);
     const viewMenu = page.locator(".view-menu");
     await viewMenu.evaluate(el => { el.open = true; });
     await page.locator("[data-view-mode]").selectOption("pages");
@@ -29,11 +39,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
     await setText(pagedSource.replace(`\t${typedIndent}`, typedIndent));
     await page.waitForFunction(() => document.querySelectorAll(".rm-page-break").length > 2);
     const offset = pagedSource.indexOf(typedIndent) - 1;
-    await page.locator(".ProseMirror").focus();
-    await page.evaluate(start => window.verwrityEditor.selectSourceRange(start, start + 1), offset);
-    await page.evaluate(() => document.getSelection().collapseToStart());
-    await page.waitForFunction(start => window.verwrityEditor.getCaretOffset() === start
-      && !window.verwrityEditor.getSelectedRange(), offset);
+    await placeCaret(offset);
     await page.keyboard.press("Tab");
     assert.equal(await read(), pagedSource, "Tab inserts the indent at the start of the paragraph");
     const splitIndents = await page.locator('p[data-paragraph-kind="running"]').evaluateAll(paragraphs =>
@@ -53,6 +59,47 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
     assert.deepEqual(splitIndents, [], "page breaks keep the indent on the same line as the start of the paragraph");
     assert.equal(await read(), pagedSource, "pagination preserves the typed indentation");
     await page.locator("[data-view-mode]").selectOption("continuous");
+    await setText("First sentence. Second sentence.");
+    const splitAt = "First sentence. ".length;
+    await placeCaret(splitAt);
+    await page.keyboard.press("Tab");
+    assert.equal(await read(), "First sentence. \n\n\tSecond sentence.", "Tab splits at the caret and indents the new paragraph");
+    assert.equal(await page.evaluate(() => window.verwrityEditor.getCaretOffset()), splitAt + 3);
+    assert(await page.locator(".ProseMirror").evaluate(element => element === document.activeElement), "Tab keeps focus in the manuscript");
+    await page.keyboard.press("ControlOrMeta+z");
+    assert.equal(await read(), "First sentence. Second sentence.", "One undo rejoins the paragraph and removes its indent");
+
+    const lines = "First line\nMiddle line\nLast line";
+    await setText(lines);
+    const lineStart = lines.indexOf("Middle");
+    const lineEnd = lines.indexOf("\n", lineStart);
+    await placeCaret(lineStart + 4);
+    await page.keyboard.press("Home");
+    await waitForCaret(lineStart);
+    await page.keyboard.press("End");
+    await waitForCaret(lineEnd);
+    await page.keyboard.press("Shift+Home");
+    await page.waitForFunction(({ start, end }) => {
+      const selected = window.verwrityEditor.getSelectedRange();
+      return selected?.start === start && selected.end === end;
+    }, { start: lineStart, end: lineEnd });
+    assert.equal(await read(), lines, "Home and End move within a line without modifying the manuscript");
+
+    const wrapped = "A long line with several words. ".repeat(30).trimEnd();
+    await setText(wrapped);
+    const insideWrappedLine = wrapped.indexOf("several", Math.floor(wrapped.length / 2)) + 3;
+    await placeCaret(insideWrappedLine);
+    await page.keyboard.press("Home");
+    await page.waitForFunction(offset => {
+      const caret = window.verwrityEditor.getCaretOffset();
+      return caret > 0 && caret < offset;
+    }, insideWrappedLine);
+    await placeCaret(insideWrappedLine);
+    await page.keyboard.press("End");
+    await page.waitForFunction(({ offset, length }) => {
+      const caret = window.verwrityEditor.getCaretOffset();
+      return caret > offset && caret < length;
+    }, { offset: insideWrappedLine, length: wrapped.length });
     const paragraphs = [
       '\u00a0 \u00a0 Narration with\u00a0a non-breaking space.',
       '\u00a0 \u00a0 "The sign says residents only," said the child.',

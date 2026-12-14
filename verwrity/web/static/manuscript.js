@@ -525,7 +525,14 @@ document.querySelectorAll(".storyboard form").forEach((form) => form.addEventLis
   if (event.defaultPrevented) return;
   event.preventDefault();
   if (form.action.includes("/scene/select/")) {
-    await window.verwritySceneNavigation.submit(form);
+    const startAtTop = event.submitter?.closest(".focus-scene-navigation");
+    await window.verwritySceneNavigation.submit(form, () => {
+      if (!startAtTop) return;
+      const sceneId = form.closest(".scene-row").dataset.sceneId;
+      // The editor starts at the top when there is no saved position to restore.
+      try { sessionStorage.removeItem(`verwrity-writing-position:${sourceProjectId}:${sceneId}`); }
+      catch (_) { /* The editor already starts at the top without storage. */ }
+    });
     return;
   }
   if (!(await window.verwritySaveActiveScene())) return;
