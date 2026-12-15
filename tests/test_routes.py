@@ -359,10 +359,17 @@ class WorkspaceRoutesTest(unittest.TestCase):
         response = self.client.post("/scene/add", data={"scene_title": "New scene", "scene_summary": "A new beat."})
 
         self.assertEqual(response.status_code, 302)
-        self.assertEqual(self.store.get().scenes[-1].title, "New scene")
-        self.assertEqual(self.store.get().scenes[-1].summary, "A new beat.")
+        added = self.store.get().scenes[-1]
+        self.assertEqual(added.title, "New scene")
+        self.assertEqual(added.summary, "A new beat.")
         with self.client.session_transaction() as session:
-            self.assertEqual(session["active_scene_id"], str(self.store.get().scenes[-1].id))
+            self.assertEqual(session["active_scene_id"], str(added.id))
+        html = self.client.get(response.headers["Location"]).get_data(as_text=True)
+        self.assertIn(
+            f'<li class="scene-row selected has-note-color" data-scene-id="{added.id}" '
+            'style="--scene-note-color: #f5e8a9">',
+            html,
+        )
 
     def test_storyboard_saves_order_and_descriptions_then_returns_to_writing(self) -> None:
         scenes = self.store.get().current_scenes()

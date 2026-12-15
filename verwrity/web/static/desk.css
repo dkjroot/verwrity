@@ -74,6 +74,7 @@
   height: 36px;
   background: url(quill.svg) no-repeat center/contain;
 }
+.toolbar h1:has(.brand-mark)::before { content: none; }
 [data-theme="light"] .toolbar h1::before { filter: brightness(.63) saturate(1.9); }
 .toolbar .project-name {
   margin-inline: 8px;
@@ -395,7 +396,8 @@
 .editor-toolbar > .analysis-menu > .editor-menu-content { width: min(350px, 100cqw); }
 .editor-toolbar .analysis-status:empty { display: none; }
 .manuscript-count-status { padding-right: 9px; border-right: 1px solid var(--line); }
-body:is([data-editor-maximized="true"], [data-manuscript-controls-hidden="true"]) .manuscript-count-status { display: none; }
+[data-editor-maximized="true"] [data-writing-count-status],
+[data-manuscript-controls-hidden="true"] [data-writing-count-status] { display: none; }
 .editor-toolbar > button:not([hidden], [data-toggle-ai-highlight]) { display: inline-flex; align-items: center; gap: 6px; justify-content: center; }
 .editor-toolbar > [data-read-scene]::before, .manuscript .dictation-button:not([aria-pressed="true"])::before {
   content: "";

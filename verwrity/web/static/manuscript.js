@@ -21,25 +21,25 @@ let spellingCheckInFlight = false;
 const locallyChangedAnnotationPreferences = new Set();
 const sceneWordCountElements = [...document.querySelectorAll("[data-scene-word-count]")];
 const sceneWordCounts = new Map(sceneWordCountElements.map((element) => [element.dataset.sceneWordCount, Number(element.textContent) || 0]));
-const manuscriptWordCount = document.querySelector("[data-manuscript-word-count]");
+const manuscriptWordCounts = document.querySelectorAll("[data-manuscript-word-count]");
+const focusSceneWordCount = document.querySelector("[data-focus-scene-word-count]");
 function countWords(text) { return (text.match(/\S+/gu) || []).length; }
 function updateSceneWordCount(text) {
   const sceneId = window.verwrityEditor?.sceneId;
   if (!sceneId) return;
-  const count = countWords(text);
-  sceneWordCounts.set(sceneId, count);
-  const element = document.querySelector(`[data-scene-word-count="${sceneId}"]`);
-  if (element) element.textContent = String(count);
-  if (manuscriptWordCount) manuscriptWordCount.textContent = String([...sceneWordCounts.values()].reduce((total, words) => total + words, 0));
+  updateSceneWordCounts([{ scene_id: sceneId, word_count: countWords(text) }]);
 }
-window.verwrityUpdateSceneWordCounts = (updates) => {
+function updateSceneWordCounts(updates) {
   for (const item of updates || []) {
     sceneWordCounts.set(item.scene_id, item.word_count);
     const element = document.querySelector(`[data-scene-word-count="${CSS.escape(item.scene_id)}"]`);
     if (element) element.textContent = String(item.word_count);
   }
-  if (manuscriptWordCount) manuscriptWordCount.textContent = String([...sceneWordCounts.values()].reduce((total, words) => total + words, 0));
-};
+  const total = [...sceneWordCounts.values()].reduce((sum, words) => sum + words, 0);
+  for (const element of manuscriptWordCounts) element.textContent = String(total);
+  if (focusSceneWordCount) focusSceneWordCount.textContent = String(sceneWordCounts.get(editor?.dataset.sceneId) ?? 0);
+}
+window.verwrityUpdateSceneWordCounts = updateSceneWordCounts;
 const namedSaveKey = "verwrity-project-needs-named-save";
 let projectNeedsNamedSave = false;
 projectNeedsNamedSave = document.querySelector("[data-workspace]")?.dataset.projectNeedsSave === "true";
@@ -70,6 +70,7 @@ window.verwrityAllowUnload = () => { allowUnload = true; };
 function setSaveStatus(message, state) {
   if (!saveStatus) return;
   saveStatus.textContent = message;
+  saveStatus.title = message;
   saveStatus.dataset.state = state;
   if (retrySaveButton) retrySaveButton.hidden = state !== "error";
 }
@@ -526,7 +527,14 @@ document.querySelectorAll(".storyboard form").forEach((form) => form.addEventLis
   if (event.defaultPrevented) return;
   event.preventDefault();
   if (form.action.includes("/scene/select/")) {
-    await window.verwritySceneNavigation.submit(form);
+    const startAtTop = event.submitter?.closest(".focus-scene-navigation");
+    await window.verwritySceneNavigation.submit(form, () => {
+      if (!startAtTop) return;
+      const sceneId = form.closest(".scene-row").dataset.sceneId;
+      // The editor starts at the top when there is no saved position to restore.
+      try { sessionStorage.removeItem(`verwrity-writing-position:${sourceProjectId}:${sceneId}`); }
+      catch (_) { /* The editor already starts at the top without storage. */ }
+    });
     return;
   }
   if (!(await window.verwritySaveActiveScene())) return;

@@ -37,7 +37,7 @@
 {% include '_speed_reader.html' %}
 {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
 <details class="writing-restore-controls" hidden>
-  <summary aria-label="Writing workspace controls" title="Restore writing workspace">Workspace</summary>
+  <summary aria-label="Writing workspace controls" title="Restore writing workspace"><span class="workspace-control-label">Workspace</span><span class="workspace-control-icon" aria-hidden="true">☰</span></summary>
   <div class="writing-restore-actions">
   <button type="button" data-restore-editor hidden>Show editor controls</button>
   <button type="button" data-exit-focus hidden>Exit focus</button>
@@ -67,16 +67,42 @@
 </dialog>
 {% include '_manuscript_print.html' %}
 <main class="workspace" data-workspace data-fingal-enabled="{{ 'true' if project.features.fingal_mode else 'false' }}" data-project-id="{{ project.project_id }}" data-project-needs-save="{{ 'true' if project_needs_save else 'false' }}" data-recovery-needs-save="{{ 'true' if recovery_needs_save else 'false' }}" aria-label="Story workspace">
+  {% set current_scenes = project.current_scenes() %}
+  {% set word_counts = namespace(total=0, active=0, active_color=none) %}
+  {% set active = namespace(index=none) %}
   <aside class="panel storyboard" id="storyboard-panel"><div class="storyboard-heading"><h2>Storyboard</h2><a class="panel-toggle toolbar-link storyboard-open-link" href="{{ url_for('workspace.storyboard') }}" data-storyboard-link aria-label="Go to Storyboard" title="Go to Storyboard"><svg class="desk-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4 10 14M10 5H4v15h15v-6"/></svg></a><button type="button" data-add-scene aria-label="Add scene" title="Add scene">+</button></div><p class="muted">Scenes</p><ol>
-    {% set word_counts = namespace(total=0, active_color=none) %}
-    {% for scene in project.current_scenes() %}{% set scene_word_count = scene.text.split()|length %}{% set word_counts.total = word_counts.total + scene_word_count %}{% if active_scene and scene.id == active_scene.id %}{% set word_counts.active_color = scene.note_color or default_note_colors[loop.index0 % 3] %}{% endif %}<li class="scene-row{% if active_scene and scene.id == active_scene.id %} selected{% endif %}{% if scene.note_color %} has-note-color{% endif %}" data-scene-id="{{ scene.id }}"{% if scene.note_color %} style="--scene-note-color: {{ scene.note_color }}"{% endif %}>
-      <form method="post" action="{{ url_for('scenes.select_scene', scene_id=scene.id) }}"><button class="scene" type="submit" title="{{ scene.summary }}"{% if active_scene and scene.id == active_scene.id %} aria-current="true"{% endif %}>{{ scene.title }}</button></form><span class="scene-word-count" data-scene-word-count="{{ scene.id }}" title="Words in this scene">{{ scene_word_count }}</span>
+    {% for scene in current_scenes %}
+    {% set scene_word_count = scene.text.split()|length %}
+    {% set word_counts.total = word_counts.total + scene_word_count %}
+    {% set note_color = scene.note_color or default_note_colors[loop.index0 % 3] %}
+    {% set is_active = active_scene and scene.id == active_scene.id %}
+    {% if is_active %}
+      {% set active.index = loop.index0 %}
+      {% set word_counts.active = scene_word_count %}
+      {% set word_counts.active_color = note_color %}
+    {% endif %}
+    <li class="scene-row{% if is_active %} selected{% endif %} has-note-color" data-scene-id="{{ scene.id }}" style="--scene-note-color: {{ note_color }}">
+      <form id="select-scene-{{ scene.id }}" method="post" action="{{ url_for('scenes.select_scene', scene_id=scene.id) }}"><button class="scene" type="submit" title="{{ scene.summary }}"{% if is_active %} aria-current="true"{% endif %}>{{ scene.title }}</button></form><span class="scene-word-count" data-scene-word-count="{{ scene.id }}" title="Words in this scene">{{ scene_word_count }}</span>
       <details class="scene-controls"><summary title="Scene actions" aria-label="Scene actions">•••</summary><div><form method="post" action="{{ url_for('scenes.move_scene', scene_id=scene.id) }}"><input type="hidden" name="direction" value="up"><button type="submit" aria-label="Move {{ scene.title }} up">↑</button></form><form method="post" action="{{ url_for('scenes.move_scene', scene_id=scene.id) }}"><input type="hidden" name="direction" value="down"><button type="submit" aria-label="Move {{ scene.title }} down">↓</button></form><form method="post" action="{{ url_for('scenes.remove_scene', scene_id=scene.id) }}" data-confirm-remove><button type="submit" aria-label="Remove {{ scene.title }}">×</button></form></div></details>
     </li>{% endfor %}
   </ol>{% if not project.current_scenes() %}<div class="storyboard-empty"><p>No scenes yet. Start with one scene; you can add, move, and develop more as your story takes shape.</p><button type="button" data-add-scene>Create your first scene</button></div>{% endif %}<p class="muted">Historical</p><ul class="historical-scenes">{% for scene in project.scenes if scene.historical %}<li><a href="{{ url_for('scenes.view_historical_scene', scene_id=scene.id) }}">{{ scene.title }}</a></li>{% else %}<li class="empty-history">Removed scenes will be kept here.</li>{% endfor %}</ul><p class="storyboard-total-word-count" title="Total words in the current manuscript">Total <span data-manuscript-word-count>{{ word_counts.total }}</span></p></aside>
   <div class="column-resizer storyboard-resizer" data-column-resizer="storyboard" role="separator" aria-orientation="vertical" aria-label="Resize storyboard panel" aria-controls="storyboard-panel" tabindex="0"></div>
   <section class="panel manuscript">
-    <div class="panel-heading"><h2><span class="manuscript-label">Manuscript</span>{% if active_scene %} <span class="manuscript-scene-title" data-manuscript-scene-title="{{ active_scene.id }}"{% if active_scene.note_color or word_counts.active_color %} style="--scene-note-color: {{ active_scene.note_color or word_counts.active_color }}"{% endif %}>{{ active_scene.title }}</span>{% endif %}</h2><div class="save-indicator"><span class="manuscript-count-status" data-writing-count-status title="Page number / words in this scene" aria-label="Page number and scene word count"></span><span class="status" data-save-status role="status" aria-live="polite">Draft saved</span><button type="button" class="retry-save" data-retry-save hidden>Retry save</button><span class="analysis-stale-status" data-analysis-stale-status role="status" aria-live="polite" hidden>Analysis is stale</span><button type="button" class="retry-save" data-rerun-analysis hidden>Rerun analysis</button></div></div>
+    <div class="panel-heading">
+      <div class="manuscript-heading-label">
+        <h2><span class="manuscript-label">Manuscript</span>{% if active_scene %} <span class="manuscript-scene-title" data-manuscript-scene-title="{{ active_scene.id }}"{% if active_scene.note_color or word_counts.active_color %} style="--scene-note-color: {{ active_scene.note_color or word_counts.active_color }}"{% endif %}>{{ active_scene.title }}</span>{% endif %}</h2>
+        <div class="save-indicator"><span class="manuscript-count-status" data-writing-count-status title="Page number / words in this scene" aria-label="Page number and scene word count"></span><span class="status" data-save-status role="status" aria-live="polite">Draft saved</span><button type="button" class="retry-save" data-retry-save hidden>Retry save</button><span class="analysis-stale-status" data-analysis-stale-status role="status" aria-live="polite" hidden>Analysis is stale</span><button type="button" class="retry-save" data-rerun-analysis hidden>Rerun analysis</button></div>
+      </div>
+      {% set can_cycle = current_scenes|length > 1 and active.index is not none %}
+      <nav class="focus-scene-navigation" aria-label="Scene navigation">
+        <button type="submit" aria-label="Previous scene" title="Previous scene"{% if can_cycle %} form="select-scene-{{ current_scenes[active.index - 1].id }}"{% else %} disabled{% endif %}><span aria-hidden="true">←</span><span class="focus-scene-navigation-label">Previous scene</span></button>
+        <button type="submit" aria-label="Next scene" title="Next scene"{% if can_cycle %} form="select-scene-{{ current_scenes[(active.index + 1) % (current_scenes|length)].id }}"{% else %} disabled{% endif %}><span aria-hidden="true">→</span><span class="focus-scene-navigation-label">Next scene</span></button>
+      </nav>
+      <div class="focus-word-counts" role="group" aria-label="Word counts">
+        <span class="manuscript-count-status" title="Words in this scene">Scene <span data-focus-scene-word-count>{{ word_counts.active }}</span></span>
+        <span class="manuscript-count-status" title="Total words in the current manuscript">Project <span data-manuscript-word-count>{{ word_counts.total }}</span></span>
+      </div>
+    </div>
     <div class="editor-toolbar" aria-label="Writing view options">
       <details class="editor-menu view-menu">
         <summary>View</summary>
@@ -278,7 +304,7 @@
           </div>
         </details>
         <label class="project-question-input-label"><span class="visually-hidden">Ask anything about the project</span><textarea name="question" rows="1" maxlength="4000" required placeholder="Ask anything about your manuscript and wiki…"></textarea></label>
-        <label class="answer-speaker" title="Read answers aloud"><input name="read_aloud" type="checkbox" disabled aria-label="Read answers aloud"><span aria-hidden="true">♫</span></label>
+        <label class="answer-speaker" title="Read answers aloud"><input name="read_aloud" type="checkbox" disabled aria-label="Read answers aloud"><span aria-hidden="true"><svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></span></label>
         <button type="button" class="dictation-button" data-dictation-target="question" aria-label="Start question dictation" title="Start question dictation">🎙</button>
         <button type="submit" data-project-question-submit>Ask</button>
         <button type="button" data-cancel-project-question hidden>Cancel</button>

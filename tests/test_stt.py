@@ -8,6 +8,7 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 from urllib.error import HTTPError
 
+from verwrity.ai.dictate_draft import configuration_hash
 from verwrity.ai.settings import DEFAULT_AI_SETTINGS, UserAISettings
 from verwrity.ai.stt import AudioInput, FasterWhisperProvider, OpenAITranscriptionProvider, STTConfigurationError, STTRegistry, STTRequestError, checked_endpoint
 from verwrity.domain.story import StoryProject
@@ -164,6 +165,33 @@ class STTTest(unittest.TestCase):
         opener.open.side_effect = HTTPError(request.full_url, 302, "private", {}, None)
         with patch("verwrity.ai.stt.build_opener", return_value=opener), self.assertRaisesRegex(STTConfigurationError, "refused to forward"):
             provider.transcribe(AudioInput(b"recording-bytes", "audio/webm"), settings)
+
+    def test_openai_preset_transcribes_draft_audio_with_a_language_hint(self):
+        endpoint = "https://api.openai.com/v1"
+        values = {
+            "provider": "openai_compatible", "endpoint": endpoint,
+            "model": "gpt-transcribe", "language": "en",
+            "token": "test-key", "remote_consent": True,
+        }
+        self.assertEqual(self.client.post("/ai/models/stt", json=values).status_code, 200)
+        transcript = "First paragraph.\n\nSecond paragraph."
+        with patch("verwrity.ai.stt.build_opener") as build:
+            opener = build.return_value
+            opener.open.return_value.__enter__.return_value = BytesIO(json.dumps({"text": transcript}).encode())
+            response = self.client.post(
+                "/ai/transcribe", data=b"recorded chapter section", content_type="audio/wav",
+                headers={"X-Verwrity-STT-Configuration": configuration_hash(self.settings.load("local-user")["stt"])},
+            )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json, {"text": transcript})
+        request = opener.open.call_args.args[0]
+        self.assertEqual(request.full_url, endpoint + "/audio/transcriptions")
+        self.assertEqual(request.get_header("Authorization"), "Bearer test-key")
+        self.assertIn(b'name="model"\r\n\r\ngpt-transcribe\r\n', request.data)
+        self.assertIn(b'name="languages[]"\r\n\r\nen\r\n', request.data)
+        self.assertNotIn(b'name="language"', request.data)
+        self.assertIn(b'filename="dictation.wav"', request.data)
+        self.assertIn(b"recorded chapter section", request.data)
 
     def test_authentication_and_quota_errors_are_actionable_and_logs_are_private(self):
         provider = OpenAITranscriptionProvider()

@@ -24571,14 +24571,20 @@ ${prefix}
         editor2.view.focus();
       });
     editor2.view.dom.addEventListener("keydown", (event) => {
-      if (event.key === "Tab" && !event.shiftKey && !event.ctrlKey && !event.metaKey && canEdit()) {
-        const { $from, empty: empty2 } = editor2.state.selection;
-        const prefix = $from.parent.textBetween(0, $from.parentOffset, "", "\n");
-        if (empty2 && paragraphIndentation(prefix) === prefix) {
-          event.preventDefault();
-          editor2.commands.insertContent("	");
-        }
+      if (event.key !== "Tab" || event.shiftKey || event.ctrlKey || event.metaKey || event.altKey || event.isComposing || !editor2.isEditable)
+        return;
+      const { $head } = editor2.state.selection;
+      if (!$head.parent.isTextblock)
+        return;
+      event.preventDefault();
+      const prefix = $head.parent.textBetween(0, $head.parentOffset, "", "\n");
+      const tr2 = closeHistory(editor2.state.tr);
+      tr2.setSelection(TextSelection.create(tr2.doc, $head.pos));
+      if ($head.parent.type.name === "paragraph" && paragraphIndentation(prefix) !== prefix) {
+        tr2.split($head.pos);
       }
+      editor2.view.dispatch(tr2.insertText("	").scrollIntoView());
+      editor2.view.dispatch(closeHistory(editor2.state.tr));
     });
   }
 
@@ -25239,7 +25245,7 @@ ${comment.body}`,
   var caretMovementEnabled = false;
   var sourceGeneration = 0;
   var cursorMovementKeys = /* @__PURE__ */ new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown", "Delete"]);
-  function handleTypewriterKeyDown(_view, event) {
+  function handleTypewriterKeyDown(event) {
     if (!typewriterMode || caretMovementEnabled)
       return false;
     const key3 = event.key.length === 1 ? event.key.toLowerCase() : event.key;
@@ -25247,6 +25253,17 @@ ${comment.body}`,
     if (!cursorMovementKeys.has(event.key) && !undoOrSelectionShortcut)
       return false;
     event.preventDefault();
+    return true;
+  }
+  function handleEditorKeyDown(view, event) {
+    if (handleTypewriterKeyDown(event))
+      return true;
+    if (event.key !== "Home" && event.key !== "End" || event.ctrlKey || event.metaKey || event.altKey || event.isComposing)
+      return false;
+    const selection = view.root.getSelection();
+    if (!selection?.modify || !view.dom.contains(selection.focusNode))
+      return false;
+    selection.modify(event.shiftKey ? "extend" : "move", event.key === "Home" ? "backward" : "forward", "lineboundary");
     return true;
   }
   function escapeHtml(value) {
@@ -25306,7 +25323,7 @@ ${comment.body}`,
     content: textToHtml(initialText),
     editorProps: {
       handleScrollToSelection: () => writingView?.scrollToSelection() || false,
-      handleKeyDown: handleTypewriterKeyDown,
+      handleKeyDown: handleEditorKeyDown,
       handleClick: () => typewriterMode && !caretMovementEnabled,
       handleDOMEvents: {
         mousedown: (view, event) => {

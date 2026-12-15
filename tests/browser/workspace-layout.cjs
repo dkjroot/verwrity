@@ -141,6 +141,21 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     await layout('[data-hide-manuscript-controls]');
     await page.locator('[data-focus-toggle]').click();
     await page.locator('[data-standard-focus-toggle]').click(); await fits();
+    const focusViewport = page.viewportSize();
+    for (const width of [focusViewport.width, 390]) {
+      await page.setViewportSize({ ...focusViewport, width });
+      const controls = await page.evaluate(() => [
+        '.writing-restore-controls > summary', '.focus-scene-navigation',
+        '.focus-word-counts',
+      ].map(selector => {
+        const { left, right, top, height } = document.querySelector(selector).getBoundingClientRect();
+        return { left, right, centreY: top + height / 2 };
+      }));
+      assert(controls.every(control => Math.abs(control.centreY - controls[1].centreY) < 4), 'Focus controls share a single row');
+      assert(controls[0].right <= controls[1].left && controls[1].right <= controls[2].left, 'Focus controls fit without overlap');
+      assert(controls[2].right <= width, 'The project word count stays within the viewport');
+    }
+    await page.setViewportSize(focusViewport);
     assert.equal(await page.locator('.toolbar').isVisible(), false);
     assert.equal(await page.locator('.text-overview').isVisible(), false);
     assert.equal(await page.locator('.project-question-dock').isVisible(), false);
