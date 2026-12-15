@@ -21,12 +21,11 @@ from verwrity.domain.dialogue import read_dialogue
 from verwrity.domain.scene_operations import SceneChange
 from verwrity.domain.scene_metadata import SceneMetadata
 from verwrity.domain.project_features import ProjectFeatures
-from verwrity.domain.fingal import FingalSource
-from verwrity.domain.world import WorldMap, WorldPage, read_record, record_data, validate_world
+from verwrity.domain.fingal_studio import FingalStudio
 from verwrity.domain.wiki_provenance import read_annotations
 
 
-ARCHIVE_VERSION = 10
+ARCHIVE_VERSION = 11
 SUPPORTED_ARCHIVE_VERSIONS = set(range(1, ARCHIVE_VERSION + 1))
 MAX_ARCHIVE_BYTES = 25 * 1024 * 1024
 MAX_MEMBER_BYTES = 20 * 1024 * 1024
@@ -44,7 +43,6 @@ def safe_filename(title: str) -> str:
 
 def export_project(project: StoryProject) -> tuple[str, bytes]:
     """Serialize a project to a named ZIP archive."""
-    validate_world(project)
     manifest = {"archive_version": ARCHIVE_VERSION, "title": project.title, "project_id": str(project.project_id)}
     scenes = [
         {
@@ -64,12 +62,11 @@ def export_project(project: StoryProject) -> tuple[str, bytes]:
             "tags": list(page.tags),
             "aliases": list(page.aliases),
             **page.provenance_dict(),
-            "world": record_data(page.world),
             "revisions": [
                 {"id": str(revision.id), "title": revision.title, "body": revision.body,
                  "tags": list(revision.tags), "saved_at": revision.saved_at,
                  "aliases": list(revision.aliases), "purpose": revision.purpose,
-                 "annotations": [item.as_dict() for item in revision.annotations], "world": record_data(revision.world)}
+                 "annotations": [item.as_dict() for item in revision.annotations]}
                 for revision in page.revisions
             ],
         }
@@ -87,8 +84,7 @@ def export_project(project: StoryProject) -> tuple[str, bytes]:
     members = {
         "manifest.json": json.dumps(manifest, indent=2) + "\n",
         "project_features.json": json.dumps(project.features.as_dict(), indent=2) + "\n",
-        "world_maps.json": json.dumps([record_data(item) for item in project.maps], indent=2) + "\n",
-        "fingal_source.json": json.dumps(project.fingal_source.as_dict() if project.fingal_source else None, ensure_ascii=False, indent=2) + "\n",
+        "fingal_studio.json": json.dumps(project.fingal_studio.as_dict(), ensure_ascii=False, indent=2) + "\n",
         "manuscript.txt": manuscript,
         "scenes.json": json.dumps(scenes, indent=2) + "\n",
         "scene_changes.json": json.dumps([item.as_dict() for item in project.scene_changes], indent=2) + "\n",
@@ -197,13 +193,6 @@ def import_project(data: bytes) -> StoryProject:
             if manifest["archive_version"] >= 6 and "project_features.json" not in names:
                 raise ValueError("Missing project features")
             features = ProjectFeatures.from_dict(json.loads(archive.read("project_features.json"))) if "project_features.json" in names else ProjectFeatures()
-            if manifest["archive_version"] >= 7 and "world_maps.json" not in names:
-                raise ValueError("Missing world maps")
-            maps = [read_record(WorldMap, item) for item in _objects(json.loads(archive.read("world_maps.json")))] if "world_maps.json" in names else []
-            if manifest["archive_version"] >= 8 and "fingal_source.json" not in names:
-                raise ValueError("Missing Fingal source record")
-            source_data = json.loads(archive.read("fingal_source.json")) if "fingal_source.json" in names else None
-            fingal_source = FingalSource.from_dict(source_data) if source_data is not None else None
             scenes_data = _objects(json.loads(archive.read("scenes.json"))) if "scenes.json" in names else []
             wiki_data = _objects(json.loads(archive.read("wiki.json"))) if "wiki.json" in names else []
             storyboard = json.loads(archive.read("storyboard.json")) if "storyboard.json" in names else {}
@@ -248,12 +237,10 @@ def import_project(data: bytes) -> StoryProject:
                 for record in _objects(item.get("revisions", [])):
                     revisions.append(WikiRevision(_identity(record, revision_ids), _text(record, "title", None),
                         _text(record, "body"), _strings(record, "tags"), _text(record, "saved_at"), _strings(record, "aliases"),
-                        _text(record, "purpose"), read_annotations(record.get("annotations", []), _text(record, "body")),
-                        read_record(WorldPage, record.get("world", {}))))
+                        _text(record, "purpose"), read_annotations(record.get("annotations", []), _text(record, "body"))))
                 pages.append(WikiPage(identity, _text(item, "title", None), _text(item, "body"),
                     _strings(item, "tags"), tuple(revisions), _strings(item, "aliases"),
-                    _text(item, "purpose"), read_annotations(item.get("annotations", []), _text(item, "body")),
-                    read_record(WorldPage, item.get("world", {}))))
+                    _text(item, "purpose"), read_annotations(item.get("annotations", []), _text(item, "body"))))
             columns, column_ids = [], set()
             for item in _objects(storyboard.get("columns", [])):
                 columns.append(StoryboardColumn(_identity(item, column_ids), _text(item, "title")))
@@ -264,7 +251,7 @@ def import_project(data: bytes) -> StoryProject:
                     raise ValueError("Invalid storyboard cell reference")
                 cells[key] = _text(item, "value")
             project = StoryProject(_text(manifest, "title", None), project_id, scenes, pages, columns, cells,
-                {word.replace("’", "'").casefold() for word in words}, features, maps, fingal_source)
+                {word.replace("’", "'").casefold() for word in words}, features)
             from verwrity.domain.project_words import checked_project_words
             if manifest["archive_version"] >= 10 and "project_words.json" not in names:
                 raise ValueError("Missing project words")
@@ -278,7 +265,8 @@ def import_project(data: bytes) -> StoryProject:
                 for records in [scene.dialogue, *(revision.dialogue for revision in scene.revisions)]:
                     if any(item.speaker_id is not None and item.speaker_id not in page_ids for item in records):
                         raise ValueError("Missing dialogue speaker wiki page")
-            validate_world(project)
+            if "fingal_studio.json" in names:
+                project.fingal_studio = FingalStudio.from_dict(json.loads(archive.read("fingal_studio.json")))
             return project
     except (KeyError, ValueError, TypeError, UnicodeDecodeError, zipfile.BadZipFile,
             RuntimeError, NotImplementedError, RecursionError, OverflowError, EOFError, zlib.error) as exc:

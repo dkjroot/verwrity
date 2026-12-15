@@ -10,8 +10,7 @@ if TYPE_CHECKING:
 from verwrity.domain.dialogue import DialogueAttribution
 from verwrity.domain.scene_metadata import SceneMetadata
 from verwrity.domain.project_features import ProjectFeatures
-from verwrity.domain.world import WorldMap, WorldPage
-from verwrity.domain.fingal import FingalSource
+from verwrity.domain.fingal_studio import FingalStudio
 from verwrity.domain.wiki_provenance import WikiAnnotation, split_ai_annotations
 
 
@@ -170,7 +169,6 @@ class WikiRevision:
     aliases: tuple[str, ...] = ()
     purpose: str = ""
     annotations: tuple[WikiAnnotation, ...] = ()
-    world: WorldPage = field(default_factory=WorldPage)
 
     def __post_init__(self):
         object.__setattr__(self, "annotations", split_ai_annotations(self.body, self.annotations))
@@ -188,7 +186,6 @@ class WikiPage:
     aliases: tuple[str, ...] = ()
     purpose: str = ""
     annotations: tuple[WikiAnnotation, ...] = ()
-    world: WorldPage = field(default_factory=WorldPage)
 
     def __post_init__(self):
         object.__setattr__(self, "annotations", split_ai_annotations(self.body, self.annotations))
@@ -217,10 +214,9 @@ class StoryProject:
     storyboard_cells: dict[tuple[UUID, UUID], str] = field(default_factory=dict)
     spelling_dictionary: set[str] = field(default_factory=set)
     features: ProjectFeatures = field(default_factory=ProjectFeatures)
-    maps: list[WorldMap] = field(default_factory=list)
-    fingal_source: FingalSource | None = None
     scene_changes: list["SceneChange"] = field(default_factory=list)
     project_words: tuple[str, ...] = ()
+    fingal_studio: FingalStudio = field(default_factory=FingalStudio)
 
     @property
     def manuscript(self) -> str:

@@ -7,7 +7,7 @@ const allSuites = [
   'wiki-links', 'annotations', 'annotation-tooltips', 'question-context',
   'wording-alternatives', 'revisions', 'scene-metadata', 'server-connection',
   'workspace-tips', 'dictation', 'observations', 'editing-spaces', 'smoke',
-  'project-features', 'world-authoring', 'fingal-transfer', 'speed-reader',
+  'project-features', 'speed-reader',
   'thesaurus', 'comments', 'find-replace', 'storage-safety',
   'ui-review-followup', 'project-files',
 ];

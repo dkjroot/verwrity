@@ -78,9 +78,8 @@ def manuscript_hash(project):
 
 
 def page_hash(page):
-    from verwrity.domain.world import record_data
     return sha256(json.dumps({"title": page.title, "body": page.body, "tags": page.tags,
-        "aliases": page.aliases, "world": record_data(page.world), **page.provenance_dict()}, sort_keys=True).encode()).hexdigest()
+        "aliases": page.aliases, **page.provenance_dict()}, sort_keys=True).encode()).hexdigest()
 
 
 def prepare_wiki(project, page, purpose, suggest=False):

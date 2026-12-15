@@ -86,7 +86,7 @@ class WorkspaceTipsTest(unittest.TestCase):
                     "read-aloud", "dictation", "projects", "recovery", "privacy",
                     "shortcuts", "troubleshooting", "support",
                     "dialogue", "scene-structure", "wiki-ai", "project-features",
-                    "world-authoring", "fingal-transfer", "dictate-draft",
+                    "dictate-draft",
                     "ocr-import", "speed-reader", "project-words"}
         app = create_app()
         html = app.test_client().get("/help").get_data(as_text=True)

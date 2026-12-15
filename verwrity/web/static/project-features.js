@@ -7,33 +7,18 @@ if (projectFeaturesDialog) {
   const save = projectFeaturesDialog.querySelector("[data-save-project-features]");
   const close = [...projectFeaturesDialog.querySelectorAll("[data-close-project-features]")];
   const mode = form.elements.namedItem("fingal_mode");
-  const tools = ["map_editor", "character_editor"];
-  const fields = [mode, ...tools.map(name => form.elements.namedItem(name))];
-  let expected = null, individual = {}, loading = null, saving = false;
+  let expected = null, loading = null, saving = false;
 
-  function reflectTools() {
-    tools.forEach(name => {
-      const field = form.elements.namedItem(name);
-      field.checked = mode.checked || individual[name];
-      field.disabled = mode.checked || saving || !expected;
-    });
-  }
   function setBusy(busy) {
     save.disabled = busy;
     mode.disabled = busy;
     close.forEach(button => { button.disabled = saving; });
-    reflectTools();
-    if (busy) fields.forEach(field => { field.disabled = true; });
   }
   function populate(features) {
     expected = features;
-    individual = Object.fromEntries(tools.map(name => [name, features[name]]));
     mode.checked = features.fingal_mode;
+    document.querySelector("[data-workspace]").dataset.fingalEnabled = String(features.fingal_mode);
   }
-  mode.addEventListener("change", reflectTools);
-  tools.forEach(name => form.elements.namedItem(name).addEventListener("change", event => {
-    individual[name] = event.target.checked;
-  }));
   document.querySelectorAll("[data-open-project-features]").forEach(button => button.addEventListener("click", async () => {
     button.closest("details")?.removeAttribute("open");
     loading?.abort();
@@ -62,8 +47,7 @@ if (projectFeaturesDialog) {
   form.addEventListener("submit", async event => {
     event.preventDefault();
     if (saving || !expected || save.disabled) return;
-    const features = { fingal_mode: mode.checked, ...individual };
-    if (window.verwrityWorld?.canChangeFeatures && !(await window.verwrityWorld.canChangeFeatures(features))) return;
+    const features = { fingal_mode: mode.checked };
     saving = true;
     setBusy(true);
     status.textContent = "Saving project features…";

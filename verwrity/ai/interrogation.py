@@ -9,7 +9,6 @@ from typing import Mapping
 
 from verwrity.ai.llm import LLMRequestError, parse_answer
 from verwrity.ai.scene_context import SCENE_CONTEXT_GUIDANCE, scene_author_context
-from verwrity.domain.world import record_data
 
 
 def selected_context(project, active_scene_id: str | None, selection: object) -> dict[str, object]:
@@ -115,7 +114,6 @@ def select_context(project, active_scene_id: str | None, before_percent: int = 1
         blocks.extend(["WIKI PAGES (unmarked text is human canonical knowledge; AI passages are provisional):", *[
             f'<wiki id="{page.id}" title={json.dumps(page.title, ensure_ascii=False)}>\n{page.body}\n'
             f'PROVENANCE JSON: {json.dumps(page.provenance_dict(), ensure_ascii=False)}\n'
-            + (f'AUTHORED STARTING-WORLD RECORD (context only; citations must quote wiki prose): {json.dumps(record_data(page.world), ensure_ascii=False)}\n' if page.world.kind != "note" else "")
             + '</wiki>'
             for page in wiki
         ]])

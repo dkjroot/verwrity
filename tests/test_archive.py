@@ -1,8 +1,11 @@
 import unittest
 import io
+import json
+from dataclasses import replace
 import zipfile
 from uuid import uuid4
 
+from verwrity.domain.dialogue import DialogueAttribution
 from verwrity.domain.story import ManuscriptComment, SceneRevision, StoryboardColumn, StoryProject, WikiRevision
 from verwrity.project.archive import MAX_ARCHIVE_BYTES, MAX_MEMBER_BYTES, MAX_MEMBER_COUNT, export_project, import_project
 
@@ -99,6 +102,45 @@ class ArchiveTest(unittest.TestCase):
 
         self.assertEqual(loaded.storyboard_columns, [])
         self.assertEqual(loaded.storyboard_cells, {})
+
+    def test_legacy_fingal_members_are_ignored_without_losing_writer_data(self):
+        original = StoryProject.demo()
+        scene, page = original.scenes[0], original.wiki_pages[0]
+        scene.text = "Mara said hello."
+        scene.dialogue = [DialogueAttribution(uuid4(), page.id, 10, 15, "hello", "hello")]
+        scene.comments = [ManuscriptComment(uuid4(), 0, 4, "Mara", "Keep the speaker")]
+        scene.record_revision()
+        original.wiki_pages[0] = replace(page, revisions=(WikiRevision(uuid4(), page.title, "Old text"),))
+        column = StoryboardColumn(uuid4(), "Plan")
+        original.storyboard_columns = [column]
+        original.set_storyboard_value(scene.id, column.id, "A new discovery")
+        original.spelling_dictionary.add("greywater")
+        data = export_project(original)[1]
+        for version in range(1, 11):
+            with self.subTest(version=version):
+                output = io.BytesIO()
+                with zipfile.ZipFile(io.BytesIO(data)) as source, zipfile.ZipFile(output, "w") as target:
+                    for name in source.namelist():
+                        body = source.read(name)
+                        if name == "fingal_studio.json":
+                            continue
+                        if name == "manifest.json":
+                            body = json.dumps({**json.loads(body), "archive_version": version})
+                        if name == "project_features.json":
+                            body = json.dumps({"fingal_mode": False, "map_editor": True, "character_editor": True})
+                        if name == "wiki.json":
+                            pages = json.loads(body)
+                            pages[0]["world"] = {"kind": "character", "character": {"age": 33}}
+                            pages[0]["revisions"][0]["world"] = {"kind": "note"}
+                            body = json.dumps(pages)
+                        target.writestr(name, body)
+                    target.writestr("world_maps.json", b"intentionally unreadable retired data")
+                    target.writestr("fingal_source.json", b"intentionally unreadable retired data")
+                self.assertEqual(import_project(output.getvalue()), original)
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            self.assertNotIn("world_maps.json", archive.namelist())
+            self.assertNotIn("fingal_source.json", archive.namelist())
+            self.assertNotIn("world", json.loads(archive.read("wiki.json"))[0])
 
     def test_invalid_archive_shapes_are_rejected(self) -> None:
         with self.assertRaises(ValueError):

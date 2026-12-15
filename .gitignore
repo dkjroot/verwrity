@@ -75,7 +75,8 @@ Desktop.ini
 
 # Private story exports and downloaded model weights.
 *.verwrity.zip
-*.fingal.json
+*.fingal.zip
+*.fingal/
 models/
 *.gguf
 *.onnx

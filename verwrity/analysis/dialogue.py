@@ -19,7 +19,7 @@ def fingerprint(project):
 def characters(project):
     linked = {item.speaker_id for scene in project.scenes for item in scene.dialogue}
     return [{"id": str(page.id), "title": page.title} for page in project.wiki_pages
-            if "character" in {tag.casefold() for tag in page.tags} or page.world.character is not None or page.id in linked]
+            if "character" in {tag.casefold() for tag in page.tags} or page.id in linked]
 
 
 def extraction_prompt(project, scene):

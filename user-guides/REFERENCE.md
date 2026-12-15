@@ -45,15 +45,13 @@ A scene checkpoint covers its prose, comments and dialogue labels. It doesn't ro
 
 Open **Settings → Prototype features** to choose optional tools for this project. New projects start with these tools turned off, and your choices travel with the project. **Save features** updates the recovery draft; use **Save project** as well to update the named library copy.
 
-You can enable the map editor or game character sheets individually. They can be useful for a novel or an RPG setting even if you aren't making a game. **Fingal mode** includes those tools, item records and Fingal story import/export. Turning Fingal mode off restores your individual tool choices. Turning a tool off hides its controls and keeps its saved information, so you can return to it later.
+Enable **Fingal mode** to prepare your novel for Fingal 2.0. Open **Fingal Studio** beside **Save** to group scenes into chapters, choose the cold-open handover, and edit the GM's invitation and rehearsal notes. **Back to manuscript** returns to your writing.
 
-**Map** replaces the centre manuscript view with the map and changes the left panel to location navigation. The wiki stays on the right. Choose **Back to manuscript** to return to your writing, including unsaved text and undo history. Click an empty cell to create a location, or click a location or starting character to open its wiki page. **Edit map location** lets you describe the place and set its connections, travel times, interiors and items.
+You can enter everything by hand. **Suggest setup & opening with AI** sends the opening and supporting notes to your configured model and shows its suggestions for review. When using a remote model, Verwrity asks before sending the text. **Apply to form** fills the studio fields for you to edit.
 
-Character and location forms sit alongside your wiki notes. Use **New character**, **Add character sheet** or **Add map location** as appropriate. If a name matches a page you already have, **Use existing page** lets you keep its notes and history rather than create a duplicate. You can write the background in your own words and fill in the structured fields you need; you don't have to edit JSON.
+**Save studio setup** saves those fields to the recovery draft. **Save project** or **Ctrl+S / Cmd+S** also updates the named library copy. **Download .fingal.zip** bundles the manuscript prose and the studio setup. From the local Verwrity server, you can export to an existing cartridges folder as well. Folder export requires a fresh cartridge name or destination each time.
 
-For Fingal, keep the Verwrity archive as your master project. **File operations → Review import** previews a Fingal story file and, after confirmation, creates a separate project. It doesn't invent manuscript scenes to go with an imported world. Save that project under a name if you want it in your library.
-
-**Review export** checks your world before downloading a `.fingal.json` file. Each map needs an initial location, at least one character must be a **Player template**, and referenced items need definitions. The review explains anything missing so you can fix it. Exported worlds describe the starting world, not a player's saved playthrough, and they don't include your manuscript prose. Import and export run locally and don't change Fingal's live files. See [Fingal world authoring](STORY_AUTHORING.md) for the full workflow and current limits.
+Older Verwrity archives still open with their manuscript and wiki. The retired grid maps, game record fields and format-1 transfer data are dropped when saving them in the new format.
 
 ### Focus and workspace layout
 

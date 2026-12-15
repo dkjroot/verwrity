@@ -168,7 +168,7 @@ class StorageSafetyTest(TestCase):
         project = StoryProject("Empty")
         self.assertEqual(import_project(export_project(project)[1]), project)
 
-    def test_version_one_archives_remain_readable_and_new_saves_are_version_four(self):
+    def test_version_one_archives_remain_readable_and_new_saves_are_version_eleven(self):
         project = StoryProject.demo()
         output = BytesIO()
         with zipfile.ZipFile(BytesIO(export_project(project)[1])) as archive, zipfile.ZipFile(output, "w") as target:
@@ -176,7 +176,7 @@ class StorageSafetyTest(TestCase):
                 data = archive.read(name)
                 if name == "manifest.json":
                     manifest = json.loads(data)
-                    self.assertEqual(manifest["archive_version"], 10)
+                    self.assertEqual(manifest["archive_version"], 11)
                     manifest["archive_version"] = 1
                     data = json.dumps(manifest)
                 target.writestr(name, data)

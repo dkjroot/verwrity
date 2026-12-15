@@ -143,7 +143,7 @@ class SceneMetadataRoutesTest(unittest.TestCase):
         self.assertEqual(self.scene.id, original.id)
         self.assertEqual(self.scene.text, original.text)
         html = self.client.get("/").get_data(as_text=True)
-        self.assertIn('title="New description\nSecond line">Renamed scene</button>', html)
+        self.assertIn('title="New description\nSecond line" aria-current="true">Renamed scene</button>', html)
         for view in ["notes", "grid"]:
             self.assertIn("Renamed scene", self.client.get(f"/storyboard?view={view}").get_data(as_text=True))
         saved = deepcopy(self.project)

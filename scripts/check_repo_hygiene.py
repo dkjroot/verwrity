@@ -39,7 +39,7 @@ def check() -> list[str]:
         "__pycache__/probe.pyc", ".pytest_cache/probe", ".coverage",
         "coverage.xml", "build/probe", "dist/probe", ".codex/probe",
         ".gitignore~", "..gitignore.un~", "probe.tmp", "probe.bak",
-        "probe.verwrity.zip", "probe.fingal.json",
+        "probe.verwrity.zip", "probe.fingal.zip", "probe.fingal/manifest.json",
         "models/probe.bin", "probe.gguf", "probe.onnx", "probe.safetensors",
     ]
     # --no-index also tests ignored paths still present in an old Git index.
@@ -49,7 +49,6 @@ def check() -> list[str]:
     public_assets = [
         "README.md", "LICENSING.md", "license.txt", "package-lock.json",
         "verwrity/web/static/editor.bundle.js", "fixtures/test-story.md",
-        "tests/fixtures/fingal-format1.json",
         "user-guides/screenshots/01-writing-workspace.png",
     ]
     result = subprocess.run(

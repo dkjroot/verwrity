@@ -339,7 +339,7 @@ def _append_todo(project, scene, quote: str, body: str):
         page_index = project.wiki_pages.index(page)
         revisions = page.revisions + (WikiRevision(
             uuid4(), page.title, page.body, page.tags,
-            datetime.now(timezone.utc).isoformat(timespec="seconds"), page.aliases, page.purpose, page.annotations, page.world,
+            datetime.now(timezone.utc).isoformat(timespec="seconds"), page.aliases, page.purpose, page.annotations,
         ),)
         text = f"{page.body}\n{task}" if page.body else task
         updated = replace(page, body=text, revisions=revisions[-100:],

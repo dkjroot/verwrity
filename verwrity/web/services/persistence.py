@@ -13,8 +13,8 @@ def configure_project_persistence(app):
     @app.before_request
     def serialize_project_requests():
         endpoint = request.endpoint or ""
-        if not (endpoint in {"workspace.index", "workspace.storyboard"}
-                or endpoint.startswith(("scenes.", "wiki.", "projects.", "world.", "fingal_transfer.", "dialogue.", "scene_structure."))
+        if not (endpoint in {"workspace.index", "workspace.storyboard", "fingal_studio.studio_settings"}
+                or endpoint.startswith(("scenes.", "wiki.", "projects.", "dialogue.", "scene_structure."))
                 or endpoint == "analysis.update_spelling_dictionary"
                 or endpoint in {"import_vocabulary.read_words", "import_vocabulary.save_words"}):
             return

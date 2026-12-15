@@ -34,7 +34,6 @@ from verwrity.web.routes.scenes import scene_blueprint
 from verwrity.web.routes.storyboard import storyboard_blueprint
 from verwrity.web.routes.workspace import workspace_blueprint
 from verwrity.web.routes.wiki import wiki_blueprint
-from verwrity.web.routes.world import world_blueprint
 from verwrity.web.routes.fingal import fingal_blueprint
 
 
@@ -78,7 +77,6 @@ def create_app(project_store: ProjectStore | None = None) -> Flask:
     app.extensions["thesaurus"] = Thesaurus()
     app.register_blueprint(workspace_blueprint)
     app.register_blueprint(wiki_blueprint)
-    app.register_blueprint(world_blueprint)
     app.register_blueprint(fingal_blueprint)
     app.register_blueprint(scene_blueprint)
     app.register_blueprint(dialogue_blueprint)

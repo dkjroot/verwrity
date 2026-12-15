@@ -1,0 +1,60 @@
+<section class="fingal-studio" id="fingal-studio" aria-labelledby="fingal-studio-title" hidden>
+  <header class="fingal-studio-header">
+    <h2 id="fingal-studio-title">Fingal Studio</h2>
+    <button type="button" data-fingal-back>Back to manuscript</button>
+  </header>
+  <div data-fingal-status role="status" aria-live="polite"></div>
+  <form data-fingal-form hidden>
+    <div class="fingal-stations">
+      <section class="fingal-station" aria-labelledby="fingal-book-title">
+        <h3 id="fingal-book-title">Book &amp; Chapters</h3>
+        <div class="fingal-fields">
+          <label>Book title<input name="title" maxlength="500" required></label>
+          <label>Author<input name="author" maxlength="160"></label>
+          <label>Story ID<input name="story_id" maxlength="64" pattern="[a-z0-9][a-z0-9_\-]{0,63}"></label>
+          <label>Starting location ID<input name="starting_location" maxlength="64" pattern="[a-z0-9][a-z0-9_\-]{0,63}" required></label>
+          <label>Protagonist name<input name="protagonist_name" maxlength="160"></label>
+          <label>Protagonist role<input name="protagonist_role" maxlength="320"></label>
+          <label class="fingal-wide">Title-screen summary<textarea name="summary" rows="3" maxlength="2000"></textarea></label>
+        </div>
+        <h4>Chapter order</h4>
+        <ol data-fingal-chapters></ol>
+      </section>
+      <section class="fingal-station" aria-labelledby="fingal-opening-title">
+        <h3 id="fingal-opening-title">Cold Open &amp; Handover</h3>
+        <p class="muted">Choose the last line the narrator reads before the player takes over.</p>
+        <div class="fingal-opening" role="group" aria-label="Handover sentence" data-fingal-handover></div>
+        <div class="fingal-fields">
+          <label class="fingal-wide">Spoken GM invitation<textarea name="opening_invitation" rows="4" maxlength="4000"></textarea></label>
+          <label>Starting place<input name="opening_place" maxlength="160"></label>
+          <label>Starting time<input name="opening_time" maxlength="160"></label>
+        </div>
+        <h4>Known acquaintances at start</h4>
+        <div data-fingal-cast></div>
+        <button type="button" data-fingal-add>Add person</button>
+      </section>
+    </div>
+    <div class="fingal-actions">
+      <button type="button" data-fingal-suggest>Suggest setup &amp; opening with AI</button>
+      <span class="muted" data-fingal-remote hidden>Uses your configured remote model.</span>
+    </div>
+    <section data-fingal-review hidden aria-label="Review AI suggestions">
+      <h3>Review AI suggestions</h3>
+      <dl data-fingal-suggestion></dl>
+      <button type="button" data-fingal-apply>Apply to form</button>
+      <button type="button" data-fingal-dismiss>Dismiss</button>
+    </section>
+    <details>
+      <summary>GM rehearsal notes (Markdown)</summary>
+      <textarea name="prep_notes" aria-label="GM rehearsal notes (Markdown)" rows="8" maxlength="100000"></textarea>
+    </details>
+    <div class="fingal-actions">
+      <button type="submit">Save studio setup</button>
+      <button type="button" data-fingal-download>Download .fingal.zip</button>
+    </div>
+    <div class="fingal-actions" data-fingal-local hidden>
+      <label>Local cartridges folder<input type="text" name="cartridges_folder" spellcheck="false"></label>
+      <button type="button" data-fingal-directory>Export to local cartridges folder</button>
+    </div>
+  </form>
+</section>

@@ -1,4 +1,3 @@
-/* Project choices persist without touching manuscript/wiki or revealing unfinished tools. */
 const assert = require('node:assert/strict');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 
@@ -8,7 +7,6 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
-    page.on('dialog', dialog => dialog.accept());
     const url = process.env.VERWRITY_TEST_URL || 'http://127.0.0.1:8765';
     const marker = await page.request.get(`${url}/__browser_test__`);
     assert(marker.ok() && (await marker.json()).isolated, 'Use the isolated browser server');
@@ -21,116 +19,79 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     await ready();
     const original = await page.evaluate(() => window.verwrityEditor.getText());
     const dialog = page.getByRole('dialog', { name: 'Prototype features', exact: true });
-    const mode = dialog.getByRole('checkbox', { name: 'Enable Fingal mode', exact: true });
-    const map = dialog.getByRole('checkbox', { name: 'Map editor', exact: true });
-    const characters = dialog.getByRole('checkbox', { name: 'Game character sheets', exact: true });
-    const state = () => page.request.get(`${url}/project/features`).then(response => response.json());
-    const open = async () => {
-      await page.locator('.toolbar summary').filter({ hasText: /^Settings$/ }).click();
-      await page.locator('.toolbar [data-open-project-features]').click();
-      await page.waitForFunction(() => !document.querySelector('[data-save-project-features]').disabled);
-    };
-    const save = async () => {
-      await dialog.getByRole('button', { name: 'Save features', exact: true }).click();
-      await dialog.getByRole('status').filter({ hasText: /Features saved/ }).waitFor();
-    };
-    const close = () => dialog.getByRole('button', { name: 'Close', exact: true }).click();
-    await open();
-    for (const field of [mode, map, characters]) assert.equal(await field.isChecked(), false);
-    assert.match(await dialog.innerText(), /Turn on Fingal mode if you also want to import or export a Fingal story/);
-    assert.doesNotMatch(await dialog.innerText(), /not available yet|import\/export planned/);
-    await map.check();
+    const mode = dialog.getByRole('checkbox', { name: 'Enable Fingal mode' });
+    async function settings() {
+      await page.locator('summary').filter({ hasText: /^Settings$/ }).click();
+      await page.getByRole('button', { name: 'Prototype features', exact: true }).click();
+      await dialog.locator('[data-save-project-features]:enabled').waitFor();
+    }
+    const studio = page.getByRole('button', { name: 'Fingal Studio', exact: true });
+    assert.equal(await studio.isVisible(), false);
+    await settings();
+    assert.equal(await mode.isChecked(), false);
     await mode.check();
-    assert(await map.isChecked() && await map.isDisabled());
-    assert(await characters.isChecked() && await characters.isDisabled());
-    await mode.uncheck();
-    assert(await map.isChecked());
-    assert.equal(await characters.isChecked(), false);
-    await save();
-    assert.deepEqual((await state()).features, { fingal_mode: false, map_editor: true, character_editor: false });
+    await dialog.getByRole('button', { name: 'Save features' }).click();
+    await dialog.getByText(/Features saved/).waitFor();
+    await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+    assert.equal(await page.getByRole('button', { name: /^(Map|New character|New item)$/ }).count(), 0);
+    await studio.click();
+    const desk = page.locator('#fingal-studio');
+    await desk.getByRole('heading', { name: 'Book & Chapters' }).waitFor();
+    await desk.getByLabel('Author', { exact: true }).fill('Jane Vale');
+    await desk.getByLabel('Title-screen summary').fill('A key opens a hidden door.');
+    await desk.getByLabel('Protagonist name').fill('Mara Vale');
+    await desk.getByLabel('Protagonist role').fill('A clerk on the run.');
+    await desk.getByRole('button', { name: 'Merge with next chapter' }).first().click();
+    assert.equal(await desk.locator('[data-fingal-chapters] > li').count(), 2);
+    await desk.getByRole('button', { name: 'Split before this scene' }).click();
+    assert.equal(await desk.locator('[data-fingal-chapters] > li').count(), 3);
+    await desk.getByLabel('Chapter 1 heading').fill('The river');
+    const handover = desk.locator('[data-fingal-handover] button');
+    await handover.first().click();
+    assert.equal(await handover.first().getAttribute('aria-pressed'), 'true');
+    assert.equal(await handover.nth(1).getAttribute('data-in-opening'), 'false');
+    await desk.getByLabel('Spoken GM invitation').fill('Hold Space to speak when ready.');
+    await desk.getByRole('button', { name: 'Add person' }).click();
+    await desk.getByLabel('Name', { exact: true }).fill('Iona');
+    await desk.getByLabel('Role', { exact: true }).fill('Mara’s sister');
+    const namedSave = page.waitForResponse(response => response.url().endsWith('/project/library-save') && response.request().method() === 'POST');
+    await page.keyboard.press('Control+s');
+    assert.equal((await namedSave).ok(), true);
+    const downloaded = page.waitForEvent('download');
+    downloaded.catch(() => {});
+    const [downloadResponse] = await Promise.all([
+      page.waitForResponse(response => response.url().includes('/fingal-studio/download?')),
+      desk.getByRole('button', { name: 'Download .fingal.zip' }).click(),
+    ]);
+    assert(downloadResponse.ok(), downloadResponse.ok() ? '' : await downloadResponse.text());
+    const download = await downloaded;
+    assert.equal(download.suggestedFilename(), 'untitled_story.fingal.zip');
+    await desk.getByRole('button', { name: 'Back to manuscript' }).click();
     assert.equal(await page.evaluate(() => window.verwrityEditor.getText()), original);
-    await close();
-
-    // Closing and Escape discard pending feature changes.
-    await open();
-    await characters.check();
-    await page.keyboard.press('Escape');
-    await open();
-    assert.equal(await characters.isChecked(), false);
-    await mode.check();
-    await save();
-    await close();
     await page.reload();
     await ready();
-    await open();
-    assert(await mode.isChecked());
+    await settings();
+    assert.equal(await mode.isChecked(), true);
+    await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+    await studio.click();
+    await desk.getByRole('heading', { name: 'Book & Chapters' }).waitFor();
+    assert.equal(await desk.getByLabel('Author', { exact: true }).inputValue(), 'Jane Vale');
+    assert.equal(await desk.getByLabel('Chapter 1 heading').inputValue(), 'The river');
+    assert.equal(await handover.first().getAttribute('aria-pressed'), 'true');
+    await page.setViewportSize({ width: 700, height: 850 });
+    const stationColumns = await desk.locator('.fingal-stations').evaluate(node => getComputedStyle(node).gridTemplateColumns);
+    assert.equal(stationColumns.split(' ').length, 1);
+    if (process.env.FINGAL_SCREENSHOT) await page.screenshot({ path: process.env.FINGAL_SCREENSHOT });
+    await settings();
     await mode.uncheck();
-    assert(await map.isChecked());
-    assert.equal(await characters.isChecked(), false);
-
-    // A failed save retains choices for an explicit retry.
-    await page.route('**/project/features', route => route.request().method() === 'POST'
-      ? route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'Test save failed; retry.' }) }) : route.continue());
-    await characters.check();
     await dialog.getByRole('button', { name: 'Save features' }).click();
-    await dialog.getByRole('status').filter({ hasText: /Test save failed/ }).waitFor();
-    assert(await characters.isChecked());
-    assert.equal((await state()).features.character_editor, false);
-    await page.unroute('**/project/features');
-    await save();
-    await close();
-
-    // Saving features preserves an actively edited buffer and its selection.
-    await page.evaluate(() => {
-      window.verwrityEditor.setText('Author buffer preserved through feature settings.');
-      window.verwrityEditor.selectSourceRange(0, 6);
-      window.dispatchEvent(new Event('verwrity-editor-change'));
-    });
-    const selection = await page.evaluate(() => window.verwrityEditor.getSelectedRange());
-    await open();
-    await map.uncheck();
-    await save();
-    assert.equal(await page.evaluate(() => window.verwrityEditor.getText()), 'Author buffer preserved through feature settings.');
-    assert.deepEqual(await page.evaluate(() => window.verwrityEditor.getSelectedRange()), selection);
-    await close();
-
-    // Settings remain reachable with hidden chrome and at short viewport heights.
-    await page.locator('.toolbar summary').filter({ hasText: /^Layout$/ }).click();
-    await page.getByRole('button', { name: 'Hide main toolbar', exact: true }).click();
-    await page.locator('.writing-restore-controls summary').click();
-    await page.locator('.writing-restore-controls [data-show-toolbar]').click();
-    await open();
-    await page.waitForFunction(() => !document.querySelector('[data-save-project-features]').disabled);
-    await page.setViewportSize({ width: 1024, height: 600 });
-    await dialog.getByRole('button', { name: 'Save features' }).scrollIntoViewIfNeeded();
-    if (process.env.VERWRITY_FEATURE_SCREENSHOT) await page.screenshot({ path: process.env.VERWRITY_FEATURE_SCREENSHOT });
-    await close();
-    await page.evaluate(() => document.querySelector('[data-restore-default-layout]').click());
-
-    // A named archive retains settings; a new project starts with all features off.
-    await page.evaluate(async () => {
-      await window.verwritySaveActiveScene();
-      const data = new FormData(); data.set('project_title', 'Feature choices');
-      await fetch('/project/library-save', { method: 'POST', body: data });
-      await fetch('/project/new', { method: 'POST' });
-      window.verwrityAllowUnload();
-    });
-    await page.goto(url);
-    await ready();
-    assert.deepEqual((await state()).features, { fingal_mode: false, map_editor: false, character_editor: false });
-    await page.evaluate(async () => {
-      const data = new FormData(); data.set('project_filename', 'Feature choices.verwrity.zip');
-      await fetch('/project/library-open', { method: 'POST', body: data });
-      window.verwrityAllowUnload();
-    });
-    await page.goto(`${url}/storyboard`);
-    await open();
-    assert.equal(await map.isChecked(), false);
-    assert(await characters.isChecked());
-    await close();
-    assert.equal(await page.getByRole('button', { name: 'Export Fingal story', exact: true }).count(), 0);
+    await dialog.getByText(/Features saved/).waitFor();
+    await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+    assert.equal(await studio.isVisible(), false);
+    assert.equal(await desk.isVisible(), false);
+    assert.equal(await page.evaluate(() => window.verwrityEditor.getText()), original);
     assert.deepEqual(errors, []);
-    console.log('Project feature settings passed: defaults, suite, cancellation, retry, buffer safety, layout, project/archive isolation.');
+    console.log('PASS: Fingal mode, studio save and reload, chapter grouping, handover, narrow layout, download and manuscript preservation.');
   } finally {
     await browser.close();
   }

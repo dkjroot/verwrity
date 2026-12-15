@@ -3,7 +3,6 @@ import { post } from "./wiki-ai.js";
 import { visibleAnnotations, wikiAIControls, wikiAIReview } from "./wiki-ai.js";
 import { attachWikiAuthorship } from "./wiki-authorship.js";
 import { wikiInstruction } from "./wiki-instruction.js";
-import { addWorldTools } from "./world-records.js";
 import { wikiNavigation } from "./wiki-navigation.js";
 
 const panel = document.querySelector("[data-wiki-panel]");
@@ -79,12 +78,10 @@ if (panel) {
     ...JSON.parse(template.dataset.provenance || "{}"),
     page_hash: template.dataset.pageHash,
     source_hash: template.dataset.sourceHash,
-    world: JSON.parse(template.dataset.world || '{"kind":"note"}'),
     revisions: [...panel.querySelectorAll(`template[data-wiki-revision='${template.dataset.wikiPage}']`)].map((revision) => ({
       id: revision.dataset.revisionId, title: revision.dataset.title,
       body: JSON.parse(revision.dataset.bodyJson || JSON.stringify(revision.dataset.body || "")),
       tags: revision.dataset.tags || "", aliases: (revision.dataset.aliases || "").split(",").map((value) => value.trim()).filter(Boolean), savedAt: revision.dataset.savedAt || "",
-      world: JSON.parse(revision.dataset.world || '{"kind":"note"}'),
     })),
     template,
   }));
@@ -93,8 +90,6 @@ if (panel) {
   let authorshipEditor = null;
   const navigation = wikiNavigation(document.querySelector('[data-workspace]').dataset.projectId, () => {
     if (!currentPage) return null;
-    const sheet = editor.querySelector('[data-world-record-form]');
-    if (!editor.hidden && (sheet?.dataset.dirty === 'true' || sheet?.dataset.saving === 'true')) throw new Error('World record edits are open');
     const form = editor.hidden ? null : editor.querySelector('[data-wiki-save]');
     const { template, revisions, ...base } = currentPage;
     const body = form?.elements.body;
@@ -112,7 +107,6 @@ if (panel) {
     if (editing) panel.querySelector(".wiki-page-list").hidden = true;
   }
   function hasPending() {
-    if (!editor.hidden && editor.querySelector('[data-world-record-form]')?.dataset.dirty === 'true') return true;
     const form = editor.querySelector("[data-wiki-save]");
     if (editor.hidden || !form || !currentPage) return false;
     authorshipEditor?.sync();
@@ -121,16 +115,14 @@ if (panel) {
       || JSON.parse(form.elements.authorship_edits?.value || "[]").length > 0;
   }
   async function canNavigate() {
-    const sheet = editor.querySelector("[data-world-record-form]");
-    if (sheet?.dataset.saving === "true") return false;
     const form = editor.querySelector("[data-wiki-save]");
     if (form && !editor.hidden) authorshipEditor?.sync();
-    const changed = !editor.hidden && (sheet?.dataset.dirty === "true" || (form && currentPage && (
+    const changed = !editor.hidden && form && currentPage && (
       form.elements.body.value !== currentPage.body.replace(/\r\n?/g, "\n") || form.elements.title.value !== currentPage.title
       || form.elements.tags.value !== currentPage.tags || form.elements.aliases.value !== currentPage.aliases.join(", ")
       || form.elements.purpose.value !== (currentPage.purpose || "")
-      || JSON.parse(form.elements.authorship_edits?.value || "[]").length)));
-    return !changed || await window.verwrityDialog?.confirm("Discard unsaved wiki or world-record edits before opening another page?", {
+      || JSON.parse(form.elements.authorship_edits?.value || "[]").length);
+    return !changed || await window.verwrityDialog?.confirm("Discard unsaved wiki edits before opening another page?", {
       title: "Unsaved wiki edits", acceptLabel: "Discard edits",
     });
   }
@@ -148,7 +140,6 @@ if (panel) {
       return await form.savePending() !== false;
     },
     show: id => open(pages.find(page => page.id === id)),
-    beginWorldEdit: () => { aiControls?.cancelRequest(); authorshipEditor?.destroy(); authorshipEditor = null; window.dispatchEvent(new Event("verwrity-wiki-view-changed")); },
     refresh: () => { if (currentPage && editor.hidden && current.dataset.view === "page") open(currentPage); } };
   panel.querySelector("[data-wiki-empty]").hidden = pages.length > 0;
   async function saveSceneThenSubmit(form) {
@@ -189,7 +180,6 @@ if (panel) {
     heading.textContent = page.title;
     current.append(heading);
     window.dispatchEvent(new Event("verwrity-wiki-view-changed"));
-    addWorldTools(current, page);
     if (page.tags.trim()) {
       const tags = document.createElement("p");
       tags.className = "wiki-tags";
@@ -520,14 +510,6 @@ if (panel) {
       if (revision.savedAt) date.dateTime = revision.savedAt;
       item.append(date);
       const summary = document.createElement("p"); summary.textContent = revision.body.slice(0, 180) || "Empty page"; item.append(summary);
-      const record = revision.world;
-      if ((record?.kind === "character" && window.verwrityWorld?.characterEnabled) || (record?.kind === "location" && window.verwrityWorld?.mapEnabled)) {
-        const detail = document.createElement("p");
-        detail.textContent = record.kind === "character"
-          ? `Character sheet · ${record.character.character_id}${record.character.combat ? ` · Might ${record.character.combat.might}, agility ${record.character.combat.agility}, resolve ${record.character.combat.resolve}` : ""}`
-          : `Map location · ${record.location.location_id} · ${record.location.x}, ${record.location.y}`;
-        item.append(detail);
-      }
       const view = document.createElement("button"); view.type = "button"; view.textContent = "View this version";
       const content = document.createElement("div"); content.className = "wiki-page-body"; content.hidden = true;
       view.onclick = () => { content.hidden = !content.hidden; view.textContent = content.hidden ? "View this version" : "Hide this version"; if (!content.hidden) renderWikiBody(content, revision.body, pages); };

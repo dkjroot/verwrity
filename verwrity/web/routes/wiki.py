@@ -10,7 +10,6 @@ from flask import Blueprint, abort, redirect, request, session, url_for, jsonify
 from itsdangerous import URLSafeTimedSerializer, BadSignature
 
 from verwrity.domain.story import WikiPage, WikiRevision
-from verwrity.domain.world import record_data, validate_world
 from verwrity.domain.wiki_provenance import human_edit_annotations, read_annotations
 from verwrity.analysis.wiki import page_hash, manuscript_hash
 from verwrity.analysis.wiki_instruction import accept_replacement
@@ -60,16 +59,16 @@ def _page_name_taken(project, name: str, page_id: UUID | None = None) -> bool:
 
 
 def _revision(page: WikiPage) -> WikiRevision:
-    return WikiRevision(uuid4(), page.title, page.body, page.tags, datetime.now(timezone.utc).isoformat(timespec="seconds"), page.aliases, page.purpose, page.annotations, page.world)
+    return WikiRevision(uuid4(), page.title, page.body, page.tags, datetime.now(timezone.utc).isoformat(timespec="seconds"), page.aliases, page.purpose, page.annotations)
 
 
 def page_response(page, project, source_hash=None):
     source_hash = source_hash or manuscript_hash(project)
     return {"id": str(page.id), "title": page.title, "body": page.body,
             "tags": list(page.tags), "aliases": list(page.aliases), "page_hash": page_hash(page),
-            **page.provenance_dict(), "world": record_data(page.world), "source_hash": source_hash,
+            **page.provenance_dict(), "source_hash": source_hash,
             "revisions": [{"id": str(r.id), "title": r.title, "body": r.body,
-                "tags": list(r.tags), "aliases": list(r.aliases), "savedAt": r.saved_at, "world": record_data(r.world)} for r in page.revisions]}
+                "tags": list(r.tags), "aliases": list(r.aliases), "savedAt": r.saved_at} for r in page.revisions]}
 
 
 @wiki_blueprint.get("/wiki/page/<uuid:page_id>/data")
@@ -217,9 +216,6 @@ def save_page(page_id: str):
     project.wiki_pages[page_index] = replace(existing, title=title, body=body, tags=tags,
         revisions=revisions[-100:], aliases=aliases, purpose=purpose,
         annotations=annotations)
-    from verwrity.domain.world import stamp_authorship
-    project.wiki_pages[page_index] = replace(project.wiki_pages[page_index],
-        world=stamp_authorship(existing.world, title))
     if title != existing.title:
         for index, linked_page in enumerate(project.wiki_pages):
             if linked_page.id == existing.id:
@@ -257,7 +253,7 @@ def restore_revision(page_id: str, revision_id: str):
     history = page.revisions + (_revision(page),)
     project.wiki_pages[page_index] = replace(page, title=revision.title, body=revision.body,
         tags=revision.tags, revisions=history[-100:], aliases=revision.aliases,
-        purpose=revision.purpose, annotations=revision.annotations, world=revision.world)
+        purpose=revision.purpose, annotations=revision.annotations)
     if page.title != revision.title:
         for index, linked_page in enumerate(project.wiki_pages):
             if linked_page.id == page.id:
@@ -266,7 +262,6 @@ def restore_revision(page_id: str, revision_id: str):
             if updated_body != linked_page.body:
                 revisions = linked_page.revisions + (_revision(linked_page),)
                 project.wiki_pages[index] = _renamed_links(linked_page, updated_body, page.title, revision.title, revisions)
-    validate_world(project)
     store.commit()
     return redirect(url_for("workspace.index", wiki_page=page_id))
 
@@ -286,6 +281,5 @@ def delete_page(page_id: str):
     project.wiki_pages[:] = [page for page in project.wiki_pages if page.id != page_uuid]
     if before == len(project.wiki_pages):
         abort(404)
-    validate_world(project)
     store.commit()
     return redirect(url_for("workspace.index"))

@@ -19,7 +19,6 @@ from verwrity.analysis.wiki import page_hash, manuscript_hash
 from verwrity.web.services.scene_metadata import METADATA_FIELDS
 from verwrity.domain.dialogue import update_dialogue_ranges
 from verwrity.domain.dialogue import update_dialogue_ranges
-from verwrity.domain.world import record_data
 
 
 def draft_repository() -> DraftRepository:
@@ -106,8 +105,6 @@ def workspace_context() -> dict[str, object]:
         "text_analyses": definitions,
         "text_analysis_definitions": [item.as_dict() for item in definitions],
         "project": project,
-        "world_page_data": {str(page.id): record_data(page.world) for page in project.wiki_pages},
-        "world_revision_data": {str(revision.id): record_data(revision.world) for page in project.wiki_pages for revision in page.revisions},
         "wiki_page_hashes": {str(page.id): page_hash(page) for page in project.wiki_pages},
         "wiki_source_hash": manuscript_hash(project),
         "active_scene": selected,

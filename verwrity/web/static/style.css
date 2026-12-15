@@ -1,57 +1,4 @@
 * { box-sizing: border-box; }
-[data-world-controls]:empty, [data-world-restore-controls]:empty { display: none; }
-[data-world-controls] { display: inline-flex; gap: 8px; }
-.world-field { display: grid; gap: 5px; margin: 10px 0; font-size: .85rem; }
-.world-field input, .world-field textarea, .world-field select { width: 100%; min-width: 0; padding: 7px; border: 1px solid var(--line); border-radius: 4px; color: var(--text); background: var(--page); font: inherit; }
-.world-field small { color: var(--muted); }
-.world-check { display: flex; align-items: center; gap: 8px; }
-.world-check input[type="checkbox"] { width: auto; accent-color: var(--accent); }
-.world-field-group { margin: 12px 0; border: 1px solid var(--line); border-radius: 4px; padding: 10px; }
-.world-field-group summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
-.world-field-group fieldset { min-width: 0; margin: 12px 0; border: 1px solid var(--line); border-radius: 4px; }
-.world-record-form > h3 { margin-bottom: 8px; }
-.wiki-world-record { border-block: 1px solid var(--line); padding: 12px 0; margin-bottom: 12px; }
-.wiki-world-record h3 { margin: 0 0 8px; }
-.wiki-world-record dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; font-size: .85rem; }
-.wiki-world-record dd { margin: 0; overflow-wrap: anywhere; }
-.wiki-world-record dt { color: var(--muted); }
-.wiki-world-record button, .world-record-form button, .world-map-panel button, [data-map-nav] button { border: 1px solid var(--line); border-radius: 4px; padding: 5px 8px; background: var(--surface); color: var(--text); font: inherit; font-size: .8rem; cursor: pointer; }
-.wiki-world-record button { margin: 4px 4px 4px 0; }
-.world-map-panel { display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
-.world-map-toolbar { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
-.world-map-panel > .wiki-editor-help { margin: 4px 0; }
-.world-map-scroll { flex: 1; min-height: 120px; overflow: auto; border: 1px solid var(--line); border-radius: 4px; }
-.world-map-grid { display: grid; width: max-content; gap: 8px; padding: 12px; }
-.world-map-cell { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 4px; min-height: 110px; border: 1px solid var(--line); padding: 6px; border-radius: 5px; }
-.world-map-cell.is-selected { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
-.world-map-cell small { color: var(--muted); font-size: .7rem; }
-.world-map-cell .world-map-location { border: 0; text-align: left; font-weight: 600; white-space: normal; overflow-wrap: anywhere; }
-.world-map-cell .world-map-empty { flex: 1; border: 0; color: var(--muted); }
-.world-cell-routes { color: var(--accent); }
-.world-map-cell .world-cell-resident { text-align: left; font-size: .72rem; padding: 3px 4px; overflow-wrap: anywhere; }
-.world-map-selection { max-height: 160px; overflow: auto; padding-top: 10px; }
-.world-map-selection h3, .world-map-selection h4 { margin: 4px 0; }
-.world-map-selection button { margin: 3px; }
-.world-location-list { list-style: none; padding: 0; }
-.world-location-list button { width: 100%; text-align: left; margin: 3px 0; }
-body[data-workspace-view="map"] .manuscript { display: none; }
-body[data-workspace-view="map"] .storyboard > :not([data-map-nav]) { display: none; }
-body[data-workspace-view="map"] > .toolbar { display: flex !important; }
-body[data-workspace-view="map"] .writing-restore-controls,
-body[data-workspace-view="map"] .focus-menu,
-body[data-workspace-view="map"] .layout-menu,
-body[data-workspace-view="map"] .writing-mode-indicator,
-body[data-workspace-view="map"] [data-caret-movement-toggle],
-body[data-workspace-view="map"] [data-panel-toggle] { display: none; }
-@media (min-width: 801px) {
-  body.writing-workspace[data-workspace-view="map"] > .workspace { grid-template-columns: minmax(150px, var(--storyboard-width, .67fr)) 8px minmax(360px, 2.5fr) 8px minmax(220px, var(--wiki-width, 1.33fr)); }
-  body[data-workspace-view="map"] .storyboard, body[data-workspace-view="map"] .wiki, body[data-workspace-view="map"] .column-resizer { display: block !important; }
-  body[data-workspace-view="map"] .storyboard { grid-column: 1; grid-row: 1; }
-  body[data-workspace-view="map"] .storyboard-resizer { grid-column: 2; grid-row: 1; }
-  body[data-workspace-view="map"] .world-map-panel { grid-column: 3; grid-row: 1; }
-  body[data-workspace-view="map"] .wiki-resizer { grid-column: 4; grid-row: 1; }
-  body[data-workspace-view="map"] .wiki { grid-column: 5; grid-row: 1; }
-}
 :root { color-scheme: dark; --page: #1e1d1a; --surface: #282621; --text: #eee9df; --muted: #aaa296; --line: #454038; --toolbar: #151412; --toolbar-text: #f7f3eb; --accent: #e49a72; }
 :root[data-theme="light"] { color-scheme: light; --page: #f4f1ea; --surface: #fffdf8; --text: #25231f; --muted: #817b70; --line: #d8d1c4; --toolbar: #292720; --toolbar-text: #f7f3eb; --accent: #9b4b2f; }
 body { margin: 0; color: var(--text); background: var(--page); font: 16px system-ui, sans-serif; transition: background-color .2s, color .2s; }
@@ -596,3 +543,29 @@ body[data-toolbar-hidden="true"] .wiki-heading { padding-right: 100px; }
 .word-list-selection { box-sizing: border-box; height: 100%; min-height: 158px; overflow: auto; padding: 6px; border: 1px solid var(--line); border-radius: 4px; }
 .word-list-selection label { display: flex; align-items: center; gap: 8px; margin: 3px 0; }
 .word-list-selection input { width: auto; margin: 0; }
+
+.fingal-studio { flex: 1 1 0; min-height: 0; overflow: auto; padding: clamp(14px, 3vw, 32px); }
+.fingal-studio > * { max-width: 1150px; margin-inline: auto; }
+.fingal-studio-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+.fingal-stations { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.fingal-station { min-width: 0; padding: 16px; border: 1px solid var(--line); background: var(--surface); border-radius: 8px; }
+.fingal-station h3 { margin: 0 0 12px; }
+.fingal-studio label { display: grid; gap: 4px; min-width: 0; font-size: .9rem; }
+.fingal-studio :is(input, textarea, button) { background: var(--page); color: var(--text); border: 1px solid var(--line); border-radius: 4px; padding: 7px 9px; font: inherit; }
+.fingal-studio :is(input, textarea) { width: 100%; }
+.fingal-studio button { cursor: pointer; }
+.fingal-studio button:hover, .fingal-studio button:focus-visible { border-color: var(--accent); }
+.fingal-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.fingal-wide { grid-column: 1 / -1; }
+.fingal-studio li { margin-block: 6px; overflow-wrap: anywhere; }
+.fingal-opening { display: grid; gap: 4px; max-height: 235px; overflow: auto; margin-bottom: 12px; }
+.fingal-opening button { text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; }
+.fingal-opening [data-in-opening="false"] { color: var(--muted); }
+.fingal-opening [data-in-opening="true"] { background: color-mix(in srgb, var(--accent) 12%, var(--page)); }
+.fingal-opening [aria-pressed="true"] { border-color: var(--accent); border-bottom-width: 3px; }
+.fingal-actions { display: flex; align-items: end; flex-wrap: wrap; gap: 8px; margin-block: 12px; }
+.fingal-cast { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto; align-items: end; gap: 8px; margin-bottom: 8px; }
+.fingal-studio [data-fingal-status] { margin-block: 8px; color: var(--accent); }
+.fingal-studio [data-fingal-review] { padding: 12px; border: 1px solid var(--line); border-radius: 6px; }
+.fingal-studio dd { margin-bottom: 8px; white-space: pre-wrap; }
+@media (max-width: 850px) { .fingal-stations { grid-template-columns: 1fr; } }

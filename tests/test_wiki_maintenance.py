@@ -101,7 +101,7 @@ class WikiMaintenanceTest(unittest.TestCase):
         payload = export_project(project)[1]
         self.assertEqual(import_project(payload), project)
         with zipfile.ZipFile(BytesIO(payload)) as archive:
-            self.assertEqual(json.loads(archive.read("manifest.json"))["archive_version"], 10)
+            self.assertEqual(json.loads(archive.read("manifest.json"))["archive_version"], 11)
 
     def test_legacy_version_three_without_origin_keeps_original_text_and_stable_ids(self):
         from tests.test_wiki_paragraphs import WikiParagraphTest
