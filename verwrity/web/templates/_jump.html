@@ -1,0 +1,16 @@
+<dialog id="jump-dialog" class="file-dialog" aria-label="Jump to a scene or wiki page">
+  <div class="jump-search">
+    <svg class="desk-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6"/></svg>
+    <input type="text" autofocus autocomplete="off" role="combobox" aria-label="Jump to" aria-expanded="true"
+           aria-controls="jump-results" aria-autocomplete="list" placeholder="Search scenes and wiki pages">
+    <button type="button" aria-label="Close" data-jump-close>×</button>
+  </div>
+  <div class="jump-scopes">
+    <button type="button" data-scope="all">All</button>
+    <button type="button" data-scope="scene">Scenes</button>
+    <button type="button" data-scope="wiki">Wiki</button>
+  </div>
+  <div id="jump-results" role="listbox" aria-label="Matches"></div>
+  <p role="status" hidden>No matching scenes or pages.</p>
+</dialog>
+<script type="module" src="{{ url_for('static', filename='jump.js') }}"></script>

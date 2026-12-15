@@ -52,8 +52,9 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
     await page.locator('[data-find-replacement]').fill('Nia');
     await page.locator('[data-find-replace]').click();
     await page.waitForFunction(() => window.verwrityEditor.getText() === 'Mara sees Nia.');
-    assert.equal((await page.evaluate(() => window.verwrityEditor.getSelectedRange())).quote, 'Mara', 'Replace selects the next remaining match');
+    // The replacement text arrives before the async project search selects the next hit.
     await page.waitForFunction(() => document.querySelector('[data-find-count]').textContent === '1 of 2 matches');
+    assert.equal((await page.evaluate(() => window.verwrityEditor.getSelectedRange())).quote, 'Mara', 'Replace selects the next remaining match');
 
     const selectRequests = [];
     page.on("request", request => {

@@ -132,9 +132,9 @@ if (workspace) {
       workspace.dataset[`${name}Hidden`] = String(hidden);
       const toggle = toggles.find((button) => button.dataset.panelToggle === name);
       if (toggle) {
-        toggle.textContent = `${hidden ? "Show" : "Hide"} ${name === "wiki" ? "wiki" : "storyboard"}`;
+        toggle.title = `${hidden ? "Show" : "Hide"} ${name === "wiki" ? "wiki" : "storyboard"} panel`;
         toggle.setAttribute("aria-pressed", String(!hidden));
-        toggle.setAttribute("aria-label", `${hidden ? "Show" : "Hide"} ${name === "wiki" ? "wiki" : "storyboard"} panel`);
+        toggle.setAttribute("aria-label", toggle.title);
       }
     }
   }
@@ -313,6 +313,11 @@ if (workspace) {
   if (Number.isFinite(saved.storyboardWidth)) setWidth("storyboard", saved.storyboardWidth);
   if (Number.isFinite(saved.wikiWidth)) setWidth("wiki", saved.wikiWidth);
   syncControls();
+  // Keep the active title in view after a long-distance jump without moving
+  // the stacked mobile page away from the editor.
+  if (window.matchMedia("(min-width: 801px)").matches) {
+    panels.storyboard.querySelector(".scene-row.selected")?.scrollIntoView({ block: "nearest" });
+  }
   window.addEventListener("resize", () => {
     if (!window.matchMedia("(max-width: 800px)").matches) {
       for (const name of panelNames) {

@@ -1,7 +1,7 @@
 // Run sequentially: every browser scenario resets the same isolated server.
 const { spawnSync } = require('node:child_process');
 const allSuites = [
-  'ui-review', 'editor', 'workspace-layout', 'ai-models', 'project-words',
+  'ui-review', 'editor', 'workspace-layout', 'workspace-navigation', 'ai-models', 'project-words',
   'dialogue-structure', 'dialogue-ai', 'dictate-draft', 'draft-audio', 'draft-import',
   'ocr-import', 'ocr-feedback', 'ocr-hosted', 'ocr-frames', 'wiki-ai', 'wiki-instruction',
   'wiki-links', 'annotations', 'annotation-tooltips', 'question-context',

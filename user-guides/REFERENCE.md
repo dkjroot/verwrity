@@ -13,11 +13,15 @@ The shorter [dictation, OCR and speed reading guide](IMPORT-AND-READING.md) walk
 
 The workspace has three main panels. The **storyboard** on the left helps you organise scenes, the **manuscript** in the centre is where you write the selected scene, and the **wiki** on the right holds your notes about people, places and anything else you need to remember.
 
+Use **Jump to** (Ctrl+K on Windows and Linux, Cmd+K on a Mac) to find a scene or wiki page by title. Type a few letters, use the arrow keys to choose a match and press Enter. Escape takes you back. **Browse** at the top of the wiki opens the same list with just the wiki pages.
+
+The **•••** beside each scene gives you the move and remove buttons. The arrow beside **Storyboard** opens the full board.
+
 A new project asks for a name, creates Scene 1 and saves a named copy in your library. You can add scenes as you go, arrange them with Sticky notes or use the storyboard grid to track your own planning fields. Removing a scene puts it in History, where you can bring it back unless you've chosen to delete it permanently.
 
 Your manuscript is saved as plain text, including paragraph breaks and blank lines. The fonts, colours, page sizes and highlights are there to make writing and reviewing comfortable; they don't add formatting codes to your prose.
 
-Use **Save project**, or **Ctrl+S / Cmd+S**, to save the project, including the active scene and pending wiki edits. The Save button is orange when the named copy needs updating and green when it's current. Verwrity also keeps recovery drafts, but those serve a different purpose from a deliberate save or backup. See [saving and recovery](#working-heads-named-saves-and-recovery) for the difference.
+Use **Save project**, or **Ctrl+S / Cmd+S**, to save the project, including the active scene and pending wiki edits. The gold **Save · changes** button turns green and says **Saved** when the named copy is up to date. Verwrity also keeps recovery drafts, but those serve a different purpose from a deliberate save or backup. See [saving and recovery](#working-heads-named-saves-and-recovery) for the difference.
 
 ### Page views and editing
 

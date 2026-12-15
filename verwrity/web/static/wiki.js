@@ -103,7 +103,7 @@ if (panel) {
   });
   function editingChrome(editing) {
     panel.dataset.editing = String(editing);
-    for (const node of panel.querySelectorAll("[data-wiki-new], .wiki-search-label, [data-wiki-search]")) node.hidden = editing;
+    for (const node of panel.querySelectorAll("[data-wiki-new], [data-jump], .wiki-search-label, [data-wiki-search]")) node.hidden = editing;
     if (editing) panel.querySelector(".wiki-page-list").hidden = true;
   }
   function hasPending() {

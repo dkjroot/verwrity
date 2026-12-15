@@ -61,7 +61,8 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
     assert.ok(await page.locator("#wiki").evaluate(element => element.getBoundingClientRect().top >= document.querySelector(".help-contents").getBoundingClientRect().bottom), "The closed topic menu leaves the linked section visible");
     // Every guide stays reachable and readable as the Help inventory grows.
     const topicLinks = await topics.locator("nav a").evaluateAll(links => links.map(link => ({ href: link.getAttribute("href"), text: link.textContent })));
-    assert.equal(topicLinks.length, 34);
+    assert.equal(topicLinks.length, 32);
+    assert(!topicLinks.some(topic => ['#world-authoring', '#fingal-transfer'].includes(topic.href)));
     for (const id of ['dictation', 'dictate-draft', 'ocr-import', 'speed-reader', 'project-words']) {
       assert(topicLinks.some(topic => topic.href === `#${id}`), `${id} is directly reachable from Help`);
     }
@@ -162,7 +163,9 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 
     const next = card.locator("[data-tip-next]");
     const deckSize = await page.locator("template[data-workspace-tip]").count();
-    assert.equal(deckSize, 36);
+    const tips = await page.locator('template[data-workspace-tip][data-kind=tip]').count();
+    assert.equal(tips, 20);
+    assert.equal(deckSize, tips + Math.floor(tips / 3), 'A support card follows every third tip');
     for (let index = 0; index < deckSize; index += 1) {
       await next.click();
       await visible();
