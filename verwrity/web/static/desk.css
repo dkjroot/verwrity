@@ -167,16 +167,18 @@
 .start-art {
   display: flex;
   align-items: center;
-  height: clamp(110px, 25dvh, 200px);
-  background: #182347 url(nightfall.svg) center / cover;
-  padding-left: 7%;
+  aspect-ratio: 3;
+  max-height: clamp(155px, 26dvh, 206px);
+  background: #161632 url(library.webp) center / cover;
+  padding-left: 6%;
 }
 .start-art span {
-  font-size: clamp(2rem, 5vw, 2.9rem);
+  font-size: min(6.3vw, 2.65rem);
+  gap: .16em;
   color: white;
   text-shadow: 0 2px 16px #0d143b;
 }
-.start-art span::before { width: 48px; height: 54px; }
+.start-art span::before { width: 1em; height: 1.15em; }
 #start-dialog .file-dialog-heading { padding: 24px 30px 6px; border: 0; }
 #start-dialog h2 { font-size: 1.7rem; }
 #start-dialog .start-dialog-body { padding: 0 30px 28px; gap: 21px; }
@@ -235,17 +237,28 @@
 .column-resizer { background: linear-gradient(to right, transparent 43%, var(--line) 43% 57%, transparent 57%); }
 .column-resizer::after { left: 2px; width: 4px; background: color-mix(in srgb, var(--line) 70%, var(--muted)); }
 .column-resizer:hover { background: var(--hover); }
-.storyboard, .wiki { padding: 16px clamp(10px, 1.15vw, 24px); container-type: inline-size; }
+.storyboard, .wiki {
+  --panel-inset: clamp(10px, 1.15vw, 24px);
+  padding: 16px var(--panel-inset);
+  container-type: inline-size;
+}
 .storyboard:not([hidden]) { display: flex; flex-direction: column; }
 .storyboard > * { flex: none; }
 .storyboard::after {
   content: "";
-  margin: auto calc(-1 * clamp(10px, 1.15vw, 24px)) -16px;
-  height: clamp(120px, 23vh, 245px);
+  align-self: center;
+  margin: auto 0 -16px;
+  --panel-width: calc(100cqw + 2 * var(--panel-inset));
+  width: min(var(--panel-width), 400px, 40vh);
+  aspect-ratio: 5 / 4;
   flex: none;
-  background: url(nightfall.svg) 87% center / cover;
-  mask-image: linear-gradient(transparent, black 52%);
-  opacity: .78;
+  background: url(writing-desk.webp) center / cover;
+  /* Fade the sides only when a wide panel leaves space around the desk. */
+  --feather: clamp(0px, var(--panel-width) - 100%, 16%);
+  mask-image: linear-gradient(transparent, black 36%),
+    linear-gradient(to right, transparent, black var(--feather), black calc(100% - var(--feather)), transparent);
+  mask-composite: intersect;
+  opacity: .88;
 }
 .storyboard { overflow-x: hidden; }
 .storyboard-heading, .wiki-heading { gap: 6px; min-height: 36px; flex-wrap: wrap; }

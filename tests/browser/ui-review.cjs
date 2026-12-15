@@ -12,6 +12,20 @@ const url = process.env.VERWRITY_TEST_URL || 'http://127.0.0.1:8766';
     assert.equal((await (await page.request.get(`${url}/__browser_test__`)).json()).isolated, true);
     await page.request.post(`${url}/__browser_test__/reset`);
     await page.goto(url); await page.waitForFunction(() => window.verwrityEditor);
+    // Check the actual CSS assets, including the resizable panel's pseudo-element.
+    for (const [selector, pseudo] of [['.start-art', null], ['.storyboard', '::after']]) {
+      await page.locator(selector).evaluate(async (element, pseudo) => {
+        const image = new Image();
+        image.src = getComputedStyle(element, pseudo).backgroundImage.match(/^url\("(.+)"\)$/)[1];
+        await image.decode();
+      }, pseudo);
+    }
+    await page.setViewportSize({ width: 360, height: 740 });
+    assert(await page.locator('.start-art').evaluate(banner => {
+      const title = banner.querySelector('span').getBoundingClientRect();
+      return title.right < banner.getBoundingClientRect().left + banner.clientWidth * .47;
+    }), 'The wordmark stays on the shadowed shelves to the left of the ladder');
+    await page.setViewportSize({ width: 1440, height: 900 });
     await page.evaluate(() => document.querySelector('#start-dialog')?.close());
     assert.equal(await page.locator('.footer, [data-footer-toggle]').count(), 0);
     assert.equal(await page.locator('.display-options [data-writing-mode-label]').innerText(), 'Normal mode');
