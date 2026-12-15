@@ -1,3 +1,4 @@
+import { mountCasting } from "./fingal-casting.js";
 import { mountDramaturg } from "./fingal-dramaturg.js";
 
 const workspace = document.querySelector("[data-workspace]");
@@ -28,9 +29,10 @@ function action(text, callback) {
 
 async function request(path = "", body = undefined) {
   const headers = { "X-Verwrity-Project-Id": workspace.dataset.projectId };
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const multipart = body instanceof FormData;
+  if (body !== undefined && !multipart) headers["Content-Type"] = "application/json";
   const response = await fetch(base + path, { headers, method: body === undefined ? "GET" : "POST",
-    body: body === undefined ? undefined : JSON.stringify(body), cache: "no-store" });
+    body: body === undefined || multipart ? body : JSON.stringify(body), cache: "no-store" });
   if (!response.ok) {
     const result = await response.json().catch(() => ({}));
     throw new Error(result.error || "Fingal Studio could not complete the request.");
@@ -44,6 +46,9 @@ function changed() {
 }
 
 const dramaturg = mountDramaturg(panel.querySelector("[data-fingal-dramaturg]"), {
+  getDraft: collectDraft, getState: () => state, request, run, changed, report: text => { status.textContent = text; },
+});
+const castingRoom = mountCasting(panel.querySelector("[data-fingal-voice-room]"), panel.querySelector("[data-fingal-listen-opening]"), {
   getDraft: collectDraft, getState: () => state, request, run, changed, report: text => { status.textContent = text; },
 });
 function collectDraft() {
@@ -176,6 +181,7 @@ function loadStudio(result) {
   fillFields();
   dramaturg.load();
   form.hidden = false;
+  void castingRoom.load();
 }
 
 function display(open) {
@@ -183,6 +189,7 @@ function display(open) {
   workspace.hidden = open;
   toggle.setAttribute("aria-expanded", String(open));
   if (open) back.focus();
+  else castingRoom.stop();
 }
 
 async function run(operation) {

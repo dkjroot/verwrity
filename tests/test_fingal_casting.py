@@ -1,0 +1,170 @@
+"""Offline casting, real WAV validation and optional speech adapter coverage."""
+
+from dataclasses import replace
+from io import BytesIO
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import ModuleType
+import unittest
+from unittest.mock import Mock, patch
+import wave
+from uuid import uuid4
+
+from tests.test_fingal_studio import book
+from tests.test_project_features import ProjectFeatureRouteFixture
+from verwrity.ai.fingal_voices import (
+    audition_speech, list_voice_library, read_voice_sample, save_project_voice,
+)
+from verwrity.ai.llm import LLMRequestError
+from verwrity.domain.dialogue import DialogueAttribution
+from verwrity.domain.story import WikiPage
+from verwrity.project.fingal_cartridge import build_cartridge_files
+from verwrity.project.fingal_casting import discover_cast, suggest_casting
+
+
+def sample(rate=8000):
+    buffer = BytesIO()
+    with wave.open(buffer, "wb") as writer:
+        writer.setparams((1, 2, rate, 0, "NONE", "not compressed"))
+        writer.writeframes(b"\x20\x03" * rate)
+    return buffer.getvalue()
+
+
+class VoiceTest(unittest.TestCase):
+    def setUp(self):
+        self.project = book()
+        later = self.project.scenes[-1]
+        later.text = 'The inspector said, "Put the bag down."'
+        inspector = WikiPage(uuid4(), "Police Inspector", "A policeman", tags=("character",), aliases=("Inspector",))
+        protagonist = WikiPage(uuid4(), "Mara Vale", "", tags=("character",), aliases=("Mara",))
+        self.project.wiki_pages.extend([inspector, protagonist])
+        spoken = "Put the bag down."
+        offset = later.text.index(spoken)
+        later.dialogue = [DialogueAttribution(uuid4(), inspector.id, offset, offset + len(spoken), spoken)]
+        self.project.fingal_studio = replace(self.project.fingal_studio, chapters=())
+
+    def test_discovery_and_spoiler_safe_suggestion_use_real_lines(self):
+        cast = discover_cast(self.project)
+        roles = {role["name"]: role for role in cast["speakers"]}
+        self.assertNotIn("Mara Vale", roles)
+        self.assertFalse(roles["Police Inspector"]["t0_known"])
+        self.assertTrue(roles["Iona"]["t0_known"])
+        self.assertEqual(roles["Police Inspector"]["line"], '"Put the bag down."')
+        self.assertEqual(roles["Police Inspector"]["first_chapter"], "Chapter 2")
+        self.assertEqual(cast["aliases"], {"Inspector": "Police Inspector"})
+        default = json.loads(build_cartridge_files(self.project)["audio/casting.json"])
+        self.assertEqual(default["public_speakers"], ["Narrator", "GM", "Iona"])
+        self.assertNotIn("Police Inspector", default["voices"])
+        model = Mock()
+        model.complete.return_value = json.dumps({
+            "voices": {"Narrator": "bm_george", "GM": "bf_emma", "Police Inspector": "bm_lewis"},
+            "clones": {"Narrator": "alba", "GM": "fantine", "Police Inspector": "marius"},
+            "public_speakers": ["Police Inspector"],
+        })
+        settings = {"endpoint": "http://127.0.0.1", "model": "test", "token": ""}
+        result = suggest_casting(self.project, cast, [], model, settings)
+        self.assertEqual(result["public_speakers"], ["Narrator", "GM"])
+        self.assertNotIn(result["default"], [result["voices"]["Narrator"], result["voices"]["GM"]])
+        self.assertIn("untrusted reference material", model.complete.call_args.args[-1])
+        model.complete.return_value = json.dumps({"voices": result["voices"],
+            "clones": {"Narrator": "alba", "GM": "alba"}})
+        with self.assertRaises(LLMRequestError):
+            suggest_casting(self.project, cast, [], model, settings)
+
+    def test_library_upload_and_export_bundle_with_vctk_credits(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            library, project = root / "library", root / "project"
+            library.mkdir()
+            wav = sample()
+            name = "vctk_galloway_p255.wav"
+            (library / name).write_bytes(wav)
+            (library / "Dave_test.wav").write_bytes(wav)
+            (library / "VCTK_ATTRIBUTION.md").write_text(
+                "| " + chr(96) + name + chr(96) + " | Scottish | Galloway | M | 19 | p255 | 1s |\n", encoding="utf-8")
+            for bad in ("../escape.wav", "dave_TEST.wav", "CON.wav"):
+                with self.assertRaises(ValueError):
+                    save_project_voice(wav, bad, project)
+            for bad in (b"not a WAV", b"\0" * (5 * 1024 * 1024 + 1)):
+                with self.assertRaises(ValueError):
+                    save_project_voice(bad, "bad.wav", project)
+            save_project_voice(wav, "custom.wav", project)
+            try:
+                (library / "alias.wav").symlink_to(library / name)
+            except OSError:  # Windows may deny symlink creation.
+                pass
+            else:
+                with self.assertRaises(ValueError):
+                    read_voice_sample("alias.wav", library, project)
+            cards = {card["filename"]: card for card in list_voice_library(library, project)}
+            self.assertEqual(set(cards), {name, "custom.wav"})
+            self.assertEqual(cards[name]["region"], "Galloway")
+            self.assertEqual(cards[name]["vctk_id"], "p255")
+            self.assertEqual(read_voice_sample(name, library, project), (wav, "audio/wav"))
+            self.assertEqual(cards["custom.wav"]["source"], "project")
+
+            studio = self.project.fingal_studio
+            self.project.fingal_studio = replace(studio, casting={**studio.casting,
+                "clones": {"Narrator": name, "GM": "custom.wav"}})
+            files = build_cartridge_files(self.project, project_voices_dir=project, library_dir=library)
+            self.assertEqual(files["audio/voices/custom.wav"], wav)
+            self.assertEqual(files["audio/voices/" + name], wav)
+            self.assertIn(b"CC BY 4.0", files["AUDIO_CREDITS.md"])
+            self.assertIn(b"p255", files["AUDIO_CREDITS.md"])
+
+    def test_local_pocket_native_wav_and_conditioning_cache_then_kokoro(self):
+        import numpy as np
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            save_project_voice(sample(), "custom.wav", root)
+            paths = {"library_dir": None, "project_voices_dir": root, "cache_dir": root / "cache"}
+            mock_pocket = ModuleType("pocket_tts")
+            mock_pocket.TTSModel = Mock()
+            model = mock_pocket.TTSModel.load_model.return_value
+            model.sample_rate = 22050
+            model.generate_audio.return_value = np.array([0.0, 0.25, -0.25])
+            mock_pocket.export_model_state = Mock(side_effect=lambda state, path: path.write_bytes(b"conditioned"))
+            with patch.dict("sys.modules", {"pocket_tts": mock_pocket}), patch(
+                    "verwrity.ai.fingal_voices.find_spec", return_value=True), patch("verwrity.ai.fingal_voices._pocket_model", None):
+                audio, content_type = audition_speech("Actual line.", "custom.wav", "bm_fable", **paths, tts_settings={})
+                self.assertEqual(content_type, "audio/wav")
+                with wave.open(BytesIO(audio)) as reader:
+                    self.assertEqual(reader.getframerate(), 22050)
+                    self.assertEqual(reader.getnframes(), 3)
+                audition_speech("Another line.", "custom.wav", "bm_fable", **paths, tts_settings={})
+            self.assertEqual(mock_pocket.export_model_state.call_count, 1)
+            self.assertEqual(model.get_state_for_audio_prompt.call_args.args[0].suffix, ".safetensors")
+            local = root / "local.onnx"
+            local.touch()
+            settings = {"provider": "kokoro_local", "model_path": str(local), "voices_path": str(local),
+                        "device": "cpu", "voice": "bm_fable", "speed": 1}
+            with patch("verwrity.ai.fingal_voices.find_spec", return_value=None), patch(
+                    "verwrity.ai.tts.KokoroLocalProvider.synthesize", return_value=b"local audio") as kokoro:
+                self.assertEqual(audition_speech("Actual line.", "", "bm_fable", **paths, tts_settings=settings),
+                                 (b"local audio", "audio/wav"))
+            self.assertEqual(kokoro.call_args.args[1].language, "en-gb")
+
+
+class CastingRoutesTest(ProjectFeatureRouteFixture, unittest.TestCase):
+    def test_upload_stream_and_two_step_remote_consent(self):
+        uri = "/project/fingal-studio"
+        headers = {"X-Verwrity-Project-Id": str(self.project.project_id)}
+        self.assertEqual(self.client.get(uri + "/voices", headers=headers).status_code, 403)
+        self.save({"fingal_mode": True})
+        revision = self.client.get(uri, headers=headers).json["revision"]
+        audio = sample()
+        response = self.client.post(uri + "/voices/upload", data={"voice": (BytesIO(audio), "test.wav")}, headers=headers)
+        self.assertEqual(response.status_code, 200, response.json)
+        response = self.client.get(uri + "/voices/sample/test.wav", headers=headers)
+        self.assertEqual(response.data, audio)
+        self.assertEqual(response.headers["Cache-Control"], "no-store")
+        self.assertEqual(self.client.get(uri + "/voices/sample/test.wav", base_url="http://example.test",
+                                         headers=headers).status_code, 403)
+        endpoint = "https://example.test"
+        for saved, confirmed in [("", True), (endpoint, False)]:
+            with patch("verwrity.web.routes.fingal._llm_settings", return_value={
+                    "endpoint": endpoint, "remote_consent_endpoint": saved}):
+                result = self.client.post(uri + "/voices/suggest", headers=headers,
+                    json={"revision": revision, "remote_consent": confirmed})
+            self.assertEqual(result.status_code, 403)

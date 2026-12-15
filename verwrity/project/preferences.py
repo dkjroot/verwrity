@@ -7,6 +7,8 @@ import re
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
+from verwrity.project.files import atomic_write
+
 
 DEFAULT_PREFERENCES = {
     "manuscript": {
@@ -155,3 +157,15 @@ class UserPreferences:
             temporary_path = Path(temporary.name)
         temporary_path.replace(path)
         return current
+
+    def voice_library_folder(self, user_id: str) -> str:
+        path = self._path(user_id).with_name("fingal-voice-library.json")
+        try:
+            saved = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return ""
+        return saved if isinstance(saved, str) else ""
+
+    def set_voice_library_folder(self, user_id: str, folder: str) -> None:
+        path = self._path(user_id).with_name("fingal-voice-library.json")
+        atomic_write(path, (json.dumps(folder, ensure_ascii=False) + "\n").encode("utf-8"))

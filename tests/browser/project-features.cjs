@@ -58,6 +58,45 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     await desk.getByRole('button', { name: 'Add person' }).click();
     await desk.getByLabel('Name', { exact: true }).fill('Iona');
     await desk.getByLabel('Role', { exact: true }).fill('Mara’s sister');
+    const voiceRoom = desk.getByRole('region', { name: 'Voice Casting Room' });
+    await voiceRoom.waitFor();
+    await voiceRoom.getByRole('button', { name: 'Refresh cast from manuscript' }).click();
+    await voiceRoom.getByRole('region', { name: 'Iona voice' }).waitFor();
+    const wav = Buffer.alloc(44 + 16000);
+    wav.write('RIFF', 0);
+    wav.writeUInt32LE(wav.length - 8, 4);
+    wav.write('WAVEfmt ', 8);
+    wav.writeUInt32LE(16, 16);
+    wav.writeUInt16LE(1, 20);
+    wav.writeUInt16LE(1, 22);
+    wav.writeUInt32LE(8000, 24);
+    wav.writeUInt32LE(16000, 28);
+    wav.writeUInt16LE(2, 32);
+    wav.writeUInt16LE(16, 34);
+    wav.write('data', 36);
+    wav.writeUInt32LE(16000, 40);
+    await voiceRoom.getByLabel('Upload custom .wav').setInputFiles({ name: 'studio_test.wav', mimeType: 'audio/wav', buffer: wav });
+    await voiceRoom.getByRole('button', { name: 'Upload voice', exact: true }).click();
+    await desk.getByText(/Project voice uploaded/).waitFor();
+    const narrator = voiceRoom.getByRole('region', { name: 'Narrator voice' });
+    await narrator.getByLabel('Cloned voice').selectOption('studio_test.wav');
+    const [played] = await Promise.all([
+      page.waitForResponse(response => response.url().endsWith('/voices/sample/studio_test.wav')),
+      narrator.getByRole('button', { name: 'Play sample', exact: true }).click(),
+    ]);
+    assert.equal(played.ok(), true);
+    await desk.locator('[data-voice-player]').waitFor();
+    const spoken = [];
+    await page.route('**/fingal-studio/voices/audition', async route => {
+      spoken.push(route.request().postDataJSON());
+      await route.fulfill({ status: 200, contentType: 'audio/wav', body: wav });
+    });
+    await desk.getByRole('button', { name: 'Listen to Cold Open', exact: true }).click();
+    await desk.getByText('The local audio preview is ready.', { exact: true }).waitFor();
+    assert.match(spoken[0].text, /Hold Space to speak when ready/);
+    assert.equal(spoken[1].text, (await handover.first().textContent()).trim());
+    assert.equal(spoken[1].clone_voice, 'studio_test.wav');
+    await page.unroute('**/fingal-studio/voices/audition');
     const notes = desk.getByLabel('GM rehearsal notes (Markdown)');
     await notes.fill('## Voice and stance\n\nThe river should sound near.');
     await desk.getByRole('button', { name: 'Mark all chapters current' }).click();
@@ -72,6 +111,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
       await desk.getByText(/Cartridge exported to/).waitFor();
     }
     assert.match(await fs.readFile(path.join(exportFolder, 'untitled_story.fingal', 'bible', 'prep_notes.md'), 'utf8'), /river should sound near/);
+    assert.deepEqual(await fs.readFile(path.join(exportFolder, 'untitled_story.fingal', 'audio', 'voices', 'studio_test.wav')), wav);
     const namedSave = page.waitForResponse(response => response.url().endsWith('/project/library-save') && response.request().method() === 'POST');
     await page.keyboard.press('Control+s');
     assert.equal((await namedSave).ok(), true);
@@ -96,10 +136,15 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     assert.equal(await desk.getByLabel('Author', { exact: true }).inputValue(), 'Jane Vale');
     assert.equal(await desk.getByLabel('Chapter 1 heading').inputValue(), 'The river');
     assert.equal(await handover.first().getAttribute('aria-pressed'), 'true');
+    await voiceRoom.waitFor();
+    assert.equal(await narrator.getByLabel('Cloned voice').inputValue(), 'studio_test.wav');
     await page.setViewportSize({ width: 700, height: 850 });
     const stationColumns = await desk.locator('.fingal-stations').evaluate(node => getComputedStyle(node).gridTemplateColumns);
     assert.equal(stationColumns.split(' ').length, 1);
-    if (process.env.FINGAL_SCREENSHOT) await page.screenshot({ path: process.env.FINGAL_SCREENSHOT });
+    if (process.env.FINGAL_SCREENSHOT) {
+      await voiceRoom.getByRole('heading', { name: 'Voice Casting Room' }).scrollIntoViewIfNeeded();
+      await page.screenshot({ path: process.env.FINGAL_SCREENSHOT });
+    }
     await settings();
     await mode.uncheck();
     await dialog.getByRole('button', { name: 'Save features' }).click();
@@ -109,7 +154,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     assert.equal(await desk.isVisible(), false);
     assert.equal(await page.evaluate(() => window.verwrityEditor.getText()), original);
     assert.deepEqual(errors, []);
-    console.log('PASS: Fingal mode, studio save and reload, chapter grouping, handover, narrow layout, download and manuscript preservation.');
+    console.log('PASS: Fingal mode, studio save and reload, chapter grouping, handover, notes, voice upload/playback, repeated export and manuscript preservation.');
   } finally {
     await browser.close();
     await fs.rm(exportFolder, { recursive: true, force: true });

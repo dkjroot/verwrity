@@ -55,6 +55,10 @@ You can enter everything by hand. **Suggest setup & opening with AI** sends the 
 
 **AI Dramaturg & GM Rehearsal Notes** asks questions about the book or a revised chapter. Draft or refine the notes from your answers, review the Markdown proposal, then apply or discard it. You can edit the notes by hand and mark a chapter current when its prose and notes agree.
 
+The **Voice Casting Room** finds speaking roles and uses actual dialogue for auditions where it can. Choose a local voice sample or Pocket preset, set a Kokoro fallback and review who is **Known at start**. The AI Casting Director proposes choices to review and apply. You can also add your own speakers, aliases and STT vocabulary.
+
+**Play sample** plays a WAV directly. **Audition line** and **Listen to Cold Open** use local Pocket TTS or local Kokoro when available. Uploaded voices live with this project on this machine. Cartridge export bundles the referenced samples and adds AUDIO_CREDITS.md for VCTK voices. Keep the exported cartridge with a project backup you want to move between machines.
+
 **Save studio setup** saves those fields to the recovery draft. **Save project** or **Ctrl+S / Cmd+S** also updates the named library copy. **Download .fingal.zip** bundles the manuscript prose and the studio setup. From the local Verwrity server, you can export to an existing cartridges folder as well. Exporting to the same folder replaces a matching Fingal 2.0 cartridge after the new files are ready.
 
 Older Verwrity archives still open with their manuscript and wiki. The retired grid maps, game record fields and format-1 transfer data are dropped when saving them in the new format.

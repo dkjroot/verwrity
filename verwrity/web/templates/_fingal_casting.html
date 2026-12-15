@@ -1,0 +1,34 @@
+<section class="fingal-station fingal-voice-room" aria-labelledby="fingal-casting-title" data-fingal-voice-room hidden>
+  <h3 id="fingal-casting-title">Voice Casting Room</h3>
+  <p class="muted" data-voice-summary></p>
+  <div class="fingal-actions">
+    <label>Voice samples folder<input type="text" data-voice-folder spellcheck="false"></label>
+    <button type="button" data-voice-library>Use folder</button>
+    <label>Upload custom .wav<input type="file" accept=".wav,audio/wav" data-voice-upload></label>
+    <button type="button" data-voice-upload-button>Upload voice</button>
+  </div>
+  <div class="fingal-actions">
+    <label>Accent<select data-voice-filter="accent"></select></label>
+    <label>Region<select data-voice-filter="region"></select></label>
+    <label>Sex<select data-voice-filter="sex"></select></label>
+    <label>Age<select data-voice-filter="age"></select></label>
+  </div>
+  <h4>Default ensemble fallback voice</h4>
+  <div data-voice-default></div>
+  <div data-voice-speakers></div>
+  <div class="fingal-actions">
+    <label>Speaker name<input data-voice-new-name maxlength="160"></label>
+    <button type="button" data-voice-add>Add speaker</button>
+    <button type="button" data-voice-refresh>Refresh cast from manuscript</button>
+  </div>
+  <label>STT proper-noun vocabulary<textarea data-voice-vocabulary rows="2" placeholder="One per line or comma-separated"></textarea></label>
+  <div class="fingal-actions">
+    <button type="button" data-voice-suggest>Suggest cast voices with AI</button>
+  </div>
+  <section aria-label="Casting proposal" data-voice-review hidden>
+    <pre data-voice-proposal></pre>
+    <button type="button" data-voice-apply>Apply to cast</button>
+    <button type="button" data-voice-discard>Discard proposal</button>
+  </section>
+  <audio controls preload="none" data-voice-player hidden aria-label="Fingal voice preview"></audio>
+</section>

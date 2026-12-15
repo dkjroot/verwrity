@@ -13,6 +13,9 @@ from tempfile import mkdtemp
 from threading import Lock
 from zipfile import ZIP_DEFLATED, ZipFile
 
+from verwrity.ai.fingal_voices import MAX_VOICE_BYTES, POCKET_PRESETS, list_voice_library, read_voice_sample, voice_filename
+from verwrity.project.files import checked_local_directory, is_link_or_junction
+
 from verwrity.domain.fingal_studio import FingalChapter, FingalStudio, slug
 from verwrity.domain.story import StoryProject
 
@@ -109,7 +112,9 @@ def chapter_source_hash(scenes) -> str:
     return sha256(prose.encode("utf-8")).hexdigest()[:16]
 
 
-def build_cartridge_files(project: StoryProject) -> dict[str, bytes]:
+def build_cartridge_files(project: StoryProject, *, project_voices_dir=None, library_dir=None) -> dict[str, bytes]:
+    from verwrity.project.fingal_casting import export_casting
+
     studio = FingalStudio.from_dict(project.fingal_studio.as_dict())
     chapters = list(chapter_scenes(project, studio))
     if not chapters:
@@ -136,21 +141,60 @@ def build_cartridge_files(project: StoryProject) -> dict[str, bytes]:
         + "\n\n".join(lf(scene.text) for scene in scenes)
         for chapter, scenes in chapters
     )
-    return {
+    casting = export_casting(project, studio)
+    files = {
         "manifest.json": json_file(manifest),
         "bible/novel.md": (novel + "\n").encode("utf-8"),
         "bible/prep_notes.md": (studio.prep_notes if studio.prep_notes.strip() else DEFAULT_PREP_NOTES).encode("utf-8"),
         "opening.json": json_file(opening),
-        "audio/casting.json": json_file(studio.casting),
+        "audio/casting.json": json_file(casting),
     }
+    files.update(_cartridge_voices(casting, project_voices_dir, library_dir))
+    return files
+
+
+def _cartridge_voices(casting, project_voices_dir, library_dir):
+    references = {item for item in [casting["default_clone"], *casting["clones"].values()] if item}
+    if not references:
+        return {}
+    configured = project_voices_dir is not None or library_dir is not None
+    cards = list_voice_library(library_dir, project_voices_dir) if configured else []
+    metadata = {card["filename"].casefold(): card for card in cards}
+    files, credits, size = {}, [], 0
+    for reference in sorted(references - POCKET_PRESETS, key=str.casefold):
+        name = voice_filename(reference)
+        card = metadata.get(name.casefold(), {})
+        if configured:
+            try:
+                audio, _ = read_voice_sample(name, library_dir, project_voices_dir)
+            except FileNotFoundError as exc:
+                raise ValueError(f"Voice sample {name} is missing. Choose its library folder or update the cast.") from exc
+            size += len(audio)
+            if size > 12 * MAX_VOICE_BYTES:
+                raise ValueError("The selected voice files exceed the 60 MiB cartridge audio limit.")
+            files["audio/voices/" + name] = audio
+        if name.casefold().startswith("vctk_") or card.get("vctk_id"):
+            speaker = card.get("vctk_id")
+            if not speaker:
+                match = re.search(r"[_-](p[0-9]+)\.wav$", name, re.I)
+                speaker = match[1] if match else None
+            credits.append(f"- {speaker} ({chr(96)}{name}{chr(96)})" if speaker else f"- {chr(96)}{name}{chr(96)}")
+    if credits:
+        credit = ("# Audio credits\n\nChristophe Veaux, Junichi Yamagishi, Kirsten MacDonald (2019). "
+                  "*CSTR VCTK Corpus: English Multi-speaker Corpus for CSTR Voice Cloning Toolkit (version 0.92).* "
+                  "University of Edinburgh, CSTR. https://doi.org/10.7488/ds/2645. "
+                  "Licensed under [Creative Commons Attribution 4.0 International (CC BY 4.0)]"
+                  "(https://creativecommons.org/licenses/by/4.0/).\n\n")
+        files["AUDIO_CREDITS.md"] = (credit + "\n".join(credits) + "\n").encode("utf-8")
+    return files
 
 
 def _folder_name(files: dict[str, bytes]) -> str:
     return json.loads(files["manifest.json"])["story_id"] + ".fingal"
 
 
-def export_cartridge_zip(project: StoryProject) -> tuple[str, bytes]:
-    files = build_cartridge_files(project)
+def export_cartridge_zip(project: StoryProject, *, project_voices_dir=None, library_dir=None) -> tuple[str, bytes]:
+    files = build_cartridge_files(project, project_voices_dir=project_voices_dir, library_dir=library_dir)
     folder = _folder_name(files)
     output = BytesIO()
     with ZipFile(output, "w", ZIP_DEFLATED) as archive:
@@ -159,26 +203,10 @@ def export_cartridge_zip(project: StoryProject) -> tuple[str, bytes]:
     return f"{folder}.zip", output.getvalue()
 
 
-def _checked_parent(path: Path) -> Path:
-    if ".." in path.parts or path.drive.startswith(("\\\\", "//")):
-        raise ValueError("Choose a local cartridges folder without parent traversal.")
-    path = Path(os.path.abspath(path))
-    for part in (*reversed(path.parents), path):
-        info = part.lstat()
-        if (_linked(info)
-                or not stat.S_ISDIR(info.st_mode)):
-            raise ValueError("Choose an existing directory whose path contains no symbolic links or junctions.")
-    return path
-
-
-def _linked(info):
-    return stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
-
-
 def _verify_destination(destination: Path, story_id: str):
     error = "That folder already exists and is not an exported Fingal 2.0 cartridge for this story ID."
     info = destination.lstat()
-    if _linked(info) or not stat.S_ISDIR(info.st_mode):
+    if is_link_or_junction(info) or not stat.S_ISDIR(info.st_mode):
         raise ValueError(error)
 
     def rethrow(error):
@@ -187,7 +215,7 @@ def _verify_destination(destination: Path, story_id: str):
     for folder, directories, files in os.walk(destination, followlinks=False, onerror=rethrow):
         for name in directories + files:
             info = (Path(folder) / name).lstat()
-            if _linked(info) or not (stat.S_ISDIR(info.st_mode) or stat.S_ISREG(info.st_mode)):
+            if is_link_or_junction(info) or not (stat.S_ISDIR(info.st_mode) or stat.S_ISREG(info.st_mode)):
                 raise ValueError("Cartridge folder contains a symbolic link, junction or special file.")
     try:
         with (destination / "manifest.json").open("rb") as source:
@@ -203,9 +231,9 @@ def _verify_destination(destination: Path, story_id: str):
 _EXPORT_LOCK = Lock()
 
 
-def write_cartridge_directory(project: StoryProject, parent_dir: Path) -> Path:
-    files = build_cartridge_files(project)
-    parent = _checked_parent(parent_dir)
+def write_cartridge_directory(project: StoryProject, parent_dir: Path, *, project_voices_dir=None, library_dir=None) -> Path:
+    files = build_cartridge_files(project, project_voices_dir=project_voices_dir, library_dir=library_dir)
+    parent = checked_local_directory(parent_dir)
     destination = parent / _folder_name(files)
     with _EXPORT_LOCK:
         temporary = Path(mkdtemp(prefix=".fingal-export-", dir=parent))
@@ -216,7 +244,7 @@ def write_cartridge_directory(project: StoryProject, parent_dir: Path) -> Path:
                 path = staging / relative
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(data)
-            _checked_parent(parent)
+            checked_local_directory(parent)
             if os.path.lexists(destination):
                 _verify_destination(destination, json.loads(files["manifest.json"])["story_id"])
                 destination.rename(backup)
