@@ -90,7 +90,7 @@
   <section class="panel manuscript">
     <div class="panel-heading">
       <div class="manuscript-heading-label">
-        <h2><span class="manuscript-label">Manuscript</span>{% if active_scene %} <span class="manuscript-scene-title" data-manuscript-scene-title="{{ active_scene.id }}"{% if active_scene.note_color or word_counts.active_color %} style="--scene-note-color: {{ active_scene.note_color or word_counts.active_color }}"{% endif %}>{{ active_scene.title }}</span>{% endif %}</h2>
+        <h2><span class="manuscript-label">Manuscript</span>{% if active_scene %} <span class="manuscript-scene-title" title="The dot matches this scene’s storyboard colour" data-manuscript-scene-title="{{ active_scene.id }}"{% if active_scene.note_color or word_counts.active_color %} style="--scene-note-color: {{ active_scene.note_color or word_counts.active_color }}"{% endif %}>{{ active_scene.title }}</span>{% endif %}</h2>
         <div class="save-indicator"><span class="manuscript-count-status" data-writing-count-status title="Page number / words in this scene" aria-label="Page number and scene word count"></span><span class="status" data-save-status role="status" aria-live="polite">Draft saved</span><button type="button" class="retry-save" data-retry-save hidden>Retry save</button><span class="analysis-stale-status" data-analysis-stale-status role="status" aria-live="polite" hidden>Analysis is stale</span><button type="button" class="retry-save" data-rerun-analysis hidden>Rerun analysis</button></div>
       </div>
       {% set can_cycle = current_scenes|length > 1 and active.index is not none %}

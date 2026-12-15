@@ -21,6 +21,33 @@ const url = process.env.VERWRITY_TEST_URL || 'http://127.0.0.1:8766';
     assert.equal(await page.locator('.project-question-dock [data-manuscript-task]').count(), 0);
     assert(await page.locator('.editor-toolbar [data-manuscript-task]').count());
     assert.equal(await page.locator('.spelling-dictionary-manager').count(), 0);
+    // Check the icon itself, since centring the button can still leave its
+    // glyph on a text baseline or in the first of two grid rows.
+    const checkCentred = async (selector, pseudo) => {
+      const offset = await page.locator(selector).evaluate((button, pseudo) => {
+        const icon = getComputedStyle(button, pseudo);
+        return [
+          parseFloat(icon.left) + parseFloat(icon.marginLeft) + parseFloat(icon.width) / 2 - button.clientWidth / 2,
+          parseFloat(icon.top) + parseFloat(icon.marginTop) + parseFloat(icon.height) / 2 - button.clientHeight / 2,
+        ];
+      }, pseudo);
+      assert(offset.every(value => Math.abs(value) <= .5), selector + pseudo + ' centre offset ' + offset);
+    };
+    for (const target of ['question', 'manuscript']) {
+      await checkCentred('[data-dictation-target="' + target + '"]', '::before');
+    }
+    assert(await page.locator('.answer-speaker').evaluate(label => {
+      const centres = ['input', 'svg'].map(selector => {
+        const rect = label.querySelector(selector).getBoundingClientRect();
+        return rect.y + rect.height / 2;
+      });
+      return Math.abs(centres[0] - centres[1]) <= .5;
+    }), 'Speaker and checkbox share a centre line');
+    assert(await page.locator('.manuscript-scene-title').evaluate(title => {
+      const dot = getComputedStyle(title, '::before');
+      return dot.width === dot.height && parseFloat(dot.width) > 0 && getComputedStyle(title).borderRadius === '0px'
+        && dot.backgroundColor === getComputedStyle(document.querySelector('.scene-row.selected')).backgroundColor;
+    }), 'The scene swatch is round, unclipped and matches the selected storyboard row');
     const artifacts = process.env.VERWRITY_TEST_ARTIFACT_ROOT || path.resolve('agent_docs/ui-review-screenshots'); await fs.mkdir(artifacts, { recursive: true });
     await page.screenshot({ path: path.join(artifacts, 'workspace.png') });
     const menu = async name => { const summary = page.locator(`${name} > summary`); if (!await summary.evaluate(el => el.parentElement.open)) await summary.click(); };
@@ -41,6 +68,8 @@ const url = process.env.VERWRITY_TEST_URL || 'http://127.0.0.1:8766';
     await words.locator('[data-words-close]').click();
     await menu('.settings-menu'); await page.locator('[data-ai-models-open]').click();
     await page.waitForFunction(() => document.querySelector('[data-ai-settings-status]').textContent === '');
+    await checkCentred('[data-ai-models-close]', '::before');
+    await checkCentred('[data-ai-models-close]', '::after');
     assert.equal(await page.locator('[data-voice-preset]').count(), 3);
     await page.selectOption('[data-voice-preset="voice"]', 'bf_emma'); assert.equal(await page.locator('[name=voice]').inputValue(), 'bf_emma');
     await page.locator('[data-ai-tab="stt"]').click(); assert(await page.locator('[name=language] option').count() > 20);

@@ -340,8 +340,10 @@
 .manuscript-label { margin: 0; }
 .manuscript-scene-title {
   position: relative;
-  padding: 0 0 0 15px;
+  padding: 0 0 0 21px;
   margin: 0;
+  border-radius: 0;
+  box-shadow: none;
   color: var(--text);
   background: none;
   font: 600 1.42rem var(--display);
@@ -353,12 +355,13 @@
 .manuscript-scene-title::before {
   content: "";
   position: absolute;
-  top: 17%;
-  bottom: 13%;
-  left: 0;
-  width: 4px;
-  border-radius: 3px;
+  inset: 0 auto 0 1px;
+  margin-block: auto;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
   background: var(--scene-note-color, var(--accent));
+  box-shadow: 0 0 0 1px var(--line-strong);
 }
 .save-indicator { flex-wrap: wrap; }
 .status::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; background: var(--saved); }
