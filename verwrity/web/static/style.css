@@ -2792,3 +2792,7 @@ body.writing-workspace[data-editor-maximized="true"] { height: 100dvh; display: 
 .fingal-studio [data-fingal-review] { padding: 12px; border: 1px solid var(--line); border-radius: 6px; }
 .fingal-studio dd { margin-bottom: 8px; white-space: pre-wrap; }
 @media (max-width: 850px) { .fingal-stations { grid-template-columns: 1fr; } }
+
+.fingal-dramaturg { margin-block: 16px; }
+.fingal-dramaturg label, .fingal-dramaturg details { margin-block: 10px; }
+.fingal-dramaturg [data-fingal-notes-review] { padding: 12px; border: 1px solid var(--accent); border-radius: 6px; }

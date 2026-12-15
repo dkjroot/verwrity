@@ -84,7 +84,11 @@ class CartridgeTest(unittest.TestCase):
             parent = Path(directory)
             path = write_cartridge_directory(project, parent)
             self.assertEqual((path / "manifest.json").read_bytes(), build_cartridge_files(project)["manifest.json"])
-            with self.assertRaisesRegex(ValueError, "already exists"):
+            project.fingal_studio = replace(project.fingal_studio, prep_notes="Revised notes.")
+            self.assertEqual(write_cartridge_directory(project, parent), path)
+            self.assertEqual((path / "bible/prep_notes.md").read_text(), "Revised notes.")
+            (path / "manifest.json").write_text('{"format_version":"2.0","story_id":"another_book"}')
+            with self.assertRaisesRegex(ValueError, "not an exported Fingal"):
                 write_cartridge_directory(project, parent)
             with self.assertRaisesRegex(ValueError, "traversal"):
                 write_cartridge_directory(project, parent / ".." / parent.name)

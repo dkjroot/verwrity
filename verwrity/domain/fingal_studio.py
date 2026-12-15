@@ -106,6 +106,33 @@ class FingalCastSeed:
         return cls(**data)
 
 
+@dataclass(frozen=True, slots=True)
+class DramaturgAnswer:
+    id: str
+    topic: str
+    question: str
+    answer: str
+    chapter_act_id: str = ""
+
+    def __post_init__(self):
+        for value in (self.id, self.chapter_act_id):
+            if not isinstance(value, str) or (value and not SLUG.fullmatch(value)):
+                raise ValueError("Invalid Dramaturg question or chapter ID.")
+        if not self.id:
+            raise ValueError("A Dramaturg question needs an ID.")
+        checked_text(self.topic, "question topic", 80)
+        object.__setattr__(self, "question", checked_text(self.question, "Dramaturg question", 600,
+                                                        required=True, multiline=True))
+        object.__setattr__(self, "answer", checked_text(self.answer, "interview answer", 4000, multiline=True))
+
+    @classmethod
+    def from_dict(cls, data):
+        if (not isinstance(data, dict) or not {"id", "topic", "question", "answer"} <= data.keys()
+                or data.keys() - {"id", "topic", "question", "answer", "chapter_act_id"}):
+            raise ValueError("Invalid Dramaturg interview answer.")
+        return cls(**data)
+
+
 TEXT_LIMITS = {
     "author": 160, "version": 80, "summary": 2000, "protagonist_name": 160,
     "protagonist_role": 320, "opening_invitation": 4000, "opening_place": 160,
@@ -131,6 +158,7 @@ class FingalStudio:
     opening_cast: tuple[FingalCastSeed, ...] = ()
     prep_notes: str = ""
     casting: dict = field(default_factory=default_casting)
+    dramaturg_answers: tuple[DramaturgAnswer, ...] = ()
 
     def __post_init__(self):
         for key, limit in TEXT_LIMITS.items():
@@ -152,6 +180,9 @@ class FingalStudio:
             raise ValueError("Each chapter and scene may be assigned only once.")
         if len(self.opening_cast) > 100 or any(not isinstance(person, FingalCastSeed) for person in self.opening_cast):
             raise ValueError("Invalid starting cast.")
+        if (len(self.dramaturg_answers) > 200 or any(not isinstance(item, DramaturgAnswer) for item in self.dramaturg_answers)
+                or len({item.id for item in self.dramaturg_answers}) != len(self.dramaturg_answers)):
+            raise ValueError("Keep up to 200 unique Dramaturg questions.")
         object.__setattr__(self, "casting", checked_casting(self.casting))
 
     @classmethod
@@ -159,7 +190,8 @@ class FingalStudio:
         if not isinstance(data, dict) or data.keys() - {item.name for item in fields(cls)}:
             raise ValueError("Invalid Fingal Studio settings.")
         values = dict(data)
-        for key, reader in (("chapters", FingalChapter), ("opening_cast", FingalCastSeed)):
+        for key, reader in (("chapters", FingalChapter), ("opening_cast", FingalCastSeed),
+                            ("dramaturg_answers", DramaturgAnswer)):
             if key in values:
                 if not isinstance(values[key], list):
                     raise ValueError(f"Invalid {key.replace('_', ' ')}.")
@@ -168,4 +200,5 @@ class FingalStudio:
 
     def as_dict(self):
         return {**asdict(self), "chapters": [chapter.as_dict() for chapter in self.chapters],
-                "opening_cast": [asdict(person) for person in self.opening_cast]}
+                "opening_cast": [asdict(person) for person in self.opening_cast],
+                "dramaturg_answers": [asdict(answer) for answer in self.dramaturg_answers]}

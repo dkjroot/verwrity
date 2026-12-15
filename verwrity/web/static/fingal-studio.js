@@ -1,3 +1,5 @@
+import { mountDramaturg } from "./fingal-dramaturg.js";
+
 const workspace = document.querySelector("[data-workspace]");
 const panel = document.querySelector("#fingal-studio");
 const toggle = document.querySelector("[data-fingal-open]");
@@ -41,6 +43,14 @@ function changed() {
   if (!busy) status.textContent = "Studio changes need saving.";
 }
 
+const dramaturg = mountDramaturg(panel.querySelector("[data-fingal-dramaturg]"), {
+  getDraft: collectDraft, getState: () => state, request, run, changed, report: text => { status.textContent = text; },
+});
+function collectDraft() {
+  for (const key of fields) studio[key] = form.elements[key].value;
+  return studio;
+}
+
 function renderChapters() {
   const list = panel.querySelector("[data-fingal-chapters]");
   list.replaceChildren();
@@ -80,6 +90,7 @@ function renderChapters() {
     }
     list.append(item);
   });
+  dramaturg.renderSync();
 }
 
 function renderHandover() {
@@ -163,6 +174,7 @@ function loadStudio(result) {
     status.textContent = pending ? "Review the updated chapter grouping and save it." : "";
   }
   fillFields();
+  dramaturg.load();
   form.hidden = false;
 }
 
@@ -233,9 +245,11 @@ panel.querySelector("[data-fingal-add]").addEventListener("click", () => {
 
 async function persist() {
   if (!form.reportValidity()) throw new Error("Review the marked fields.");
-  for (const key of fields) studio[key] = form.elements[key].value;
+  collectDraft();
   const result = await (await request("", { revision: state.revision, title: form.elements.title.value, studio })).json();
   state.revision = result.revision;
+  state.chapter_status = result.chapter_status;
+  dramaturg.renderSync();
   state.title = result.title;
   form.elements.title.value = result.title;
   form.elements.story_id.placeholder = result.story_id_hint;

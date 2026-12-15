@@ -1,13 +1,16 @@
 """Project prose and author-approved setup as a Fingal 2.0 cartridge."""
 
+from hashlib import sha256
 from io import BytesIO
 import json
 from itertools import islice
 import os
 from pathlib import Path
 import re
+import shutil
 import stat
-from tempfile import TemporaryDirectory
+from tempfile import mkdtemp
+from threading import Lock
 from zipfile import ZIP_DEFLATED, ZipFile
 
 from verwrity.domain.fingal_studio import FingalChapter, FingalStudio, slug
@@ -47,8 +50,24 @@ def chapter_scenes(project: StoryProject, studio: FingalStudio):
             yield chapter, scenes
 
 
+ABBREVIATIONS = frozenset("mr mrs ms miss messrs mme mlle dr prof rev hon esq st rd ave sq capt col gen lt maj sgt insp jr sr vs etc".split())
+PERIOD_WORD = re.compile(r"(?<![\w.])([A-Za-z]+(?:\.[A-Za-z]+)*)\.$")
+INITIALS = re.compile(r"[A-Z](?:\.[A-Z])*")
+
+
+def _abbreviation(text, match):
+    if match.group() != ".":
+        return False
+    word = PERIOD_WORD.search(text[max(0, match.end() - 32):match.end()])
+    if not word:
+        return False
+    token = word[1]
+    return (token.lower() in ABBREVIATIONS or bool(INITIALS.fullmatch(token))
+            or (token.lower() == "no" and bool(re.match(r"\s+\d", text[match.end():match.end() + 32]))))
+
+
 def handover_options(text: str) -> tuple[int, ...]:
-    ends = {match.end() for match in SENTENCE_END.finditer(text)}
+    ends = {match.end() for match in SENTENCE_END.finditer(text) if not _abbreviation(text, match)}
     for match in PARAGRAPH_BREAK.finditer(text):
         end = match.start()
         while end and text[end - 1].isspace():
@@ -83,6 +102,11 @@ def json_file(value) -> bytes:
 
 def lf(text: str) -> str:
     return text.replace("\r\n", "\n").replace("\r", "\n")
+
+
+def chapter_source_hash(scenes) -> str:
+    prose = "\n\n".join(lf(scene.text) for scene in scenes if scene.text.strip())
+    return sha256(prose.encode("utf-8")).hexdigest()[:16]
 
 
 def build_cartridge_files(project: StoryProject) -> dict[str, bytes]:
@@ -141,26 +165,72 @@ def _checked_parent(path: Path) -> Path:
     path = Path(os.path.abspath(path))
     for part in (*reversed(path.parents), path):
         info = part.lstat()
-        if (stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
+        if (_linked(info)
                 or not stat.S_ISDIR(info.st_mode)):
             raise ValueError("Choose an existing directory whose path contains no symbolic links or junctions.")
     return path
+
+
+def _linked(info):
+    return stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
+
+
+def _verify_destination(destination: Path, story_id: str):
+    error = "That folder already exists and is not an exported Fingal 2.0 cartridge for this story ID."
+    info = destination.lstat()
+    if _linked(info) or not stat.S_ISDIR(info.st_mode):
+        raise ValueError(error)
+
+    def rethrow(error):
+        raise error
+
+    for folder, directories, files in os.walk(destination, followlinks=False, onerror=rethrow):
+        for name in directories + files:
+            info = (Path(folder) / name).lstat()
+            if _linked(info) or not (stat.S_ISDIR(info.st_mode) or stat.S_ISREG(info.st_mode)):
+                raise ValueError("Cartridge folder contains a symbolic link, junction or special file.")
+    try:
+        with (destination / "manifest.json").open("rb") as source:
+            content = source.read(65_537)
+        manifest = json.loads(content.decode("utf-8")) if len(content) <= 65_536 else None
+    except (OSError, ValueError, RecursionError) as exc:
+        raise ValueError(error) from exc
+    if (not isinstance(manifest, dict) or manifest.get("format_version") != "2.0"
+            or manifest.get("story_id") != story_id):
+        raise ValueError(error)
+
+
+_EXPORT_LOCK = Lock()
 
 
 def write_cartridge_directory(project: StoryProject, parent_dir: Path) -> Path:
     files = build_cartridge_files(project)
     parent = _checked_parent(parent_dir)
     destination = parent / _folder_name(files)
-    if os.path.lexists(destination):
-        raise ValueError("That cartridge already exists. Choose another folder or story ID.")
-    with TemporaryDirectory(prefix=".fingal-export-", dir=parent) as temporary:
-        staging = Path(temporary) / "cartridge"
-        for relative, data in files.items():
-            path = staging / relative
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(data)
-        _checked_parent(parent)
-        if os.path.lexists(destination):
-            raise ValueError("That cartridge already exists. Choose another folder or story ID.")
-        staging.rename(destination)
+    with _EXPORT_LOCK:
+        temporary = Path(mkdtemp(prefix=".fingal-export-", dir=parent))
+        staging, backup = temporary / "cartridge", temporary / "previous"
+        retain_backup = False
+        try:
+            for relative, data in files.items():
+                path = staging / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(data)
+            _checked_parent(parent)
+            if os.path.lexists(destination):
+                _verify_destination(destination, json.loads(files["manifest.json"])["story_id"])
+                destination.rename(backup)
+            try:
+                staging.rename(destination)
+            except OSError:
+                if backup.exists():
+                    try:
+                        backup.rename(destination)
+                    except OSError as exc:
+                        retain_backup = True
+                        raise ValueError(f"Could not restore the previous cartridge. It is preserved at {backup}.") from exc
+                raise
+        finally:
+            if not retain_backup:
+                shutil.rmtree(temporary)
     return destination

@@ -1,0 +1,21 @@
+<section class="fingal-station fingal-dramaturg" aria-labelledby="fingal-dramaturg-title" data-fingal-dramaturg>
+  <h3 id="fingal-dramaturg-title">AI Dramaturg &amp; GM Rehearsal Notes</h3>
+  <ul data-dramaturg-sync aria-label="Chapters with revised manuscript" hidden></ul>
+  <div class="fingal-actions">
+    <button type="button" data-dramaturg-ask>Ask Dramaturg questions</button>
+    <button type="button" data-dramaturg-draft>Draft GM notes from answers</button>
+  </div>
+  <div data-dramaturg-round></div>
+  <details hidden><summary>Earlier interview questions</summary><div data-dramaturg-log></div></details>
+  <label>GM rehearsal notes (Markdown)<textarea name="prep_notes" rows="10" maxlength="100000"></textarea></label>
+  <div class="fingal-actions"><button type="button" data-dramaturg-mark-all>Mark all chapters current</button></div>
+  <label>Nudge the GM notes<textarea data-dramaturg-direction rows="2" maxlength="2000" placeholder="Keep the inspector sceptical unless shown physical proof."></textarea></label>
+  <div class="fingal-actions"><button type="button" data-dramaturg-refine>Refine with AI</button></div>
+  <section data-fingal-notes-review hidden>
+    <label>Proposed GM notes<textarea data-dramaturg-preview rows="10" readonly></textarea></label>
+    <div class="fingal-actions">
+      <button type="button" data-dramaturg-apply>Apply to GM notes</button>
+      <button type="button" data-dramaturg-discard>Discard proposal</button>
+    </div>
+  </section>
+</section>

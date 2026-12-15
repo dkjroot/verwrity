@@ -1,6 +1,7 @@
 """Fingal Studio workspace, review-only AI suggestions and cartridge export."""
 
 from copy import deepcopy
+from dataclasses import replace
 from hashlib import sha256
 from io import BytesIO
 from ipaddress import ip_address
@@ -8,13 +9,14 @@ from pathlib import Path
 
 from flask import Blueprint, current_app, jsonify, request, send_file
 
+from verwrity.ai.fingal_dramaturg import compile_prep_notes, suggest_questions
 from verwrity.ai.fingal_setup import suggest_setup
 from verwrity.ai.llm import LLMRequestError, _is_loopback
 from verwrity.domain.fingal_studio import FingalStudio, checked_text, slug
 from verwrity.project.drafts import DraftConflict
 from verwrity.project.files import PROJECT_LOCK
 from verwrity.project.fingal_cartridge import (
-    DEFAULT_INVITATION, DEFAULT_PREP_NOTES, chapter_projection, chapter_scenes, default_handover,
+    DEFAULT_INVITATION, DEFAULT_PREP_NOTES, chapter_projection, chapter_scenes, chapter_source_hash, default_handover,
     export_cartridge_zip, handover_options, json_file, write_cartridge_directory,
 )
 from verwrity.web.services.workspace import active_store
@@ -91,6 +93,7 @@ def _studio_response(project):
     return jsonify(
         revision=_revision(project), title=project.title, story_id_hint=slug(project.title, "story"),
         studio=settings, chapters=chapters, grouping_changed=grouping_changed,
+        chapter_status=_chapter_status(project, chapters),
         scenes=[{"id": str(scene.id), "title": scene.title} for scene in scenes],
         handover_blocks=[{"end": end, "text": text[start:end]} for start, end in zip(ends, options)],
         default_handover=default_handover(text), default_invitation=DEFAULT_INVITATION, default_notes=DEFAULT_PREP_NOTES,
@@ -189,3 +192,71 @@ def export_directory():
     except OSError:
         return jsonify(error="Could not write the cartridge. Check that the folder exists and is writable."), 400
     return jsonify(folder=str(target))
+
+
+def _chapter_status(project, chapters):
+    scenes = {str(scene.id): scene for scene in project.current_scenes()}
+    result = {}
+    for chapter in chapters:
+        scene_ids = chapter["scene_ids"]
+        current = chapter_source_hash([scenes[key] for key in scene_ids])
+        saved = chapter["prep_source_hash"]
+        result[chapter["act_id"]] = {"current_source_hash": current, "scene_ids": scene_ids,
+                                     "manuscript_revised": bool(saved and saved != current)}
+    return result
+
+
+def _ai_settings_with_consent(data):
+    settings = _llm_settings()
+    if not _is_loopback(settings["endpoint"]) and (
+            settings["remote_consent_endpoint"] != settings["endpoint"] or data.get("remote_consent") is not True):
+        return None
+    return settings
+
+
+def _review_draft(project, data):
+    if not isinstance(data, dict):
+        raise ValueError("Provide the current studio revision.")
+    if data.get("revision") != _revision(project):
+        raise DraftConflict("The manuscript or setup changed. Reopen Fingal Studio to review the latest version.")
+    if "studio" in data:
+        project.fingal_studio = FingalStudio.from_dict(data["studio"])
+    overrides = {}
+    for key, json_key in (("prep_notes", "current_prep_notes"), ("dramaturg_answers", "answers")):
+        if json_key in data:
+            overrides[key] = getattr(FingalStudio.from_dict({key: data[json_key]}), key)
+    if overrides:
+        project.fingal_studio = replace(project.fingal_studio, **overrides)
+    chapter = data.get("chapter_act_id")
+    if chapter is not None and (not isinstance(chapter, str) or not any(
+            entry.act_id == chapter for entry, _ in chapter_scenes(project, project.fingal_studio))):
+        raise ValueError("Choose a current chapter.")
+    return chapter
+
+
+@fingal_blueprint.post("/dramaturg/<operation>")
+def dramaturg(operation):
+    if operation not in {"questions", "compile", "chapters"}:
+        return jsonify(error="Unknown Dramaturg action."), 404
+    project = _snapshot()
+    if project is None:
+        return jsonify(error="Enable Fingal mode for this project first."), 403
+    data = request.get_json(silent=True)
+    try:
+        chapter = _review_draft(project, data)
+        if operation == "chapters":
+            return jsonify(stamped_hashes={entry.act_id: chapter_source_hash(scenes)
+                for entry, scenes in chapter_scenes(project, project.fingal_studio)
+                if chapter is None or entry.act_id == chapter})
+        settings = _ai_settings_with_consent(data)
+        if settings is None:
+            return jsonify(error="Acknowledge this endpoint in AI Models and confirm the transfer in Fingal Studio."), 403
+        client = current_app.extensions["llm_registry"].get(settings["standard"])
+        if operation == "questions":
+            return jsonify(questions=suggest_questions(project, client, settings, chapter_act_id=chapter))
+        return jsonify(compile_prep_notes(project, client, settings,
+                                         direction=data.get("direction", ""), chapter_act_id=chapter))
+    except ValueError as error:
+        return jsonify(error=str(error)), 400
+    except LLMRequestError as error:
+        return jsonify(error=str(error)), 502

@@ -1,8 +1,12 @@
 const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const os = require('node:os');
+const path = require('node:path');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 
 (async () => {
   const browser = await chromium.launch({ headless: true, ...(process.env.BROWSER_CHANNEL ? { channel: process.env.BROWSER_CHANNEL } : {}) });
+  const exportFolder = await fs.mkdtemp(path.join(os.tmpdir(), 'verwrity-v2-browser-'));
   try {
     const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
     const errors = [];
@@ -54,6 +58,20 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     await desk.getByRole('button', { name: 'Add person' }).click();
     await desk.getByLabel('Name', { exact: true }).fill('Iona');
     await desk.getByLabel('Role', { exact: true }).fill('Mara’s sister');
+    const notes = desk.getByLabel('GM rehearsal notes (Markdown)');
+    await notes.fill('## Voice and stance\n\nThe river should sound near.');
+    await desk.getByRole('button', { name: 'Mark all chapters current' }).click();
+    await desk.getByText(/Chapter status updated/).waitFor();
+    await desk.getByLabel('Local cartridges folder').fill(exportFolder);
+    for (let i = 0; i < 2; i++) {
+      const [exported] = await Promise.all([
+        page.waitForResponse(response => response.url().endsWith('/fingal-studio/directory')),
+        desk.getByRole('button', { name: 'Export to local cartridges folder' }).click(),
+      ]);
+      assert(exported.ok(), exported.ok() ? '' : await exported.text());
+      await desk.getByText(/Cartridge exported to/).waitFor();
+    }
+    assert.match(await fs.readFile(path.join(exportFolder, 'untitled_story.fingal', 'bible', 'prep_notes.md'), 'utf8'), /river should sound near/);
     const namedSave = page.waitForResponse(response => response.url().endsWith('/project/library-save') && response.request().method() === 'POST');
     await page.keyboard.press('Control+s');
     assert.equal((await namedSave).ok(), true);
@@ -94,5 +112,6 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     console.log('PASS: Fingal mode, studio save and reload, chapter grouping, handover, narrow layout, download and manuscript preservation.');
   } finally {
     await browser.close();
+    await fs.rm(exportFolder, { recursive: true, force: true });
   }
 })().catch(error => { console.error(error); process.exitCode = 1; });
