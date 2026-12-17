@@ -546,7 +546,7 @@ document.querySelectorAll(".storyboard form").forEach((form) => form.addEventLis
 }));
 
 // Keep an in-memory editor buffer from being replaced by project navigation.
-document.querySelectorAll("form[action$='/project/library-open'], form[action$='/project/new'], form[action$='/project/open']").forEach((form) => form.addEventListener("submit", async (event) => {
+document.querySelectorAll("form[action$='/project/library-open'], form[action$='/project/new'], form[action$='/project/open'], form[action$='/project/import-manuscript']").forEach((form) => form.addEventListener("submit", async (event) => {
   event.preventDefault();
   const initialChoice = form.closest("#start-dialog") && !dirty && projectChangeVersion === 0;
   if (projectNeedsNamedSave && !initialChoice && !await window.verwrityDialog?.confirm("This project has changes that are not saved to a named project. Continue?", {
@@ -573,6 +573,27 @@ document.querySelectorAll("form[action$='/project/library-open'], form[action$='
       window.verwrityAllowUnload();
       window.location.assign(response.url);
     } catch (error) { await window.verwrityDialog?.alert(error.message); }
+    return;
+  }
+  if (form.action.endsWith("/project/import-manuscript")) {
+    const button = form.querySelector("button[type='submit']");
+    button.disabled = true;
+    try {
+      const response = await fetch(form.action, { method: "POST", body: new FormData(form),
+        credentials: "same-origin", headers: { Accept: "application/json", "X-Verwrity-Project-Id": sourceProjectId } });
+      if (!response.ok) {
+        const result = await response.json().catch(() => ({}));
+        throw new Error(result.error || "Could not import the manuscript. Check the file and try again.");
+      }
+      dirty = false;
+      setProjectNeedsNamedSave(false);
+      window.verwrityAllowUnload();
+      window.location.assign(response.url);
+    } catch (error) {
+      await window.verwrityDialog?.alert(error.message);
+    } finally {
+      button.disabled = false;
+    }
     return;
   }
   dirty = false;

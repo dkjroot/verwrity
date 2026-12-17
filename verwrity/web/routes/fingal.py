@@ -172,7 +172,9 @@ def download():
     if request.args.get("revision") != _revision(project):
         raise DraftConflict("The manuscript or setup changed. Reopen Fingal Studio before exporting.")
     try:
-        filename, data = export_cartridge_zip(project, **(_voice_dirs(project) if _local_request() else {}))
+        dirs = _voice_dirs(project)
+        filename, data = export_cartridge_zip(project, project_voices_dir=dirs["project_voices_dir"],
+                                              library_dir=dirs["library_dir"] if _local_request() else None)
     except ValueError as error:
         return jsonify(error=str(error)), 400
     return send_file(BytesIO(data), mimetype="application/zip", as_attachment=True, download_name=filename, max_age=0)
@@ -340,7 +342,7 @@ def voices(operation, filename=None):
                 return jsonify(error="Acknowledge this endpoint in AI Models and confirm the transfer in Fingal Studio."), 403
             available = list_voice_library(**dirs)
             client = current_app.extensions["llm_registry"].get(settings["standard"])
-            return jsonify(casting=suggest_casting(project, discovered, available, client, settings))
+            return jsonify(suggest_casting(project, discovered, available, client, settings))
     except FileNotFoundError:
         return jsonify(error="The voice sample or library folder is unavailable."), 404
     except OSError:

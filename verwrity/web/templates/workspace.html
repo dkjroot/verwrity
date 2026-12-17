@@ -53,6 +53,17 @@
     <form id="save-project-form" method="post" action="{{ url_for('projects.library_save_project') }}" class="file-row"><div><strong>Save project</strong><label for="project-title">Project name</label></div><input id="project-title" name="project_title" value="{{ project.title }}" required><input type="hidden" name="manuscript"><button type="submit">Save</button></form>
     <form method="post" action="{{ url_for('projects.duplicate_project') }}" class="file-row"><div><strong>Duplicate project</strong><label for="duplicate-title">New project name</label></div><input id="duplicate-title" name="duplicate_title" placeholder="Copy name"><button type="submit">Duplicate</button></form>
     <form method="post" action="{{ url_for('projects.open_project') }}" enctype="multipart/form-data" class="file-row"><div><strong>Import project</strong><label for="project-file">ZIP archive</label></div><input id="project-file" type="file" name="project_file" accept=".zip,.verwrity.zip" required><button type="submit">Import</button></form>
+    <form method="post" action="{{ url_for('projects.import_manuscript_project') }}" enctype="multipart/form-data" class="file-row manuscript-import-row">
+      <div><strong>Import manuscript</strong><span>Start a new project from an existing manuscript.</span></div>
+      <div class="manuscript-import-fields">
+        <label for="manuscript-file">Manuscript file</label><input id="manuscript-file" type="file" name="manuscript_file" accept=".odt,.docx,.epub,.txt,.md" required>
+        <label for="manuscript-import-title">Project name (optional)</label><input id="manuscript-import-title" type="text" name="project_title" maxlength="500" placeholder="Use document title">
+        <label for="manuscript-split-mode">Split into scenes at</label><select id="manuscript-split-mode" name="split_mode">
+          <option value="chapters_and_scenes">Chapters &amp; scene breaks (----, ***)</option><option value="chapters">Chapters only</option><option value="none">Keep as one scene</option>
+        </select>
+        <label class="manuscript-unwrap"><input type="checkbox" name="unwrap_lines"> Unwrap hard-wrapped .txt lines</label>
+      </div><button type="submit">Import manuscript</button>
+    </form>
     <div class="file-row"><div><strong>Manuscript backup</strong><span>Current manuscript as plain text</span></div><button type="button" data-export-manuscript>Download .txt</button></div>
     <div class="file-row"><div><strong>Print manuscript</strong><span>Print all current scenes on A4</span></div><button type="button" data-print-scope="manuscript" aria-haspopup="dialog">Print manuscript</button></div>
     <form id="export-project-form" method="post" action="{{ url_for('projects.save_project') }}" class="file-row"><div><strong>Export project</strong><span>Download a portable ZIP copy</span></div><input type="hidden" name="project_title"><input type="hidden" name="manuscript"><button type="submit">Export</button></form>

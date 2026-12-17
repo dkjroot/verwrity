@@ -30,6 +30,26 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     assert.equal(download.suggestedFilename(), filename);
     await page.screenshot({ path: '.test-runtime/project-files.png' });
 
-    console.log('PASS: saved-project menu shows clean titles; exports keep the full .verwrity.zip filename.');
+    const importer = page.locator('[data-file-operations]');
+    await page.evaluate(() => document.querySelector('#file-dialog')?.close());
+    await importer.click();
+    const file = page.getByLabel('Manuscript file');
+    const importButton = page.getByRole('button', { name: 'Import manuscript', exact: true });
+    await file.setInputFiles({ name: 'bad.docx', mimeType: 'application/octet-stream', buffer: Buffer.from('invalid document') });
+    await importButton.click();
+    await page.getByText(/Choose a readable, unencrypted Word/).waitFor();
+    await page.locator('#app-dialog').getByRole('button', { name: /OK|Continue|Close/i }).last().click();
+    assert.equal(await page.locator('.project-name').textContent(), title);
+    await file.setInputFiles({ name: 'Test book.md', mimeType: 'text/markdown',
+      buffer: Buffer.from('# Opening chapter\n\nA key lies on the mat.\n\n----\n\nThe door opens.\n\n# The river\n\nThe rain falls.') });
+    await page.getByLabel('Project name (optional)').fill('Imported book');
+    await Promise.all([
+      page.waitForFunction(() => document.querySelector('.project-name')?.textContent === 'Imported book'),
+      importButton.click(),
+    ]);
+    await page.waitForFunction(() => window.verwrityEditor?.getText() === 'A key lies on the mat.');
+    assert.deepEqual(await page.locator('.storyboard .scene').allTextContents(), ['Opening chapter · 1', 'Opening chapter · 2', 'The river']);
+    assert.equal(await page.getByRole('button', { name: 'Fingal Studio', exact: true }).isVisible(), false);
+    console.log('PASS: saved-project labels, portable export, safe manuscript import and three ordered scenes.');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

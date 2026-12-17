@@ -114,7 +114,8 @@ def compile_prep_notes(project, client, settings, *, answers=(), direction="", c
                         "with before (one exact unique excerpt from the existing notes) and after (its replacement).")
     else:
         instructions = ("Return JSON with prep_notes using ## Voice and stance, ## Protagonist capabilities, "
-                        "## Clocks, ## Faithful fidelity and one # chapter heading per chapter using its supplied heading.")
+                        "## Clocks, ## Faithful fidelity and one # <heading> <!-- act: <act_id> --> section per chapter "
+                        "in manuscript order, using the supplied heading and act ID.")
     result = complete_json(client, settings, CRAFT + "\n" + instructions, context)
     try:
         if chapter_act_id:
@@ -125,6 +126,9 @@ def compile_prep_notes(project, client, settings, *, answers=(), direction="", c
         else:
             notes = result.get("prep_notes")
         notes = checked_text(notes, "GM rehearsal notes", 100_000, required=True, multiline=True)
+        if not chapter_act_id and not (context["author_direction"] and existing.strip()):
+            notes = _stamp_chapter_markers(notes, context["chapters"])
+            notes = checked_text(notes, "GM rehearsal notes", 100_000, required=True, multiline=True)
     except ValueError as exc:
         raise LLMRequestError("The model did not return a usable notes proposal. Your current notes are intact.") from exc
     hashes = {chapter.act_id: chapter_source_hash(scenes)
@@ -132,6 +136,42 @@ def compile_prep_notes(project, client, settings, *, answers=(), direction="", c
               if (not chapter_act_id or chapter.act_id == chapter_act_id)
               and (not direction or not existing.strip() or chapter_act_id)}
     return {"prep_notes": notes, "covered_act_ids": list(hashes), "stamped_hashes": hashes}
+
+
+def _stamp_chapter_markers(notes, chapters):
+    headings = list(re.finditer(r"^#[ \t]+(.+)$", notes, re.M))
+    marker = re.compile(r"\s*<!--\s*act:\s*([a-z0-9_-]+)\s*-->\s*$", re.I)
+    by_id = {chapter["act_id"]: chapter for chapter in chapters}
+    titles = {}
+    for chapter in chapters:
+        titles.setdefault(chapter["heading"].strip().casefold(), []).append(chapter["act_id"])
+    assigned, used = {}, set()
+    for index, heading in enumerate(headings):
+        tag = marker.search(heading[1])
+        if tag and tag[1] in by_id:
+            if tag[1] in used:
+                raise ValueError("Duplicate chapter markers in GM notes.")
+            assigned[index] = tag[1]
+            used.add(tag[1])
+    for index, heading in enumerate(headings):
+        if index in assigned:
+            continue
+        title = marker.sub("", heading[1]).strip().casefold()
+        matches = titles.get(title, [])
+        if len(matches) == 1 and matches[0] not in used:
+            assigned[index] = matches[0]
+            used.add(matches[0])
+    if len(headings) == len(chapters) and all(
+            chapters[index]["act_id"] == act_id for index, act_id in assigned.items()):
+        assigned = {index: chapter["act_id"] for index, chapter in enumerate(chapters)}
+    if set(assigned.values()) != by_id.keys():
+        raise ValueError("The proposed notes must contain a heading for every chapter.")
+    for index, act_id in sorted(assigned.items(), reverse=True):
+        heading = headings[index]
+        original = heading[1]
+        title = marker.sub("", original).rstrip()
+        notes = notes[:heading.start(1)] + f"{title} <!-- act: {act_id} -->" + notes[heading.end(1):]
+    return notes
 
 
 def _replace_chapter(existing, act_id, heading, body):

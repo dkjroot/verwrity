@@ -67,6 +67,22 @@ class DramaturgTest(unittest.TestCase):
         with self.assertRaises(LLMRequestError):
             compile_prep_notes(self.project, self.client, self.settings, direction="Warmer at the door")
 
+    def test_full_draft_stamps_markers_and_renamed_chapter_refreshes_in_place(self):
+        self.project.fingal_studio = replace(self.project.fingal_studio, chapters=())
+        self.model(prep_notes="## Voice and stance\n\nKeep it close.\n\n# Chapter 1\n\nFirst.\n\n# Chapter 2\n\nSecond.")
+        draft = compile_prep_notes(self.project, self.client, self.settings)
+        self.assertIn("# Chapter 1 <!-- act: act_1 -->", draft["prep_notes"])
+        self.assertIn("# Chapter 2 <!-- act: act_2 -->", draft["prep_notes"])
+        from verwrity.project.fingal_cartridge import chapter_projection
+        chapters = chapter_projection(self.project)
+        self.project.fingal_studio = replace(self.project.fingal_studio, prep_notes=draft["prep_notes"],
+            chapters=(replace(chapters[0], heading="Renamed Door"), chapters[1]))
+        self.model(prep_notes="New first chapter.")
+        revised = compile_prep_notes(self.project, self.client, self.settings, chapter_act_id="act_1")
+        self.assertIn("# Renamed Door <!-- act: act_1 -->", revised["prep_notes"])
+        self.assertEqual(revised["prep_notes"].count("<!-- act: act_1 -->"), 1)
+        self.assertIn("# Chapter 2 <!-- act: act_2 -->\n\nSecond.", revised["prep_notes"])
+
     def test_atomic_replacement_restores_previous_on_publish_failure(self):
         original_rename = Path.rename
         with TemporaryDirectory() as folder:

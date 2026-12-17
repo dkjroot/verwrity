@@ -3,12 +3,13 @@
 from hashlib import sha256
 from importlib.util import find_spec
 from io import BytesIO
+import os
 from pathlib import Path
 import re
 import stat
 from struct import unpack_from
 from tempfile import NamedTemporaryFile
-from threading import Lock
+from threading import Lock, RLock
 import wave
 
 from verwrity.ai.tts import KokoroLocalProvider, SynthesisOptions, TTSConfigurationError
@@ -20,6 +21,7 @@ KOKORO_VOICES = ("bm_fable", "bm_george", "bm_lewis", "bm_daniel", "bf_emma", "b
 MAX_VOICE_BYTES = 5 * 1024 * 1024
 VOICE_NAME = re.compile(r"[a-z0-9][a-z0-9_.-]*\.wav", re.ASCII | re.I)
 _POCKET_LOCK = Lock()
+_VOICE_FILES_LOCK = RLock()
 _pocket_model = None
 
 
@@ -142,28 +144,31 @@ def save_project_voice(upload_bytes, filename, project_voices_dir):
     checked_wav(upload_bytes)
     root = _ensure_folder(project_voices_dir)
     target = root / name
-    if target.exists() or target.is_symlink():
-        _regular_file(target)
-        if read_voice_sample(name, None, root)[0] == upload_bytes:
-            return target
-        raise ValueError("A different project sample already uses this filename. Rename your WAV first.")
-    with NamedTemporaryFile(dir=root, suffix=".wav-upload", delete=False) as handle:
-        temp = Path(handle.name)
-        handle.write(upload_bytes)
-    try:
-        # Publishing by link refuses an existing destination, including a concurrent upload.
-        target.hardlink_to(temp)
-    except FileExistsError as exc:
-        raise ValueError("A project sample already uses this filename.") from exc
-    finally:
-        temp.unlink(missing_ok=True)
+    with _VOICE_FILES_LOCK:
+        try:
+            handle = target.open("xb")
+        except FileExistsError as exc:
+            _regular_file(target)
+            if read_voice_sample(name, None, root)[0] == upload_bytes:
+                return target
+            raise ValueError("A different project sample already uses this filename. Rename your WAV first.") from exc
+        try:
+            with handle:
+                handle.write(upload_bytes)
+                handle.flush()
+                os.fsync(handle.fileno())
+        except BaseException:
+            # Only remove a file successfully created exclusively by this call.
+            target.unlink(missing_ok=True)
+            raise
     return target
 
 
 def read_voice_sample(filename, library_dir, project_voices_dir):
-    path = _voice_path(filename, library_dir, project_voices_dir)
-    with path.open("rb") as handle:
-        return checked_wav(handle.read(MAX_VOICE_BYTES + 1)), "audio/wav"
+    with _VOICE_FILES_LOCK:
+        path = _voice_path(filename, library_dir, project_voices_dir)
+        with path.open("rb") as handle:
+            return checked_wav(handle.read(MAX_VOICE_BYTES + 1)), "audio/wav"
 
 
 def _kokoro_ready(settings):

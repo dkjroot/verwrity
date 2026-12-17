@@ -10,6 +10,7 @@ from verwrity.domain.story import Scene, StoryProject
 from verwrity.domain.project_features import ProjectFeatures
 from verwrity.project.drafts import DraftConflict
 from verwrity.project.archive import export_project, import_project
+from verwrity.project.manuscript_import import MAX_IMPORT_BYTES, import_manuscript
 from verwrity.web.services.workspace import active_store, draft_repository, sync_active_scene, workspace_context
 
 
@@ -116,6 +117,30 @@ def new_project():
     session["active_scene_id"] = str(scene.id)
     flash("New project saved. Scene 1 is ready to write.", "success")
     session["has_chosen_project"] = True
+    return redirect(url_for("workspace.index"))
+
+
+@project_blueprint.post("/project/import-manuscript")
+def import_manuscript_project():
+    upload = request.files.get("manuscript_file")
+    if upload is None or not upload.filename:
+        raise ValueError("Choose a manuscript file to import.")
+    try:
+        project = import_manuscript(upload.stream.read(MAX_IMPORT_BYTES + 1), upload.filename,
+            split_mode=request.form.get("split_mode", "chapters_and_scenes"),
+            unwrap_lines="unwrap_lines" in request.form,
+            project_title=request.form.get("project_title", ""))
+        destination = current_app.config["PROJECT_LIBRARY"].save(current_app.config["USER_ID"], project)
+    except ValueError as exc:
+        if request.accept_mimetypes.best == "application/json":
+            return jsonify(error=str(exc)), 400
+        return render_template("workspace.html", **workspace_context(), error=str(exc)), 400
+    active_store().replace(project)
+    session.pop("recovered_project_needs_named_save", None)
+    session["active_scene_id"] = str(project.scenes[0].id)
+    session["has_chosen_project"] = True
+    count = len(project.scenes)
+    flash(f"Imported {count} {'scene' if count == 1 else 'scenes'} as {destination.name}.", "success")
     return redirect(url_for("workspace.index"))
 
 

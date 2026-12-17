@@ -6,6 +6,7 @@ from flask import current_app, g, jsonify, request, session
 
 from verwrity.project.drafts import DraftConflict
 from verwrity.project.files import PROJECT_LOCK
+from verwrity.project.manuscript_import import MAX_IMPORT_BYTES
 from verwrity.web.services.workspace import active_store, scene_source_hash
 
 
@@ -18,6 +19,9 @@ def configure_project_persistence(app):
                 or endpoint == "analysis.update_spelling_dictionary"
                 or endpoint in {"import_vocabulary.read_words", "import_vocabulary.save_words"}):
             return
+        if endpoint == "projects.import_manuscript_project":
+            # The manuscript limit covers the file itself, not multipart form headers.
+            request.max_content_length = MAX_IMPORT_BYTES + 64 * 1024
         PROJECT_LOCK.acquire()
         g.project_lock_held = True
         store = active_store()

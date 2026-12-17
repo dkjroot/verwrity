@@ -55,7 +55,7 @@ You can enter everything by hand. **Suggest setup & opening with AI** sends the 
 
 **AI Dramaturg & GM Rehearsal Notes** asks questions about the book or a revised chapter. Draft or refine the notes from your answers, review the Markdown proposal, then apply or discard it. You can edit the notes by hand and mark a chapter current when its prose and notes agree.
 
-The **Voice Casting Room** finds speaking roles and uses actual dialogue for auditions where it can. Choose a local voice sample or Pocket preset, set a Kokoro fallback and review who is **Known at start**. The AI Casting Director proposes choices to review and apply. You can also add your own speakers, aliases and STT vocabulary.
+The **Voice Casting Room** finds speaking roles and uses actual dialogue for auditions where it can. Choose a local voice sample or Pocket preset, set a Kokoro fallback and review who is **Known at start**. The AI Casting Director can also discover supporting speakers from the current manuscript and GM rehearsal notes, even before you have character Wiki pages. Review and apply the proposed cast before saving. You can also add your own speakers, aliases and STT vocabulary.
 
 **Play sample** plays a WAV directly. **Audition line** and **Listen to Cold Open** use local Pocket TTS or local Kokoro when available. Uploaded voices live with this project on this machine. Cartridge export bundles the referenced samples and adds AUDIO_CREDITS.md for VCTK voices. Keep the exported cartridge with a project backup you want to move between machines.
 
@@ -443,6 +443,14 @@ If the server connection is lost, keep the browser tab open and restart the serv
 
 ## Project files and recovery
 
+### Importing an existing manuscript
+
+Open **File operations → Import manuscript** to create a new, named project from a LibreOffice `.odt`, Word `.docx`, unencrypted `.epub`, Markdown `.md` or plain text `.txt` file. The document title is used if available, or you can give the new project its own name.
+
+In LibreOffice, use **Heading 1** for each chapter, and put `----` or `***` on a line by itself where you want a scene break. Three or more dashes work, so you don't need to make the dividers an exact length. Word Heading 1, Markdown chapter headings and ordinary chapter headings in plain text are also recognised.
+
+Choose **Chapters & scene breaks** for individual scenes, **Chapters only** to keep scene dividers within each chapter, or **Keep as one scene** for the whole manuscript. Chapter grouping is available in Fingal Studio if you enable Fingal mode later. Project Gutenberg text imports skip its header and licence and unwrap its hard-wrapped prose. For your own text files, tick **Unwrap hard-wrapped .txt lines** if needed.
+
 ### Printing
 
 Open **Scene tools → Print scene** for the scene you’re writing, or **File operations → Print manuscript** for all current scenes in storyboard order. Both pick up what’s in the editor, including any text you’ve just typed. If you’re looking at an older version of a scene, return to the current version first.
@@ -477,7 +485,7 @@ Back up project archives and any separate recordings or OCR originals you want t
 
 ### Portable archive contents
 
-**Export project** downloads a `.verwrity.zip` with readable text and JSON files. You can open the ZIP without Verwrity to recover the writing. It includes scenes, wiki pages, comments, history, dialogue labels, Project words and any optional world records.
+**Export project** downloads a `.verwrity.zip` with readable text and JSON files. You can open the ZIP without Verwrity to recover the writing. It includes scenes, wiki pages, comments, history, dialogue labels, Project words and Fingal Studio settings.
 
 If you're looking inside an archive, these are the main files:
 
@@ -485,17 +493,16 @@ If you're looking inside an archive, these are the main files:
 manifest.json                # format version, project ID, title
 project_words.json           # human-approved shared vocabulary
 scene_changes.json           # explicit split/join relationships
-project_features.json        # project-scoped mode and optional tool choices
-world_maps.json              # map identities, names and initial location links
-fingal_source.json           # original Fingal bundle, source name and checksum, or null
+project_features.json        # project-scoped Fingal mode
+fingal_studio.json           # chapter groups, prep notes, handover, and voice casting
 manuscript.txt               # generated readable view of current scenes
 scenes.json                  # canonical prose, metadata, comments, revisions
-wiki.json                    # pages, world records, authorship/evidence and history
+wiki.json                    # pages, authorship/evidence and history
 storyboard.json              # custom columns and scene-cell values
 spelling_dictionary.json     # project-specific accepted words
 ```
 
-The current format is version 10; older versions 1–9 can still be imported, with missing newer fields starting empty or disabled. Provider keys, personal appearance settings, model downloads, generated read-aloud audio, browser dictation/OCR buffers and temporary AI answers aren't included.
+The current format is version 11. Older versions 1–10 can still be imported, with missing newer fields starting empty or disabled. Provider keys, personal appearance settings, model downloads, generated read-aloud audio, browser dictation/OCR buffers and temporary AI answers aren't included.
 
 Imports have size limits to avoid opening an unexpectedly large archive: 25 MiB compressed, 20 MiB per member, 64 MiB expanded and 32 members. Upload overhead can make the practical HTTP limit slightly smaller than 25 MiB. If an archive is rejected, keep the original and read the error before changing anything; deleting writing to guess at the cause isn't a good recovery strategy.
 

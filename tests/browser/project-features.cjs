@@ -97,6 +97,30 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     assert.equal(spoken[1].text, (await handover.first().textContent()).trim());
     assert.equal(spoken[1].clone_voice, 'studio_test.wav');
     await page.unroute('**/fingal-studio/voices/audition');
+    await page.route('**/fingal-studio/voices/suggest', route => route.fulfill({ json: {
+      casting: { default: 'bm_daniel', voices: { Narrator: 'bm_fable', GM: 'bf_emma', Iona: 'bf_lily', Visitor: 'bm_george' },
+        public_speakers: ['Narrator', 'GM', 'Iona'], default_clone: '', clones: { Narrator: 'studio_test.wav' }, aliases: { Stranger: 'Visitor' }, vocabulary: ['Visitor'] },
+      discovered_speakers: [{ name: 'Visitor', role: 'A traveller', first_scene: 2, first_chapter: 'Chapter 2', t0_known: false,
+        aliases: ['Stranger'], line: 'May I come in?' }],
+    }}));
+    await voiceRoom.getByRole('button', { name: 'Suggest cast voices with AI' }).click();
+    const consent = page.getByRole('dialog', { name: 'Use remote Casting Director' });
+    await consent.getByText(/Send manuscript prose or excerpts, rehearsal notes/).waitFor();
+    await consent.getByRole('button', { name: 'Send to model' }).click();
+    try {
+      await voiceRoom.locator('[data-voice-review]').waitFor({ timeout: 7000 });
+    } catch (error) {
+      console.error('Casting status:', await desk.locator('[data-fingal-status]').textContent(), 'Dialog:',
+        await page.locator('#app-dialog').evaluate(dialog => dialog.open ? dialog.textContent : 'closed'), 'Errors:', errors);
+      throw error;
+    }
+    assert.equal(await voiceRoom.getByRole('region', { name: 'Visitor voice' }).count(), 0);
+    await voiceRoom.getByRole('button', { name: 'Apply to cast' }).click();
+    const visitor = voiceRoom.getByRole('region', { name: 'Visitor voice' });
+    assert.equal(await visitor.getByLabel('Audition text').inputValue(), 'May I come in?');
+    assert.equal(await visitor.getByLabel('Known at start').isChecked(), false);
+    await visitor.getByText(/First appears in Chapter 2/).waitFor();
+    await page.unroute('**/fingal-studio/voices/suggest');
     const notes = desk.getByLabel('GM rehearsal notes (Markdown)');
     await notes.fill('## Voice and stance\n\nThe river should sound near.');
     await desk.getByRole('button', { name: 'Mark all chapters current' }).click();

@@ -9,7 +9,7 @@ export function mountCasting(room, listen, { getDraft, getState, request, run, c
   const get = (obj, key, fallback) => Object.hasOwn(obj, key) ? obj[key] : fallback;
   const put = (obj, key, value) => Object.defineProperty(obj, key, { value, enumerable: true, writable: true, configurable: true });
   const list = value => [...new Set(value.split(/[,\n]/).map(part => part.trim()).filter(Boolean))];
-  let library, discovered, proposal, audioUrl, clips = [], generation = 0;
+  let library, discovered, proposal, proposedSpeakers, audioUrl, clips = [], generation = 0;
 
   function node(tag, text = "") {
     return Object.assign(document.createElement(tag), { textContent: text });
@@ -251,10 +251,12 @@ export function mountCasting(room, listen, { getDraft, getState, request, run, c
   $("[data-voice-suggest]").addEventListener("click", () => run(async () => {
     const remote = getState().ai_remote;
     if (remote && !await window.verwrityDialog.confirm(
-      "Send supporting cast descriptions and voice-card metadata to your configured remote model?",
+      "Send manuscript prose or excerpts, rehearsal notes, supporting cast descriptions and voice-card metadata to your configured remote model?",
       { title: "Use remote Casting Director", acceptLabel: "Send to model" })) return;
     report("Asking the Casting Director…");
-    proposal = (await (await request("/voices/suggest", { ...payload(), remote_consent: remote })).json()).casting;
+    const result = await (await request("/voices/suggest", { ...payload(), remote_consent: remote })).json();
+    proposal = result.casting;
+    proposedSpeakers = result.discovered_speakers;
     $("[data-voice-proposal]").textContent = Object.entries(proposal.voices).map(([name, fallback]) =>
       name + " · " + [proposal.clones[name], fallback, proposal.public_speakers.includes(name) && "Known at start"].filter(Boolean).join(" · ")
     ).join("\n") + "\n\nEnsemble fallback\n"
@@ -266,6 +268,9 @@ export function mountCasting(room, listen, { getDraft, getState, request, run, c
   }));
   $("[data-voice-apply]").addEventListener("click", () => {
     getDraft().casting = proposal;
+    const merged = new Map(discovered.speakers.map(role => [role.name.toLowerCase(), role]));
+    for (const role of proposedSpeakers) merged.set(role.name.toLowerCase(), role);
+    discovered.speakers = [...merged.values()];
     vocabulary.value = proposal.vocabulary.join(", ");
     review.hidden = true;
     changed();

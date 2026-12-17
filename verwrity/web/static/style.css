@@ -2824,3 +2824,9 @@ body.writing-workspace[data-editor-maximized="true"] { height: 100dvh; display: 
 .fingal-voice-room audio { width: min(100%, 480px); margin-block: 8px; }
 .fingal-voice-room [data-voice-review] { padding: 12px; border: 1px solid var(--accent); border-radius: 6px; }
 .fingal-voice-room pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.manuscript-import-fields { min-width: 0; }
+.manuscript-import-fields input, .manuscript-import-fields select { width: 100%; min-width: 0; }
+.manuscript-import-fields .manuscript-unwrap { display: flex; align-items: center; gap: 6px; margin-top: 5px; }
+.manuscript-import-fields .manuscript-unwrap input { width: auto; margin: 0; }
+.manuscript-import-row > button { align-self: end; }

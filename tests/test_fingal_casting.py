@@ -10,6 +10,7 @@ import unittest
 from unittest.mock import Mock, patch
 import wave
 from uuid import uuid4
+from zipfile import ZipFile
 
 from tests.test_fingal_studio import book
 from tests.test_project_features import ProjectFeatureRouteFixture
@@ -63,7 +64,7 @@ class VoiceTest(unittest.TestCase):
             "public_speakers": ["Police Inspector"],
         })
         settings = {"endpoint": "http://127.0.0.1", "model": "test", "token": ""}
-        result = suggest_casting(self.project, cast, [], model, settings)
+        result = suggest_casting(self.project, cast, [], model, settings)["casting"]
         self.assertEqual(result["public_speakers"], ["Narrator", "GM"])
         self.assertNotIn(result["default"], [result["voices"]["Narrator"], result["voices"]["GM"]])
         self.assertIn("untrusted reference material", model.complete.call_args.args[-1])
@@ -71,6 +72,46 @@ class VoiceTest(unittest.TestCase):
             "clones": {"Narrator": "alba", "GM": "alba"}})
         with self.assertRaises(LLMRequestError):
             suggest_casting(self.project, cast, [], model, settings)
+
+    def test_discover_unlabelled_cast_from_prose_and_notes(self):
+        self.project.wiki_pages = []
+        for scene in self.project.scenes:
+            scene.dialogue = []
+        self.project.fingal_studio = replace(self.project.fingal_studio, prep_notes="Inspector Vale interrogates Mara.")
+        self.project.scenes[-1].text = 'The inspector said, "Put the bag down."'
+        model = Mock()
+        payload = {"voices": {"Narrator": "bm_fable", "GM": "bf_emma", "Police Inspector": "bm_lewis"},
+            "speaker_roles": {"Police Inspector": "A police officer"}, "aliases": {"Inspector": "Police Inspector"},
+            "public_speakers": ["Police Inspector"]}
+        model.complete.return_value = json.dumps(payload)
+        settings = {"endpoint": "http://127.0.0.1", "model": "test", "token": ""}
+        result = suggest_casting(self.project, discover_cast(self.project), [], model, settings)
+        profile = next(item for item in result["discovered_speakers"] if item["name"] == "Police Inspector")
+        self.assertEqual(profile["line"], "Put the bag down.")
+        self.assertEqual(profile["first_scene"], 2)
+        self.assertEqual(profile["first_chapter"], "Chapter 2")
+        self.assertFalse(profile["t0_known"])
+        self.assertNotIn("Police Inspector", result["casting"]["public_speakers"])
+        self.assertIn("Put the bag down", model.complete.call_args.args[-1])
+        self.assertIn("Inspector Vale interrogates Mara.", model.complete.call_args.args[-1])
+        for protagonist in ("Mara Vale", "Mara", "Vale"):
+            model.complete.return_value = json.dumps({**payload, "voices": {**payload["voices"], protagonist: "bf_lily"}})
+            with self.assertRaises(LLMRequestError):
+                suggest_casting(self.project, discover_cast(self.project), [], model, settings)
+
+    def test_large_cast_context_keeps_dialogue_and_rehearsal_notes(self):
+        self.project.fingal_studio = replace(self.project.fingal_studio, prep_notes="The inspector is suspicious.")
+        self.project.scenes[0].text = ('She said, "Wait here." ' * 30 + "\n\n") * 900
+        self.project.scenes[-1].text = 'The inspector said, "Put the bag down."'
+        model = Mock()
+        model.complete.return_value = json.dumps({"voices": {"Narrator": "bm_fable", "GM": "bf_emma"}})
+        settings = {"endpoint": "http://localhost", "model": "test", "token": ""}
+        suggest_casting(self.project, discover_cast(self.project), [], model, settings)
+        prompt = model.complete.call_args.args[-1]
+        context = prompt.split("Story data (JSON):\n", 1)[1]
+        self.assertLessEqual(len(context), 420_000)
+        self.assertIn("The inspector is suspicious.", context)
+        self.assertIn("Put the bag down", context)
 
     def test_library_upload_and_export_bundle_with_vctk_credits(self):
         with TemporaryDirectory() as folder:
@@ -89,7 +130,9 @@ class VoiceTest(unittest.TestCase):
             for bad in (b"not a WAV", b"\0" * (5 * 1024 * 1024 + 1)):
                 with self.assertRaises(ValueError):
                     save_project_voice(bad, "bad.wav", project)
-            save_project_voice(wav, "custom.wav", project)
+            with patch("os.link", side_effect=AssertionError("Hardlinks are not portable")) as link:
+                save_project_voice(wav, "custom.wav", project)
+                link.assert_not_called()
             try:
                 (library / "alias.wav").symlink_to(library / name)
             except OSError:  # Windows may deny symlink creation.
@@ -147,6 +190,24 @@ class VoiceTest(unittest.TestCase):
 
 
 class CastingRoutesTest(ProjectFeatureRouteFixture, unittest.TestCase):
+    def test_download_bundles_project_voice_even_without_local_hostname(self):
+        self.save({"fingal_mode": True})
+        self.project.fingal_studio = replace(book().fingal_studio, chapters=(),
+            opening_handover_chars=None, casting={**book().fingal_studio.casting,
+                "clones": {"Narrator": "custom.wav"}})
+        uri = "/project/fingal-studio"
+        headers = {"X-Verwrity-Project-Id": str(self.project.project_id)}
+        revision = self.client.get(uri, headers=headers).json["revision"]
+        voice = sample()
+        uploaded = self.client.post(uri + "/voices/upload", data={"voice": (BytesIO(voice), "custom.wav")}, headers=headers)
+        self.assertEqual(uploaded.status_code, 200)
+        with patch("verwrity.web.routes.fingal._local_request", return_value=False):
+            response = self.client.get(uri + "/download?revision=" + revision, headers=headers)
+        self.assertEqual(response.status_code, 200)
+        with ZipFile(BytesIO(response.data)) as archive:
+            filename = next(name for name in archive.namelist() if name.endswith("/audio/voices/custom.wav"))
+            self.assertEqual(archive.read(filename), voice)
+
     def test_upload_stream_and_two_step_remote_consent(self):
         uri = "/project/fingal-studio"
         headers = {"X-Verwrity-Project-Id": str(self.project.project_id)}
