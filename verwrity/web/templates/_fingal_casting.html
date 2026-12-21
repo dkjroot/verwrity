@@ -25,7 +25,13 @@
   <div class="fingal-actions">
     <button type="button" data-voice-suggest>Suggest cast voices with AI</button>
   </div>
+  <section aria-label="Casting issues" data-voice-issues hidden>
+    <h4>Suggestions to check</h4>
+    <ul data-voice-warnings></ul>
+    <button type="button" data-voice-dismiss-issues hidden>Dismiss casting issues</button>
+  </section>
   <section aria-label="Casting proposal" data-voice-review hidden>
+    <h4>Proposed cast</h4>
     <pre data-voice-proposal></pre>
     <button type="button" data-voice-apply>Apply to cast</button>
     <button type="button" data-voice-discard>Discard proposal</button>

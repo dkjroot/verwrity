@@ -44,10 +44,10 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     const status = desk.locator('[data-fingal-status]');
     const stop = desk.getByRole('button', { name: 'Stop waiting' });
     const notes = desk.getByLabel('GM rehearsal notes (Markdown)');
+    let capture;
+    await page.route(/\/fingal-studio\/(suggest|dramaturg\/(questions|compile))$/, route => capture(route));
     async function holdModelRequest(path, control, message) {
-      let capture;
       const intercepted = new Promise(resolve => { capture = resolve; });
-      await page.route('**/fingal-studio/' + path, capture, { times: 1 });
       await control.click();
       await Promise.all([
         page.waitForRequest('**/fingal-studio/' + path),
@@ -156,6 +156,8 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     assert.equal(spoken[1].clone_voice, 'studio_test.wav');
     await page.unroute('**/fingal-studio/voices/audition');
     await page.route('**/fingal-studio/voices/suggest', route => route.fulfill({ json: {
+      warnings: ['Skipped alias “Mara” for “Visitor” because the player uses that name.'],
+      excluded_names: ['mara vale', 'mara', 'vale'],
       casting: { default: 'bm_daniel', voices: { Narrator: 'bm_fable', GM: 'bf_emma', Iona: 'bf_lily', Visitor: 'bm_george' },
         public_speakers: ['Narrator', 'GM', 'Iona'], default_clone: '', clones: { Narrator: 'studio_test.wav' }, aliases: { Stranger: 'Visitor' }, vocabulary: ['Visitor'] },
       discovered_speakers: [{ name: 'Visitor', role: 'A traveller', first_scene: 2, first_chapter: 'Chapter 2', t0_known: false,
@@ -173,8 +175,31 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
       throw error;
     }
     assert.equal(await voiceRoom.getByRole('region', { name: 'Visitor voice' }).count(), 0);
+    const issues = voiceRoom.getByRole('region', { name: 'Casting issues' });
+    await issues.getByText(/Mara.*Visitor.*player/).waitFor();
+    if (process.env.FINGAL_CAST_SCREENSHOT) await page.screenshot({ path: process.env.FINGAL_CAST_SCREENSHOT });
+    await voiceRoom.getByRole('button', { name: 'Discard proposal' }).click();
+    assert.equal(await issues.isVisible(), false);
+    assert.equal(await voiceRoom.getByRole('region', { name: 'Visitor voice' }).count(), 0);
+    await voiceRoom.getByRole('button', { name: 'Suggest cast voices with AI' }).click();
+    await consent.getByRole('button', { name: 'Send to model' }).click();
+    await issues.waitFor();
+    await narrator.getByLabel('Fallback Kokoro voice').selectOption('bm_george');
+    await voiceRoom.getByRole('button', { name: 'Apply to cast' }).click();
+    await status.getByText(/fresh proposal/).waitFor();
+    assert.equal(await narrator.getByLabel('Fallback Kokoro voice').inputValue(), 'bm_george');
+    await voiceRoom.getByRole('button', { name: 'Suggest cast voices with AI' }).click();
+    await consent.getByRole('button', { name: 'Send to model' }).click();
     await voiceRoom.getByRole('button', { name: 'Apply to cast' }).click();
     const visitor = voiceRoom.getByRole('region', { name: 'Visitor voice' });
+    assert.equal(await issues.isVisible(), true);
+    await visitor.getByLabel('Aliases').fill('Mara');
+    await visitor.getByLabel('Aliases').blur();
+    assert.equal(await visitor.getByLabel('Aliases').inputValue(), 'Stranger');
+    await visitor.getByLabel('Aliases').fill('Stranger, Traveller');
+    await visitor.getByLabel('Aliases').blur();
+    await issues.getByRole('button', { name: 'Dismiss casting issues' }).click();
+    assert.equal(await issues.isVisible(), false);
     assert.equal(await visitor.getByLabel('Audition text').inputValue(), 'May I come in?');
     assert.equal(await visitor.getByLabel('Known at start').isChecked(), false);
     await visitor.getByText(/First appears in Chapter 2/).waitFor();
@@ -221,6 +246,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     assert.equal(await handover.first().getAttribute('aria-pressed'), 'true');
     await voiceRoom.waitFor();
     assert.equal(await narrator.getByLabel('Cloned voice').inputValue(), 'studio_test.wav');
+    assert.equal(await visitor.getByLabel('Aliases').inputValue(), 'Stranger, Traveller');
     await page.setViewportSize({ width: 700, height: 850 });
     const stationColumns = await desk.locator('.fingal-stations').evaluate(node => getComputedStyle(node).gridTemplateColumns);
     assert.equal(stationColumns.split(' ').length, 1);

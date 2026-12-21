@@ -10,7 +10,7 @@ from verwrity.ai.fingal_voices import KOKORO_VOICES, POCKET_PRESETS
 from verwrity.ai.llm import LLMRequestError
 from verwrity.analysis.dialogue import characters
 from verwrity.domain.dialogue import dialogue_rows
-from verwrity.domain.fingal_studio import checked_casting, checked_text
+from verwrity.domain.fingal_studio import checked_casting, checked_text, default_casting
 from verwrity.project.fingal_cartridge import DEFAULT_INVITATION, chapter_scenes, handover_options
 
 
@@ -210,18 +210,20 @@ def _story_context(project, context):
 
 def suggest_casting(project, discovered_cast, voice_library, client, settings):
     roles = {item["name"]: dict(item) for item in discovered_cast["speakers"]}
-    existing = {name.casefold(): name for name in roles}
     if len(roles) > 60:
         raise ValueError("Choose at most 60 supporting cast roles for one suggestion.")
     excluded = protagonist_names(project)
     allowed = {card["filename"] for card in voice_library} | POCKET_PRESETS
     instructions = """Suggest a distinct local voice cast for this radio play using only the supplied voice cards.
 Use British Kokoro voices by default and American Kokoro voices for American characters.
-Give each cast role a fallback voice, and where possible a distinct clone. Only true-name aliases may share.
+Include Narrator and GM. Use exact IDs from fallbacks for voices. For clones use exact filenames
+or preset IDs, once each. Omit a clone when no suitable one is available.
 Identify up to 30 additional recurring named speaking characters from the supplied novel and rehearsal notes.
-Exclude the protagonist and all excluded names. Do not invent characters or include the player's voice.
+Exclude the protagonist and all excluded names, including in aliases. Use full names for characters
+who share a name with the protagonist. Do not invent characters or include the player's voice.
 Return one JSON object with voices and clones (speaker to voice ID maps), optional speaker_roles
-(speaker to concise role description), aliases and vocabulary.
+(speaker to concise role description), aliases (unique short name to full speaker name) and vocabulary
+(a list of up to 40 names). Keep the cast to 60 voices in total.
 Give the ensemble an unused clone as default_clone if one is available. Keep audience-facing names spoiler-safe."""
     context = {
         "title": project.title, "prep_notes": project.fingal_studio.prep_notes,
@@ -234,57 +236,194 @@ Give the ensemble an unused clone as default_clone if one is available. Keep aud
         "alias_candidates": discovered_cast["aliases"], "vocabulary_candidates": discovered_cast["vocabulary"],
     }
     result = complete_json(client, settings, instructions, _story_context(project, context), limit=70_000)
-    try:
-        voices = result.get("voices")
-        clones = result.get("clones", {})
-        aliases = result.get("aliases", {})
-        words = result.get("vocabulary", discovered_cast["vocabulary"])
-        default_clone = result.get("default_clone", "")
-        role_descriptions = result.get("speaker_roles", {})
-        if (not isinstance(voices, dict) or not {"Narrator", "GM"} <= voices.keys() or len(voices) > 60
-                or not isinstance(role_descriptions, dict) or role_descriptions.keys() - voices.keys()
-                or len({name.casefold() for name in voices}) != len(voices)
-                or sum(name.casefold() not in existing for name in voices) > 30
-                or any(not isinstance(voice, str) or voice not in KOKORO_VOICES for voice in voices.values())
-                or not isinstance(clones, dict) or clones.keys() - voices.keys()
-                or any(not isinstance(voice, str) or voice not in allowed for voice in clones.values())
-                or not isinstance(aliases, dict) or not isinstance(words, list) or len(words) > 40
-                or not isinstance(default_clone, str) or (default_clone and default_clone not in allowed)):
-            raise ValueError
-        for name in voices:
-            checked_text(name, "speaker", 160, required=True)
-            if name != name.strip() or name.casefold() in excluded:
-                raise ValueError
-        for alias, name in aliases.items():
-            checked_text(alias, "speaker alias", 160, required=True)
-            if alias != alias.strip() or alias.casefold() in excluded or not isinstance(name, str) or name not in voices:
-                raise ValueError
-        for name in voices:
-            known = existing.get(name.casefold())
-            aliases_for_speaker = tuple(alias for alias, target in aliases.items() if target == name)
-            if known:
-                previous = roles.pop(known)
-                roles[name] = {**previous, "name": name, "aliases": list(aliases_for_speaker)}
-            else:
-                role = checked_text(role_descriptions.get(name, ""), "speaker role", 500)
-                roles[name] = character_profile_from_manuscript(project, name, aliases_for_speaker, role)
-        american = re.compile(r"\b(?:American|U\.S\.|USA|United States)\b", re.I)
-        voices = {name: (("bf_emma" if voice.startswith("af_") else "bm_daniel")
-                         if voice.startswith("a") and not american.search(roles[name]["role"] or "") else voice)
-                  for name, voice in voices.items()}
-        used = {}
-        for speaker, voice in clones.items():
-            other = used.setdefault(voice, speaker)
-            if (len(allowed) >= len(clones) and other != speaker
-                    and aliases.get(other) != speaker and aliases.get(speaker) != other):
-                raise ValueError
-        if default_clone in {clones.get("Narrator"), clones.get("GM")}:
-            default_clone = ""
+    saved = project.fingal_studio.casting
+    warnings = []
+    requested_clones = {}
+    for speaker, clone in _mapping(result, "clones", warnings).items():
+        if isinstance(clone, str) and clone in allowed:
+            requested_clones[speaker] = clone
+        else:
+            warnings.append(f"Skipped unavailable clone {_label(clone)} for {_label(speaker)}.")
+    voices = _proposed_voices(result, roles, saved, excluded, requested_clones, warnings)
+    ensemble = result.get("default_clone", saved["default_clone"])
+    clones, default_clone = _proposed_clones(requested_clones, ensemble, voices, saved, allowed, warnings)
+    aliases = _proposed_aliases(result, voices, saved, excluded, roles, warnings)
+    words = _proposed_vocabulary(result, saved["vocabulary"] or discovered_cast["vocabulary"], warnings)
+    descriptions = _mapping(result, "speaker_roles", warnings)
+    for name in sorted(descriptions.keys() - voices.keys()):
+        warnings.append(f"Skipped the description for {_label(name)} because it has no speaker.")
+
+    american = re.compile(r"\b(?:American|U\.S\.|USA|United States)\b", re.I)
+    for name, voice in voices.items():
+        short_names = [alias for alias, target in aliases.items() if target == name]
+        if name in roles:
+            roles[name]["aliases"] = short_names
+        else:
+            try:
+                role = checked_text(descriptions.get(name, ""), "speaker role", 500)
+            except ValueError:
+                warnings.append(f"{name} needs a single-line role description of up to 500 characters.")
+                role = ""
+            roles[name] = character_profile_from_manuscript(project, name, short_names, role)
+        if voice.startswith("a") and not american.search(roles[name]["role"] or "") and voice != saved["voices"].get(name):
+            voices[name] = "bf_emma" if voice.startswith("af_") else "bm_daniel"
+            warnings.append(f"{name} has no American role description. Used {voices[name]} in place of {voice}.")
+
+    default = saved["default"]
+    if default not in KOKORO_VOICES or default in {voices["Narrator"], voices["GM"]}:
         default = next(voice for voice in KOKORO_VOICES if voice.startswith("b") and
                        voice not in {voices["Narrator"], voices["GM"]})
-        casting = checked_casting({"default": default, "voices": voices, "clones": clones,
-            "public_speakers": [name for name in voices if roles[name]["t0_known"]],
-            "aliases": aliases, "vocabulary": words, "default_clone": default_clone})
-        return {"casting": casting, "discovered_speakers": list(roles.values())}
-    except ValueError as exc:
-        raise LLMRequestError("The model did not return a usable voice cast. Try again or choose voices by hand.") from exc
+        warnings.append(f"Used {default} for the ensemble to keep it distinct from the Narrator and GM.")
+    casting = checked_casting({"default": default, "voices": voices, "clones": clones,
+        "public_speakers": [name for name in voices if roles[name]["t0_known"]],
+        "aliases": aliases, "vocabulary": words, "default_clone": default_clone})
+    return {"casting": casting, "discovered_speakers": list(roles.values()),
+            "excluded_names": sorted(excluded), "warnings": warnings}
+
+
+def _label(value):
+    """Keep diagnostics short even when the model puts prose in an ID field."""
+    if not isinstance(value, str) or not value.strip() or len(value) > 160 or not value.isprintable():
+        return "an invalid value"
+    return f"“{value}”"
+
+
+def _mapping(result, field, warnings):
+    value = result.get(field, {})
+    if isinstance(value, dict):
+        return value
+    warnings.append(f"Skipped {field}. Expected a JSON object of name and value pairs.")
+    return {}
+
+
+def _valid_name(value):
+    try:
+        checked_text(value, "name", 160, required=True)
+    except ValueError:
+        return False
+    return value == value.strip()
+
+
+def _proposed_voices(result, roles, saved, excluded, clones, warnings):
+    proposed = result.get("voices")
+    if not isinstance(proposed, dict):
+        warnings.append("The model must pair speaker names with Kokoro voice IDs in a voices map.")
+        proposed = {}
+    if not proposed and not clones:
+        raise LLMRequestError("The Casting Director returned no voice assignments. " + " ".join(warnings[:3]))
+
+    known = {name.casefold(): name for name in roles}
+    voices = default_casting()["voices"]
+    voices.update({name: voice for name, voice in saved["voices"].items()
+                   if name in roles and voice in KOKORO_VOICES})
+    seen = set()
+    new_count = 0
+    usable = False
+    for speaker in dict.fromkeys([*proposed, *clones]):
+        if not _valid_name(speaker):
+            warnings.append("Skipped a speaker with a blank, padded, multiline or overlong name.")
+            continue
+        key = speaker.casefold()
+        if key in excluded:
+            warnings.append(f"Skipped {speaker} because the player uses that name.")
+            continue
+        if key in seen:
+            warnings.append(f"Skipped the duplicate speaker {speaker}.")
+            continue
+        if key not in known:
+            if new_count >= 30 or len(known) + new_count >= 60:
+                warnings.append(f"Skipped {speaker}. The limit is 30 new speakers and 60 in total.")
+                continue
+            new_count += 1
+        seen.add(key)
+        name = known.get(key, speaker)
+        voice = proposed.get(speaker)
+        if name != speaker:
+            warnings.append(f"Matched {_label(speaker)} to existing speaker {_label(name)}.")
+        if voice in KOKORO_VOICES or speaker in clones:
+            usable = True
+        if voice not in KOKORO_VOICES:
+            voice_id = voices.get(name, saved["default"])
+            if voice_id not in KOKORO_VOICES:
+                voice_id = "bm_daniel"
+            problem = f"an unknown Kokoro voice {_label(voice)}" if speaker in proposed else "no Kokoro voice"
+            warnings.append(f"{name} has {problem}. Used {voice_id}.")
+            voices[name] = voice_id
+        else:
+            voices[name] = voice
+    if not usable:
+        raise LLMRequestError("No usable voice choices. " + " ".join(warnings[:3]))
+    for name in ("Narrator", "GM"):
+        if name.casefold() not in seen:
+            warnings.append(f"The proposal omitted {name}. Kept {voices[name]}.")
+    return voices
+
+
+def _proposed_clones(requested, ensemble, voices, saved, allowed, warnings):
+    by_name = {name.casefold(): clone for name, clone in requested.items()}
+    clones, used = {}, {}
+    for name in voices:
+        previous = saved["clones"].get(name, "")
+        clone = by_name.get(name.casefold(), previous)
+        if not clone:
+            continue
+        if clone not in allowed:
+            warnings.append(f"Skipped unavailable saved clone {_label(clone)} for {name}.")
+            continue
+        if clone in used:
+            warnings.append(f"Skipped the clone {_label(clone)} for {name} because {used[clone]} uses it.")
+            clone = previous
+        if clone in allowed and clone not in used:
+            clones[name] = clone
+            used[clone] = name
+    if ensemble != "" and (not isinstance(ensemble, str) or ensemble not in allowed):
+        warnings.append(f"Skipped the unavailable ensemble clone {_label(ensemble)}.")
+        ensemble = ""
+    if ensemble in used:
+        warnings.append(f"Skipped the ensemble clone {_label(ensemble)} because {used[ensemble]} uses it.")
+        ensemble = ""
+    return clones, ensemble
+
+
+def _proposed_aliases(result, voices, saved, excluded, roles, warnings):
+    aliases = {}
+    targets = {name.casefold(): name for name in voices}
+    occupied = {name.casefold() for name in roles} | targets.keys()
+    proposed = _mapping(result, "aliases", warnings)
+    for alias, target in [*saved["aliases"].items(), *proposed.items()]:
+        if isinstance(target, str):
+            target = targets.get(target.casefold(), target)
+        if alias in aliases and aliases[alias] == target:
+            continue
+        if not _valid_name(alias):
+            warnings.append("Skipped an alias with a blank, padded, multiline or overlong name.")
+        elif alias.casefold() in excluded:
+            warnings.append(f"Skipped alias {_label(alias)} for {_label(target)} because the player uses that name.")
+        elif alias.casefold() in occupied:
+            warnings.append(f"Skipped alias {_label(alias)} for {_label(target)} because that name is already taken.")
+        elif not isinstance(target, str) or target not in voices:
+            warnings.append(f"Skipped alias {_label(alias)} because {_label(target)} has no voice.")
+        elif len(aliases) == 1000:
+            warnings.append("Skipped extra aliases after the first 1,000.")
+            break
+        else:
+            aliases[alias] = target
+            occupied.add(alias.casefold())
+    return aliases
+
+
+def _proposed_vocabulary(result, existing, warnings):
+    words = result.get("vocabulary", existing)
+    if not isinstance(words, list):
+        warnings.append("Expected a list of vocabulary words. Kept the current vocabulary.")
+        return existing
+    valid = []
+    for index, word in enumerate(words, 1):
+        if len(valid) == 40:
+            warnings.append("Skipped extra vocabulary entries after the first 40.")
+            break
+        if _valid_name(word):
+            valid.append(word)
+        else:
+            warnings.append(f"Skipped vocabulary entry {index}. Use a single name of up to 160 characters.")
+    return valid

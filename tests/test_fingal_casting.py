@@ -64,14 +64,17 @@ class VoiceTest(unittest.TestCase):
             "public_speakers": ["Police Inspector"],
         })
         settings = {"endpoint": "http://127.0.0.1", "model": "test", "token": ""}
-        result = suggest_casting(self.project, cast, [], model, settings)["casting"]
+        proposal = suggest_casting(self.project, cast, [], model, settings)
+        self.assertEqual(proposal["warnings"], [])
+        result = proposal["casting"]
         self.assertEqual(result["public_speakers"], ["Narrator", "GM"])
         self.assertNotIn(result["default"], [result["voices"]["Narrator"], result["voices"]["GM"]])
         self.assertIn("untrusted reference material", model.complete.call_args.args[-1])
         model.complete.return_value = json.dumps({"voices": result["voices"],
             "clones": {"Narrator": "alba", "GM": "alba"}})
-        with self.assertRaises(LLMRequestError):
-            suggest_casting(self.project, cast, [], model, settings)
+        proposal = suggest_casting(self.project, cast, [], model, settings)
+        self.assertEqual(proposal["casting"]["clones"], {"Narrator": "alba"})
+        self.assertRegex(proposal["warnings"][0], "alba.*GM.*Narrator")
 
     def test_discover_unlabelled_cast_from_prose_and_notes(self):
         self.project.wiki_pages = []
@@ -96,8 +99,67 @@ class VoiceTest(unittest.TestCase):
         self.assertIn("Inspector Vale interrogates Mara.", model.complete.call_args.args[-1])
         for protagonist in ("Mara Vale", "Mara", "Vale"):
             model.complete.return_value = json.dumps({**payload, "voices": {**payload["voices"], protagonist: "bf_lily"}})
-            with self.assertRaises(LLMRequestError):
-                suggest_casting(self.project, discover_cast(self.project), [], model, settings)
+            proposal = suggest_casting(self.project, discover_cast(self.project), [], model, settings)
+            self.assertNotIn(protagonist, proposal["casting"]["voices"])
+            self.assertEqual(proposal["casting"]["voices"]["Police Inspector"], "bm_lewis")
+            self.assertIn("player", proposal["warnings"][0])
+
+    def propose(self, **response):
+        model = Mock()
+        model.complete.return_value = json.dumps(response)
+        return suggest_casting(self.project, discover_cast(self.project), [], model,
+                               {"endpoint": "http://localhost", "model": "test", "token": ""})
+
+    def test_shared_first_name_does_not_cost_the_king_his_voice(self):
+        self.project.fingal_studio = replace(self.project.fingal_studio, protagonist_name="Rudolf Rassendyll")
+        proposal = self.propose(
+            voices={"Narrator": "bm_george", "GM": "bf_lily", "Rudolf V": "bm_lewis"},
+            aliases={"Rudolf": "Rudolf V", "The King": "Rudolf V", "gm": "Rudolf V"},
+            clones={"Rudolf V": "jean"}, public_speakers=["Rudolf V"])
+        cast = proposal["casting"]
+        self.assertEqual(cast["aliases"], {"The King": "Rudolf V"})
+        self.assertEqual(cast["public_speakers"], ["Narrator", "GM"])
+        self.assertEqual(cast["clones"], {"Rudolf V": "jean"})
+        self.assertRegex(proposal["warnings"][0], "Rudolf.*Rudolf V.*player")
+        self.assertIn("already taken", proposal["warnings"][1])
+        self.assertNotIn("Rudolf V", self.project.fingal_studio.casting["voices"])
+        self.project.fingal_studio = replace(self.project.fingal_studio, casting=cast)
+        exported = json.loads(build_cartridge_files(self.project)["audio/casting.json"])
+        self.assertEqual(exported["aliases"], cast["aliases"])
+        self.assertEqual(exported["voices"]["Rudolf V"], "bm_lewis")
+
+    def test_mixed_suggestions_keep_saved_choices_and_valid_parts(self):
+        studio = self.project.fingal_studio
+        saved = {**studio.casting, "voices": {**studio.casting["voices"], "Iona": "bf_lily"},
+                 "clones": {"Iona": "cosette"}, "aliases": {"Sister": "Iona"}}
+        self.project.fingal_studio = replace(studio, casting=saved)
+        proposal = self.propose(
+            voices={"Narrator": "bm_george", "Iona": "bad_voice", "Visitor": "bm_lewis"},
+            clones={"Iona": "absent.wav", "Visitor": "marius", "Porter": "jean"},
+            default_clone="marius", aliases={"Stranger": "Visitor", "Missing": "Nobody"},
+            speaker_roles={"Visitor": ["bad"]}, vocabulary=["Strelsau", {}, "Zenda"])
+        cast = proposal["casting"]
+        self.assertEqual(cast["voices"]["Iona"], "bf_lily")
+        self.assertEqual(cast["voices"]["GM"], saved["voices"]["GM"])
+        self.assertEqual(cast["clones"], {"Iona": "cosette", "Visitor": "marius", "Porter": "jean"})
+        self.assertEqual(cast["default_clone"], "")
+        self.assertEqual(cast["aliases"], {"Sister": "Iona", "Stranger": "Visitor"})
+        self.assertEqual(cast["vocabulary"], ["Strelsau", "Zenda"])
+        issues = " ".join(proposal["warnings"])
+        for detail in ("bad_voice", "GM", "absent.wav", "Porter", "marius", "Missing", "description", "entry 2"):
+            self.assertIn(detail, issues)
+        self.assertEqual(self.project.fingal_studio.casting, saved)
+
+    def test_invalid_fields_are_isolated_and_empty_responses_explain_the_failure(self):
+        result = self.propose(voices={"GM": "bf_lily"}, aliases=[], clones={"GM": []},
+                              speaker_roles=None, vocabulary={}, default_clone={})
+        self.assertEqual(result["casting"]["voices"]["GM"], "bf_lily")
+        self.assertFalse(result["casting"]["clones"])
+        self.assertIn("aliases", " ".join(result["warnings"]))
+        with self.assertRaisesRegex(LLMRequestError, "voices map"):
+            self.propose(voices=[])
+        with self.assertRaisesRegex(LLMRequestError, "unknown Kokoro voice"):
+            self.propose(voices={"Narrator": "unknown"})
 
     def test_large_cast_context_keeps_dialogue_and_rehearsal_notes(self):
         self.project.fingal_studio = replace(self.project.fingal_studio, prep_notes="The inspector is suspicious.")
@@ -190,6 +252,34 @@ class VoiceTest(unittest.TestCase):
 
 
 class CastingRoutesTest(ProjectFeatureRouteFixture, unittest.TestCase):
+    def test_timeout_is_distinct_from_partial_success_and_malformed_cast(self):
+        self.save({"fingal_mode": True})
+        headers = {"X-Verwrity-Project-Id": str(self.project.project_id)}
+        uri = "/project/fingal-studio"
+        revision = self.client.get(uri, headers=headers).json["revision"]
+        settings = {"standard": "openai_compatible", "endpoint": "http://localhost", "model": "test", "token": ""}
+
+        def suggest():
+            return self.client.post(uri + "/voices/suggest", headers=headers, json={"revision": revision})
+
+        with patch("verwrity.web.routes.fingal._llm_settings", return_value=settings), \
+                patch("verwrity.ai.llm.build_opener") as opener:
+            send = opener.return_value.open
+            send.side_effect = TimeoutError("private details")
+            response = suggest()
+            self.assertEqual(response.status_code, 504)
+            self.assertIn("Casting Director timed out", response.json["error"])
+            send.assert_called_once()
+            self.assertEqual(send.call_args.kwargs["timeout"], 600)
+            send.side_effect = None
+            for voices, code in [({}, 502), ({"Narrator": "bm_lewis", "GM": "bad_id"}, 200)]:
+                content = json.dumps({"voices": voices})
+                send.return_value = BytesIO(json.dumps({"choices": [{"message": {"content": content}}]}).encode())
+                response = suggest()
+                self.assertEqual(response.status_code, code)
+            self.assertIn("bad_id", response.json["warnings"][0])
+            self.assertEqual(self.client.get(uri, headers=headers).json["revision"], revision)
+
     def test_download_bundles_project_voice_even_without_local_hostname(self):
         self.save({"fingal_mode": True})
         self.project.fingal_studio = replace(book().fingal_studio, chapters=(),

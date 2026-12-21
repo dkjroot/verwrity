@@ -2,6 +2,8 @@ export function mountCasting(room, listen, { getDraft, getState, request, askMod
   const $ = selector => room.querySelector(selector);
   const player = $("[data-voice-player]");
   const review = $("[data-voice-review]");
+  const issues = $("[data-voice-issues]");
+  const dismissIssues = $("[data-voice-dismiss-issues]");
   const vocabulary = $("[data-voice-vocabulary]");
   const filters = [...room.querySelectorAll("[data-voice-filter]")];
   const auditions = new Map();
@@ -9,7 +11,7 @@ export function mountCasting(room, listen, { getDraft, getState, request, askMod
   const get = (obj, key, fallback) => Object.hasOwn(obj, key) ? obj[key] : fallback;
   const put = (obj, key, value) => Object.defineProperty(obj, key, { value, enumerable: true, writable: true, configurable: true });
   const list = value => [...new Set(value.split(/[,\n]/).map(part => part.trim()).filter(Boolean))];
-  let library, discovered, proposal, proposedSpeakers, audioUrl, clips = [], generation = 0;
+  let library, discovered, proposal, proposalSource, audioUrl, clips = [], generation = 0;
 
   function node(tag, text = "") {
     return Object.assign(document.createElement(tag), { textContent: text });
@@ -33,6 +35,7 @@ export function mountCasting(room, listen, { getDraft, getState, request, askMod
   }
 
   function setLibrary(result) {
+    review.hidden = issues.hidden = true;
     library = result;
     $("[data-voice-folder]").value = result.voice_library_dir;
     for (const filter of filters) {
@@ -127,7 +130,8 @@ export function mountCasting(room, listen, { getDraft, getState, request, askMod
         const previous = existing();
         const values = list(aliases.value);
         const occupied = new Set([...Object.keys(config.aliases).filter(alias => !previous.includes(alias)),
-          ...roles().map(item => item.name), getDraft().protagonist_name].map(name => name.toLowerCase()));
+          ...roles().map(item => item.name), ...discovered.excluded_names, getDraft().protagonist_name]
+          .map(name => name.toLowerCase()));
         if (values.some(alias => alias.length > 160 || occupied.has(alias.toLowerCase()))) {
           aliases.value = previous.join(", ");
           report("Choose short names that are unique to this speaker.");
@@ -243,6 +247,10 @@ export function mountCasting(room, listen, { getDraft, getState, request, askMod
     report("Project voice uploaded. Choose it in the cast.");
   }));
   const payload = () => ({ revision: getState().revision, studio: getDraft() });
+  function castSource() {
+    const draft = getDraft();
+    return JSON.stringify([draft.protagonist_name, draft.opening_cast, draft.casting]);
+  }
   $("[data-voice-refresh]").addEventListener("click", () => run(async () => {
     discovered = (await (await request("/voices/cast", payload())).json()).discovered_cast;
     render();
@@ -253,33 +261,59 @@ export function mountCasting(room, listen, { getDraft, getState, request, askMod
     if (remote && !await window.verwrityDialog.confirm(
       "Send manuscript prose or excerpts, rehearsal notes, supporting cast descriptions and voice-card metadata to your configured remote model?",
       { title: "Use remote Casting Director", acceptLabel: "Send to model" })) return;
+    review.hidden = issues.hidden = true;
     const result = await askModel("Asking the Casting Director…", "/voices/suggest", { ...payload(), remote_consent: remote });
-    proposal = result.casting;
-    proposedSpeakers = result.discovered_speakers;
-    $("[data-voice-proposal]").textContent = Object.entries(proposal.voices).map(([name, fallback]) =>
-      name + " · " + [proposal.clones[name], fallback, proposal.public_speakers.includes(name) && "Known at start"].filter(Boolean).join(" · ")
+    proposalSource = castSource();
+    proposal = result;
+    const cast = proposal.casting;
+    const warnings = result.warnings || [];
+    $("[data-voice-warnings]").replaceChildren(...warnings.map(message => node("li", message)));
+    issues.hidden = warnings.length === 0;
+    dismissIssues.hidden = true;
+    $("[data-voice-proposal]").textContent = Object.entries(cast.voices).map(([name, fallback]) =>
+      name + " · " + [get(cast.clones, name, ""), fallback, cast.public_speakers.includes(name) && "Known at start"].filter(Boolean).join(" · ")
     ).join("\n") + "\n\nEnsemble fallback\n"
-      + [proposal.default_clone, proposal.default].filter(Boolean).join(" · ")
-      + "\n\nAliases\n" + Object.entries(proposal.aliases).map(([alias, name]) => alias + " → " + name).join(", ")
-      + "\n\nVocabulary\n" + proposal.vocabulary.join(", ");
+      + [cast.default_clone, cast.default].filter(Boolean).join(" · ")
+      + "\n\nAliases\n" + Object.entries(cast.aliases).map(([alias, name]) => alias + " → " + name).join(", ")
+      + "\n\nVocabulary\n" + cast.vocabulary.join(", ");
     review.hidden = false;
-    report("Review the casting proposal before applying it.");
+    report(issues.hidden ? "Review the casting proposal before applying it."
+      : "Check the casting issues below. You can apply the proposal and edit individual speakers.");
+    (issues.hidden ? review : issues).scrollIntoView({ block: "start" });
   }));
   $("[data-voice-apply]").addEventListener("click", () => {
-    getDraft().casting = proposal;
+    if (proposalSource !== castSource()) {
+      review.hidden = issues.hidden = true;
+      report("You changed the cast or protagonist. Ask for a fresh proposal to include those edits.");
+      return;
+    }
+    getDraft().casting = proposal.casting;
+    discovered.excluded_names = proposal.excluded_names || discovered.excluded_names;
     const merged = new Map(discovered.speakers.map(role => [role.name.toLowerCase(), role]));
-    for (const role of proposedSpeakers) merged.set(role.name.toLowerCase(), role);
+    for (const role of proposal.discovered_speakers) merged.set(role.name.toLowerCase(), role);
     discovered.speakers = [...merged.values()];
-    vocabulary.value = proposal.vocabulary.join(", ");
+    vocabulary.value = proposal.casting.vocabulary.join(", ");
     review.hidden = true;
+    dismissIssues.hidden = false;
     changed();
     render();
+    if (!issues.hidden) {
+      issues.scrollIntoView({ block: "start" });
+      report("Cast applied. Check the flagged choices in the speaker cards above before saving.");
+    }
   });
-  $("[data-voice-discard]").addEventListener("click", () => { review.hidden = true; });
+  dismissIssues.addEventListener("click", () => {
+    issues.hidden = true;
+    report("Casting issues dismissed.");
+  });
+  $("[data-voice-discard]").addEventListener("click", () => {
+    review.hidden = issues.hidden = true;
+    report("Casting proposal discarded.");
+  });
 
   return { stop() { clips = []; player.pause(); }, async load() {
     const current = ++generation;
-    room.hidden = listen.hidden = review.hidden = true;
+    room.hidden = listen.hidden = review.hidden = issues.hidden = true;
     auditions.clear();
     if (!getState().local_export) return;
     try {

@@ -346,6 +346,9 @@ def voices(operation, filename=None):
             available = list_voice_library(**dirs)
             client = current_app.extensions["llm_registry"].get(settings["standard"])
             return jsonify(suggest_casting(project, discovered, available, client, settings))
+    except LLMTimeoutError:
+        return jsonify(error="The Casting Director timed out. Your current cast is still in the form. "
+                             "Save the project before trying again."), 504
     except FileNotFoundError:
         return jsonify(error="The voice sample or library folder is unavailable."), 404
     except OSError:

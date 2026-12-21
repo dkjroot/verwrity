@@ -2788,7 +2788,15 @@ body.writing-workspace:has(> .workspace[data-storyboard-hidden="true"][data-wiki
 .fingal-voice-card input[type="checkbox"] { width: auto; }
 .fingal-voice-room select { min-width: 0; width: 100%; border: 1px solid var(--line); border-radius: 4px; padding: 7px; background: var(--page); color: var(--text); font: inherit; }
 .fingal-voice-room audio { width: min(100%, 480px); margin-block: 8px; }
-.fingal-voice-room [data-voice-review] { padding: 12px; border: 1px solid var(--accent); border-radius: 6px; }
+.fingal-voice-room :is([data-voice-review], [data-voice-issues]) {
+  padding: 12px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  scroll-margin-top: 6rem;
+}
+.fingal-voice-room [data-voice-issues] { border-color: var(--gold); margin-bottom: 12px; }
+.fingal-voice-room [data-voice-issues] h4 { color: var(--gold); }
+.fingal-voice-room [data-voice-warnings] { max-height: 15rem; overflow: auto; }
 .fingal-voice-room pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 
 .manuscript-import-fields { min-width: 0; }

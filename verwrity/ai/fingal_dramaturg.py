@@ -10,8 +10,8 @@ from verwrity.domain.fingal_studio import DramaturgAnswer, checked_text
 from verwrity.project.fingal_cartridge import chapter_scenes, chapter_source_hash
 
 
-# Reading a novel and drafting every chapter can take several minutes.
-DRAMATURG_TIMEOUT_SECONDS = 600
+# The Dramaturg and Casting Director can both read a whole novel.
+WHOLE_BOOK_TIMEOUT_SECONDS = 600
 
 
 def dramaturg_context(project, *, chapter_act_id=None):
@@ -45,7 +45,7 @@ def dramaturg_context(project, *, chapter_act_id=None):
     return context
 
 
-def complete_json(client, settings, instructions, context, *, limit=150_000, timeout=120):
+def complete_json(client, settings, instructions, context, *, limit=150_000, timeout=WHOLE_BOOK_TIMEOUT_SECONDS):
     data = json.dumps(context, ensure_ascii=False)
     if len(data) > 450_000:
         raise ValueError("This material is too long for one request. Try a single chapter or split a long chapter.")
@@ -76,7 +76,7 @@ Explore narrator stance and sensory texture, hidden agendas and observable tells
 and off-screen pressure clocks, and lightweight protagonist capabilities (+0 to +2) where relevant.
 Return JSON with a questions array. Each object has topic, question and optional placeholder strings.
 Keep each question up to 600 characters and each topic up to 80 characters."""
-    result = complete_json(client, settings, instructions, context, limit=16_000, timeout=DRAMATURG_TIMEOUT_SECONDS)
+    result = complete_json(client, settings, instructions, context, limit=16_000)
     allowed = {chapter["act_id"] for chapter in context["chapters"]}
     questions = result.get("questions")
     if not isinstance(questions, list) or not 1 <= len(questions) <= (3 if chapter_act_id else 5):
@@ -120,7 +120,7 @@ def compile_prep_notes(project, client, settings, *, answers=(), direction="", c
         instructions = ("Return JSON with prep_notes using ## Voice and stance, ## Protagonist capabilities, "
                         "## Clocks, ## Faithful fidelity and one # <heading> <!-- act: <act_id> --> section per chapter "
                         "in manuscript order, using the supplied heading and act ID.")
-    result = complete_json(client, settings, CRAFT + "\n" + instructions, context, timeout=DRAMATURG_TIMEOUT_SECONDS)
+    result = complete_json(client, settings, CRAFT + "\n" + instructions, context)
     try:
         if chapter_act_id:
             body = checked_text(result.get("prep_notes"), "chapter notes", 100_000, required=True, multiline=True)
