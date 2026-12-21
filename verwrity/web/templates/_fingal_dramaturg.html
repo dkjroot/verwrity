@@ -1,14 +1,20 @@
 <section class="fingal-station fingal-dramaturg" aria-labelledby="fingal-dramaturg-title" data-fingal-dramaturg>
   <h3 id="fingal-dramaturg-title">AI Dramaturg &amp; GM Rehearsal Notes</h3>
   <ul data-dramaturg-sync aria-label="Chapters with revised manuscript" hidden></ul>
+  <p class="muted">The Dramaturg reads your book and asks a few questions here. Answer the ones you like, then draft the GM notes for review. A whole book can take several minutes.</p>
   <div class="fingal-actions">
     <button type="button" data-dramaturg-ask>Ask Dramaturg questions</button>
-    <button type="button" data-dramaturg-draft>Draft GM notes from answers</button>
   </div>
   <div data-dramaturg-round></div>
   <details hidden><summary>Earlier interview questions</summary><div data-dramaturg-log></div></details>
+  <div class="fingal-actions">
+    <button type="button" data-dramaturg-draft>Draft GM notes from answers</button>
+  </div>
   <label>GM rehearsal notes (Markdown)<textarea name="prep_notes" rows="10" maxlength="100000"></textarea></label>
-  <div class="fingal-actions"><button type="button" data-dramaturg-mark-all>Mark all chapters current</button></div>
+  <div class="fingal-actions" data-dramaturg-defaults>
+    <button type="button" data-dramaturg-use-defaults>Use default notes</button>
+    <span class="muted">You can edit the defaults here. Leaving the box empty exports them as shown.</span>
+  </div>
   <label>Nudge the GM notes<textarea data-dramaturg-direction rows="2" maxlength="2000" placeholder="Keep the inspector sceptical unless shown physical proof."></textarea></label>
   <div class="fingal-actions"><button type="button" data-dramaturg-refine>Refine with AI</button></div>
   <section data-fingal-notes-review hidden>
@@ -18,4 +24,8 @@
       <button type="button" data-dramaturg-discard>Discard proposal</button>
     </div>
   </section>
+  <div class="fingal-actions">
+    <button type="button" data-dramaturg-mark-all aria-describedby="fingal-review-hint">Mark all chapters as reviewed</button>
+    <span class="muted" id="fingal-review-hint">Use this when the notes match the book. Studio clears the revision flags and flags any chapters you edit later.</span>
+  </div>
 </section>

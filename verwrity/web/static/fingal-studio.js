@@ -7,6 +7,9 @@ const toggle = document.querySelector("[data-fingal-open]");
 const back = panel.querySelector("[data-fingal-back]");
 const form = panel.querySelector("form");
 const status = panel.querySelector("[data-fingal-status]");
+const spinner = panel.querySelector(".draft-progress-spinner");
+const elapsed = panel.querySelector("[data-fingal-elapsed]");
+const stop = panel.querySelector("[data-fingal-stop]");
 const review = panel.querySelector("[data-fingal-review]");
 const base = "/project/fingal-studio";
 const folderKey = "verwrity-fingal-cartridges-folder";
@@ -27,17 +30,42 @@ function action(text, callback) {
   return button;
 }
 
-async function request(path = "", body = undefined) {
+async function request(path = "", body = undefined, signal) {
   const headers = { "X-Verwrity-Project-Id": workspace.dataset.projectId };
   const multipart = body instanceof FormData;
   if (body !== undefined && !multipart) headers["Content-Type"] = "application/json";
-  const response = await fetch(base + path, { headers, method: body === undefined ? "GET" : "POST",
+  const response = await fetch(base + path, { headers, signal, method: body === undefined ? "GET" : "POST",
     body: body === undefined || multipart ? body : JSON.stringify(body), cache: "no-store" });
   if (!response.ok) {
     const result = await response.json().catch(() => ({}));
-    throw new Error(result.error || "Fingal Studio could not complete the request.");
+    throw new Error(result.error || "Fingal Studio could not complete the request (HTTP " + response.status + ").");
   }
   return response;
+}
+
+async function askModel(message, path, body) {
+  const controller = new AbortController();
+  const started = performance.now();
+  function showElapsed() {
+    const seconds = Math.floor((performance.now() - started) / 1000);
+    elapsed.textContent = Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+  }
+  status.textContent = message;
+  showElapsed();
+  spinner.hidden = elapsed.hidden = stop.hidden = false;
+  stop.onclick = () => controller.abort();
+  const timer = setInterval(showElapsed, 1000);
+  try {
+    const response = await request(path, body, controller.signal);
+    return await response.json();
+  } catch (error) {
+    if (controller.signal.aborted) throw new Error("Stopped waiting. The model may still finish the request.");
+    throw error;
+  } finally {
+    clearInterval(timer);
+    spinner.hidden = elapsed.hidden = stop.hidden = true;
+    stop.onclick = null;
+  }
 }
 
 function changed() {
@@ -45,12 +73,13 @@ function changed() {
   if (!busy) status.textContent = "Studio changes need saving.";
 }
 
-const dramaturg = mountDramaturg(panel.querySelector("[data-fingal-dramaturg]"), {
-  getDraft: collectDraft, getState: () => state, request, run, changed, report: text => { status.textContent = text; },
-});
-const castingRoom = mountCasting(panel.querySelector("[data-fingal-voice-room]"), panel.querySelector("[data-fingal-listen-opening]"), {
-  getDraft: collectDraft, getState: () => state, request, run, changed, report: text => { status.textContent = text; },
-});
+const studioControls = {
+  getDraft: collectDraft, getState: () => state, request, askModel, run, changed, report: text => { status.textContent = text; },
+};
+const dramaturg = mountDramaturg(panel.querySelector("[data-fingal-dramaturg]"), studioControls);
+const castingRoom = mountCasting(panel.querySelector("[data-fingal-voice-room]"),
+  panel.querySelector("[data-fingal-listen-opening]"), studioControls);
+
 function collectDraft() {
   for (const key of fields) studio[key] = form.elements[key].value;
   return studio;
@@ -196,7 +225,7 @@ async function run(operation) {
   if (busy) return false;
   busy = true;
   form.inert = true;
-  panel.setAttribute("aria-busy", "true");
+  form.setAttribute("aria-busy", "true");
   try {
     await operation();
     return true;
@@ -206,7 +235,7 @@ async function run(operation) {
   } finally {
     busy = false;
     form.inert = false;
-    panel.removeAttribute("aria-busy");
+    form.removeAttribute("aria-busy");
   }
 }
 
@@ -301,8 +330,9 @@ panel.querySelector("[data-fingal-suggest]").addEventListener("click", () => run
   if (state.ai_remote && !await window.verwrityDialog.confirm(
     "Send the opening prose, current scene notes and character wiki summaries to your configured remote model?",
     { title: "Suggest setup with remote AI", acceptLabel: "Send to model" })) return;
-  status.textContent = "Asking the configured model…";
-  suggestion = (await (await request("/suggest", { revision: state.revision, remote_consent: state.ai_remote })).json()).suggestions;
+  const result = await askModel("Suggesting a setup and opening…", "/suggest",
+    { revision: state.revision, remote_consent: state.ai_remote });
+  suggestion = result.suggestions;
   const list = panel.querySelector("[data-fingal-suggestion]");
   list.replaceChildren();
   for (const key of fields.filter(key => key in suggestion)) {
@@ -315,6 +345,7 @@ panel.querySelector("[data-fingal-suggest]").addEventListener("click", () => run
     element("dt", "Known acquaintances"), element("dd", suggestion.opening_cast.map(person => person.name + " · " + person.role).join("\n") || "None"));
   review.hidden = false;
   status.textContent = "Review the suggestions before applying them.";
+  review.scrollIntoView({ block: "start" });
 }));
 panel.querySelector("[data-fingal-apply]").addEventListener("click", () => {
   Object.assign(studio, suggestion);
@@ -322,4 +353,7 @@ panel.querySelector("[data-fingal-apply]").addEventListener("click", () => {
   fillFields();
   changed();
 });
-panel.querySelector("[data-fingal-dismiss]").addEventListener("click", () => { review.hidden = true; });
+panel.querySelector("[data-fingal-dismiss]").addEventListener("click", () => {
+  review.hidden = true;
+  status.textContent = pending ? "Studio changes need saving." : "";
+});

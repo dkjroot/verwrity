@@ -28,6 +28,10 @@ class LLMRequestError(RuntimeError):
     """A model request failed without exposing credentials or manuscript text."""
 
 
+class LLMTimeoutError(LLMRequestError):
+    """The model server did not respond in time."""
+
+
 def _request_error(error: Exception) -> LLMRequestError:
     """Describe failures without returning provider bodies, URLs or credentials."""
     if isinstance(error, HTTPError):
@@ -52,6 +56,8 @@ def _request_error(error: Exception) -> LLMRequestError:
             pass
         finally:
             error.close()
+        if error.code in {408, 504}:
+            return LLMTimeoutError(f"Model request timed out (HTTP {error.code}). Try again later.")
         return LLMRequestError(f"Model request failed (HTTP {error.code}). {detail}")
     reason = error.reason if isinstance(error, URLError) else error
     if isinstance(reason, ssl.SSLCertVerificationError):
@@ -59,7 +65,7 @@ def _request_error(error: Exception) -> LLMRequestError:
     elif isinstance(reason, ssl.SSLError):
         detail = "A secure TLS connection could not be established. Check the endpoint and network proxy."
     elif isinstance(reason, (TimeoutError, socket.timeout)):
-        detail = "The model request timed out. Check the connection or try again later."
+        return LLMTimeoutError("The model request timed out. Check the connection or try again later.")
     elif isinstance(reason, socket.gaierror):
         detail = "The model endpoint's hostname could not be resolved. Check the endpoint, internet connection and DNS settings."
     elif isinstance(reason, ConnectionRefusedError):
@@ -87,7 +93,7 @@ class ChatClient(Protocol):
     display_name: str
     default_endpoint: str
 
-    def complete(self, endpoint: str, model: str, token: str, prompt: str) -> str: ...
+    def complete(self, endpoint: str, model: str, token: str, prompt: str, *, timeout: int = 120) -> str: ...
     def stream(self, endpoint: str, model: str, token: str, prompt: str) -> Iterator[str]: ...
 
 
@@ -156,7 +162,7 @@ class HTTPChatClient:
     display_name: str
     default_endpoint: str
 
-    def complete(self, endpoint: str, model: str, token: str, prompt: str) -> str:
+    def complete(self, endpoint: str, model: str, token: str, prompt: str, *, timeout: int = 120) -> str:
         endpoint = normalize_endpoint(endpoint, self.standard_id)
         parsed = urlparse(endpoint)
         if parsed.scheme not in {"http", "https"} or not parsed.hostname or parsed.username or parsed.password:
@@ -200,7 +206,7 @@ class HTTPChatClient:
         try:
             # Refuse redirects for local and remote endpoints alike: a redirect
             # must not silently send project context to a different host.
-            response = build_opener(_NoRedirect).open(request, timeout=120)
+            response = build_opener(_NoRedirect).open(request, timeout=timeout)
             with response:
                 raw = response.read(2 * 1024 * 1024 + 1)
             if len(raw) > 2 * 1024 * 1024:

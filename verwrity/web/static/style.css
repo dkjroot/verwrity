@@ -2721,7 +2721,7 @@ body.writing-workspace:has(> .workspace[data-storyboard-hidden="true"][data-wiki
   .story-note:hover, .help-principles article:hover, .help-guides article:hover { transform: none; }
 }
 
-.fingal-studio { flex: 1 1 0; min-height: 0; overflow: auto; padding: clamp(14px, 3vw, 32px); }
+.fingal-studio { flex: 1 1 0; min-height: 0; overflow: auto; padding: 0 clamp(14px, 3vw, 32px) 32px; }
 .fingal-studio > * { max-width: 1150px; margin-inline: auto; }
 .fingal-studio-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
 .fingal-stations { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
@@ -2740,12 +2740,40 @@ body.writing-workspace:has(> .workspace[data-storyboard-hidden="true"][data-wiki
 .fingal-opening [data-in-opening="false"] { color: var(--muted); }
 .fingal-opening [data-in-opening="true"] { background: color-mix(in srgb, var(--accent) 12%, var(--page)); }
 .fingal-opening [aria-pressed="true"] { border-color: var(--accent); border-bottom-width: 3px; }
-.fingal-actions { display: flex; align-items: end; flex-wrap: wrap; gap: 8px; margin-block: 12px; }
+.fingal-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-block: 12px; }
 .fingal-cast { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto; align-items: end; gap: 8px; margin-bottom: 8px; }
-.fingal-studio [data-fingal-status] { margin-block: 8px; color: var(--accent); }
+.fingal-status {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--accent);
+  border-radius: 6px;
+  box-shadow: 0 3px 10px #05091e18;
+}
+.fingal-status:has([data-fingal-status]:empty) { display: none; }
+.fingal-status [role="status"] { flex: 1; overflow-wrap: anywhere; }
+.fingal-status [data-fingal-elapsed] { font-variant-numeric: tabular-nums; color: var(--accent); }
+.fingal-studio :is(button, input, textarea, select, [data-dramaturg-round], [data-fingal-notes-review], [data-fingal-review]) {
+  scroll-margin-top: 5rem;
+}
+.fingal-studio .muted { color: var(--muted); font: inherit; text-transform: none; letter-spacing: normal; }
+.fingal-studio .fingal-actions .muted { flex: 1 1 20rem; }
+.fingal-studio [data-fingal-suggest] { color: var(--accent); background: var(--tint); font-weight: 600; }
 .fingal-studio [data-fingal-review] { padding: 12px; border: 1px solid var(--line); border-radius: 6px; }
 .fingal-studio dd { margin-bottom: 8px; white-space: pre-wrap; }
 @media (max-width: 850px) { .fingal-stations { grid-template-columns: 1fr; } }
+@media (max-width: 800px) {
+  .fingal-studio { overflow: visible; }
+  .fingal-status { flex-wrap: wrap; }
+  .fingal-status [role="status"] { flex-basis: 12rem; }
+}
 
 .fingal-dramaturg { margin-block: 16px; }
 .fingal-dramaturg label, .fingal-dramaturg details { margin-block: 10px; }

@@ -53,7 +53,13 @@ Enable **Fingal mode** to prepare your novel for Fingal 2.0. Open **Fingal Studi
 
 You can enter everything by hand. **Suggest setup & opening with AI** sends the opening and supporting notes to your configured model and shows its suggestions for review. When using a remote model, Verwrity asks before sending the text. **Apply to form** fills the studio fields for you to edit.
 
-**AI Dramaturg & GM Rehearsal Notes** asks questions about the book or a revised chapter. Draft or refine the notes from your answers, review the Markdown proposal, then apply or discard it. You can edit the notes by hand and mark a chapter current when its prose and notes agree.
+Under **AI Dramaturg & GM Rehearsal Notes**, click **Ask Dramaturg questions**. Answer as many as you like, then click **Draft GM notes from answers**. Read the proposal and apply or discard it. To change a detail, type a direction in **Nudge the GM notes** and click **Refine with AI**.
+
+You can also write the notes yourself. **Use default notes** puts the sample text in the box so you can edit it or add to it. If you leave the box empty, the exported cartridge uses those defaults.
+
+**Mark all chapters as reviewed** tells Studio you've checked the notes against the manuscript. It clears the revision flags. If you edit a chapter later, Studio flags it so you can ask about just that chapter.
+
+The status bar stays in view as you scroll. While the model works it shows how long you've been waiting. **Stop waiting** lets you carry on editing and discards any later reply. The model may still process the request.
 
 The **Voice Casting Room** finds speaking roles and uses actual dialogue for auditions where it can. Choose a local voice sample or Pocket preset, set a Kokoro fallback and review who is **Known at start**. The AI Casting Director can also discover supporting speakers from the current manuscript and GM rehearsal notes, even before you have character Wiki pages. Review and apply the proposed cast before saving. You can also add your own speakers, aliases and STT vocabulary.
 

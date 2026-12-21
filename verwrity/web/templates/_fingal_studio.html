@@ -3,8 +3,23 @@
     <h2 id="fingal-studio-title">Fingal Studio</h2>
     <button type="button" data-fingal-back>Back to manuscript</button>
   </header>
-  <div data-fingal-status role="status" aria-live="polite"></div>
+  <div class="fingal-status">
+    <span class="draft-progress-icon draft-progress-spinner" aria-hidden="true" hidden></span>
+    <span data-fingal-status role="status"></span>
+    <span data-fingal-elapsed aria-hidden="true" hidden></span>
+    <button type="button" data-fingal-stop hidden>Stop waiting</button>
+  </div>
   <form data-fingal-form hidden>
+    <div class="fingal-actions">
+      <button type="button" data-fingal-suggest>Suggest setup &amp; opening with AI</button>
+      <span class="muted" data-fingal-remote hidden>Uses your configured remote model.</span>
+    </div>
+    <section data-fingal-review hidden aria-label="Review AI suggestions">
+      <h3>Review AI suggestions</h3>
+      <dl data-fingal-suggestion></dl>
+      <button type="button" data-fingal-apply>Apply to form</button>
+      <button type="button" data-fingal-dismiss>Dismiss</button>
+    </section>
     <div class="fingal-stations">
       <section class="fingal-station" aria-labelledby="fingal-book-title">
         <h3 id="fingal-book-title">Book &amp; Chapters</h3>
@@ -35,16 +50,6 @@
         <button type="button" data-fingal-listen-opening hidden>Listen to Cold Open</button>
       </section>
     </div>
-    <div class="fingal-actions">
-      <button type="button" data-fingal-suggest>Suggest setup &amp; opening with AI</button>
-      <span class="muted" data-fingal-remote hidden>Uses your configured remote model.</span>
-    </div>
-    <section data-fingal-review hidden aria-label="Review AI suggestions">
-      <h3>Review AI suggestions</h3>
-      <dl data-fingal-suggestion></dl>
-      <button type="button" data-fingal-apply>Apply to form</button>
-      <button type="button" data-fingal-dismiss>Dismiss</button>
-    </section>
     {% include "_fingal_dramaturg.html" %}
     {% include "_fingal_casting.html" %}
     <div class="fingal-actions">

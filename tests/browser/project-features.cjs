@@ -41,6 +41,64 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     await studio.click();
     const desk = page.locator('#fingal-studio');
     await desk.getByRole('heading', { name: 'Book & Chapters' }).waitFor();
+    const status = desk.locator('[data-fingal-status]');
+    const stop = desk.getByRole('button', { name: 'Stop waiting' });
+    const notes = desk.getByLabel('GM rehearsal notes (Markdown)');
+    async function holdModelRequest(path, control, message) {
+      let capture;
+      const intercepted = new Promise(resolve => { capture = resolve; });
+      await page.route('**/fingal-studio/' + path, capture, { times: 1 });
+      await control.click();
+      await Promise.all([
+        page.waitForRequest('**/fingal-studio/' + path),
+        page.getByRole('button', { name: 'Send to model' }).click(),
+      ]);
+      await desk.locator('.draft-progress-spinner').waitFor();
+      assert.match(await status.textContent(), message);
+      return intercepted;
+    }
+    const setup = desk.locator('[data-fingal-suggest]');
+    assert((await setup.boundingBox()).y < (await desk.locator('.fingal-stations').boundingBox()).y);
+    const opening = await holdModelRequest('suggest', setup, /Suggesting/);
+    await opening.fulfill({ json: { suggestions: { chapters: [], opening_cast: [] } } });
+    await desk.getByRole('button', { name: 'Dismiss', exact: true }).click();
+    await desk.locator('[data-dramaturg-use-defaults]').click();
+    const defaults = await notes.getAttribute('placeholder');
+    assert.equal(await notes.inputValue(), defaults);
+    await notes.fill(defaults + 'Keep the river nearby.');
+    assert.equal(await desk.locator('[data-dramaturg-use-defaults]').isVisible(), false);
+    const questions = await holdModelRequest('dramaturg/questions', desk.locator('[data-dramaturg-ask]'), /interview/);
+    await questions.fulfill({ json: { questions: [
+      { id: 'abc123', topic: 'Voice', question: 'What can Mara hear?', answer: '', chapter_act_id: '' },
+    ] } });
+    const answer = desk.getByLabel('What can Mara hear?');
+    await answer.fill('A bell.');
+    const drafting = await holdModelRequest('dramaturg/compile', desk.locator('[data-dramaturg-draft]'), /Drafting/);
+    await desk.evaluate(node => { node.scrollTop = node.scrollHeight; });
+    await desk.locator('[data-fingal-elapsed]').filter({ hasText: /0:0[1-9]/ }).waitFor();
+    const banner = await status.boundingBox();
+    assert(banner.y >= 0 && banner.y + banner.height < 900);
+    if (process.env.FINGAL_BUSY_SCREENSHOT) await page.screenshot({ path: process.env.FINGAL_BUSY_SCREENSHOT });
+    await drafting.fulfill({ status: 504, json: { error: 'The Dramaturg timed out.' } });
+    await status.getByText(/timed out/).waitFor();
+    assert.equal(await stop.isVisible(), false);
+    assert.equal(await answer.inputValue(), 'A bell.');
+    await desk.locator('[data-dramaturg-direction]').fill('Make it quieter.');
+    const refine = desk.locator('[data-dramaturg-refine]');
+    const stopped = await holdModelRequest('dramaturg/compile', refine, /Refining/);
+    await page.setViewportSize({ width: 700, height: 850 });
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    const narrowBanner = await status.boundingBox();
+    assert(narrowBanner.y >= 0 && narrowBanner.y + narrowBanner.height < 850);
+    await stop.click();
+    await status.getByText(/Stopped waiting/).waitFor();
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await stopped.abort();
+    assert.equal(await notes.inputValue(), defaults + 'Keep the river nearby.');
+    const retry = await holdModelRequest('dramaturg/compile', refine, /Refining/);
+    await retry.fulfill({ json: { prep_notes: 'A quieter bell.', stamped_hashes: {} } });
+    await desk.locator('[data-dramaturg-apply]').click();
+    assert.equal(await notes.inputValue(), 'A quieter bell.');
     await desk.getByLabel('Author', { exact: true }).fill('Jane Vale');
     await desk.getByLabel('Title-screen summary').fill('A key opens a hidden door.');
     await desk.getByLabel('Protagonist name').fill('Mara Vale');
@@ -121,10 +179,9 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     assert.equal(await visitor.getByLabel('Known at start').isChecked(), false);
     await visitor.getByText(/First appears in Chapter 2/).waitFor();
     await page.unroute('**/fingal-studio/voices/suggest');
-    const notes = desk.getByLabel('GM rehearsal notes (Markdown)');
     await notes.fill('## Voice and stance\n\nThe river should sound near.');
-    await desk.getByRole('button', { name: 'Mark all chapters current' }).click();
-    await desk.getByText(/Chapter status updated/).waitFor();
+    await desk.getByRole('button', { name: 'Mark all chapters as reviewed' }).click();
+    await desk.getByText(/Chapter review recorded/).waitFor();
     await desk.getByLabel('Local cartridges folder').fill(exportFolder);
     for (let i = 0; i < 2; i++) {
       const [exported] = await Promise.all([
@@ -158,6 +215,8 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     await studio.click();
     await desk.getByRole('heading', { name: 'Book & Chapters' }).waitFor();
     assert.equal(await desk.getByLabel('Author', { exact: true }).inputValue(), 'Jane Vale');
+    assert.equal(await notes.inputValue(), '## Voice and stance\n\nThe river should sound near.');
+    assert.equal(await desk.locator('[data-dramaturg-use-defaults]').isVisible(), false);
     assert.equal(await desk.getByLabel('Chapter 1 heading').inputValue(), 'The river');
     assert.equal(await handover.first().getAttribute('aria-pressed'), 'true');
     await voiceRoom.waitFor();
@@ -178,7 +237,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     assert.equal(await desk.isVisible(), false);
     assert.equal(await page.evaluate(() => window.verwrityEditor.getText()), original);
     assert.deepEqual(errors, []);
-    console.log('PASS: Fingal mode, studio save and reload, chapter grouping, handover, notes, voice upload/playback, repeated export and manuscript preservation.');
+    console.log('PASS: Fingal mode, Studio progress and timeout recovery, default notes, save and reload, chapter grouping, handover, voices, export and manuscript preservation.');
   } finally {
     await browser.close();
     await fs.rm(exportFolder, { recursive: true, force: true });

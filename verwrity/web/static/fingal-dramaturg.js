@@ -1,4 +1,4 @@
-export function mountDramaturg(root, { getDraft, getState, request, run, changed, report }) {
+export function mountDramaturg(root, { getDraft, getState, request, askModel, run, changed, report }) {
   const notes = root.querySelector("[name=prep_notes]");
   const log = root.querySelector("[data-dramaturg-log]");
   const round = root.querySelector("[data-dramaturg-round]");
@@ -42,7 +42,7 @@ export function mountDramaturg(root, { getDraft, getState, request, run, changed
         (chapter.prep_source_hash === state.current_source_hash && chapter.scene_ids.join() === state.scene_ids.join())) continue;
       const row = node("li", chapter.heading + " · Manuscript revised ");
       row.append(button("Ask about this chapter", () => ask(chapter.act_id)), " ",
-        button("Mark notes current", () => mark(chapter.act_id)));
+        button("Mark this chapter as reviewed", () => mark(chapter.act_id)));
       sync.append(row);
     }
     sync.hidden = !sync.childElementCount;
@@ -65,7 +65,7 @@ export function mountDramaturg(root, { getDraft, getState, request, run, changed
     return run(async () => {
       const result = await (await request("/dramaturg/chapters", payload(chapter))).json();
       stamp(result.stamped_hashes);
-      report("Chapter status updated. Save studio setup to keep it.");
+      report("Chapter review recorded. Save studio setup to keep it.");
     });
   }
 
@@ -84,10 +84,9 @@ export function mountDramaturg(root, { getDraft, getState, request, run, changed
       if (!await consent()) return;
       const requestData = payload(chapter);
       if (requestData.studio.dramaturg_answers.length >= 200) throw new Error("The interview has reached 200 questions.");
-      report("Asking the Dramaturg…");
-      const { questions } = await (await request("/dramaturg/questions", {
+      const { questions } = await askModel("Preparing interview questions…", "/dramaturg/questions", {
         ...requestData, remote_consent: getState().ai_remote,
-      })).json();
+      });
       if (requestData.studio.dramaturg_answers.length + questions.length > 200) {
         throw new Error("This round would exceed the 200-question limit.");
       }
@@ -101,7 +100,8 @@ export function mountDramaturg(root, { getDraft, getState, request, run, changed
       draftButton.textContent = target ? "Draft notes for this chapter" : "Draft GM notes from answers";
       renderAnswers(placeholders);
       changed();
-      report("The interview questions are ready.");
+      report("Answer the questions below, then draft the GM notes.");
+      round.scrollIntoView({ block: "start" });
     });
   }
 
@@ -111,18 +111,30 @@ export function mountDramaturg(root, { getDraft, getState, request, run, changed
       if (refine && !nudge) throw new Error("Enter a direction for the refinement.");
       if (refine && !notes.value.trim()) throw new Error("Write or draft some GM notes before refining them.");
       if (!await consent()) return;
-      report("Drafting a notes proposal…");
       const data = payload(target);
-      const output = await (await request("/dramaturg/compile", {
+      const message = refine ? "Refining GM notes…" : "Drafting GM notes…";
+      const output = await askModel(message, "/dramaturg/compile", {
         ...data, direction: refine ? nudge : "", remote_consent: getState().ai_remote,
-      })).json();
+      });
       proposal = { ...output, previous: notes.value, grouping: JSON.stringify(data.studio.chapters) };
       get("[data-dramaturg-preview]").value = output.prep_notes;
       review.hidden = false;
       report("Review the proposed Markdown before applying it.");
+      review.scrollIntoView({ block: "start" });
     });
   }
 
+  function showDefaultsIfEmpty() {
+    get("[data-dramaturg-defaults]").hidden = Boolean(notes.value.trim());
+  }
+  notes.addEventListener("input", showDefaultsIfEmpty);
+  get("[data-dramaturg-use-defaults]").addEventListener("click", () => {
+    notes.value = getState().default_notes;
+    showDefaultsIfEmpty();
+    changed();
+    notes.focus();
+    notes.setSelectionRange(notes.value.length, notes.value.length);
+  });
   get("[data-dramaturg-ask]").addEventListener("click", () => ask());
   get("[data-dramaturg-mark-all]").addEventListener("click", () => mark());
   draftButton.addEventListener("click", () => compile(false));
@@ -134,11 +146,15 @@ export function mountDramaturg(root, { getDraft, getState, request, run, changed
       return;
     }
     notes.value = proposal.prep_notes;
+    showDefaultsIfEmpty();
     stamp(proposal.stamped_hashes);
     review.hidden = true;
     report("Proposal applied. Save studio setup to keep it.");
   });
-  get("[data-dramaturg-discard]").addEventListener("click", () => { review.hidden = true; });
+  get("[data-dramaturg-discard]").addEventListener("click", () => {
+    review.hidden = true;
+    report("Notes proposal discarded.");
+  });
   get("[data-dramaturg-direction]").addEventListener("input", event => event.stopPropagation());
 
   return { renderSync, load() {
@@ -146,6 +162,7 @@ export function mountDramaturg(root, { getDraft, getState, request, run, changed
     questionIds = new Set();
     review.hidden = true;
     draftButton.textContent = "Draft GM notes from answers";
+    showDefaultsIfEmpty();
     renderAnswers();
     renderSync();
   } };

@@ -1,4 +1,4 @@
-export function mountCasting(room, listen, { getDraft, getState, request, run, changed, report }) {
+export function mountCasting(room, listen, { getDraft, getState, request, askModel, run, changed, report }) {
   const $ = selector => room.querySelector(selector);
   const player = $("[data-voice-player]");
   const review = $("[data-voice-review]");
@@ -253,8 +253,7 @@ export function mountCasting(room, listen, { getDraft, getState, request, run, c
     if (remote && !await window.verwrityDialog.confirm(
       "Send manuscript prose or excerpts, rehearsal notes, supporting cast descriptions and voice-card metadata to your configured remote model?",
       { title: "Use remote Casting Director", acceptLabel: "Send to model" })) return;
-    report("Asking the Casting Director…");
-    const result = await (await request("/voices/suggest", { ...payload(), remote_consent: remote })).json();
+    const result = await askModel("Asking the Casting Director…", "/voices/suggest", { ...payload(), remote_consent: remote });
     proposal = result.casting;
     proposedSpeakers = result.discovered_speakers;
     $("[data-voice-proposal]").textContent = Object.entries(proposal.voices).map(([name, fallback]) =>

@@ -102,6 +102,27 @@ class DramaturgTest(unittest.TestCase):
 
 
 class DramaturgRouteTest(ProjectFeatureRouteFixture, unittest.TestCase):
+    def test_slow_model_gets_longer_wait_and_a_recoverable_timeout(self):
+        self.save({"fingal_mode": True})
+        headers = {"X-Verwrity-Project-Id": str(self.project.project_id)}
+        uri = "/project/fingal-studio"
+        revision = self.client.get(uri, headers=headers).json["revision"]
+        settings = {"standard": "openai_compatible", "endpoint": "http://localhost", "model": "test", "token": ""}
+        with patch("verwrity.web.routes.fingal._llm_settings", return_value=settings), \
+                patch("verwrity.ai.llm.build_opener") as opener:
+            send = opener.return_value.open
+            send.side_effect = TimeoutError("private provider details")
+            for operation in ("questions", "compile"):
+                send.reset_mock()
+                response = self.client.post(f"{uri}/dramaturg/{operation}", headers=headers,
+                    json={"revision": revision, "current_prep_notes": "Keep my notes."})
+                self.assertEqual(response.status_code, 504)
+                self.assertIn("Dramaturg timed out", response.json["error"])
+                self.assertNotIn("private", response.json["error"])
+                send.assert_called_once()
+                self.assertEqual(send.call_args.kwargs["timeout"], 600)
+                self.assertEqual(self.client.get(uri, headers=headers).json["revision"], revision)
+
     def test_only_changed_prose_invalidates_its_chapter(self):
         self.save({"fingal_mode": True})
         from verwrity.project.fingal_cartridge import chapter_projection

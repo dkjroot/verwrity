@@ -11,7 +11,7 @@ from flask import Blueprint, current_app, jsonify, request, send_file
 
 from verwrity.ai.fingal_dramaturg import compile_prep_notes, suggest_questions
 from verwrity.ai.fingal_setup import suggest_setup
-from verwrity.ai.llm import LLMRequestError, _is_loopback
+from verwrity.ai.llm import LLMRequestError, LLMTimeoutError, _is_loopback
 from verwrity.ai.fingal_voices import (
     KOKORO_VOICES, MAX_VOICE_BYTES, POCKET_PRESETS, audition_speech, audition_tts_available,
     list_voice_library, read_voice_sample, save_project_voice,
@@ -265,6 +265,9 @@ def dramaturg(operation):
                                          direction=data.get("direction", ""), chapter_act_id=chapter))
     except ValueError as error:
         return jsonify(error=str(error)), 400
+    except LLMTimeoutError:
+        return jsonify(error="The Dramaturg timed out. Your answers and notes are still in the form. "
+                             "Save the project before trying again."), 504
     except LLMRequestError as error:
         return jsonify(error=str(error)), 502
 
