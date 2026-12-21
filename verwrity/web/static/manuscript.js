@@ -22,7 +22,6 @@ const locallyChangedAnnotationPreferences = new Set();
 const sceneWordCountElements = [...document.querySelectorAll("[data-scene-word-count]")];
 const sceneWordCounts = new Map(sceneWordCountElements.map((element) => [element.dataset.sceneWordCount, Number(element.textContent) || 0]));
 const manuscriptWordCounts = document.querySelectorAll("[data-manuscript-word-count]");
-const focusSceneWordCount = document.querySelector("[data-focus-scene-word-count]");
 function countWords(text) { return (text.match(/\S+/gu) || []).length; }
 function updateSceneWordCount(text) {
   const sceneId = window.verwrityEditor?.sceneId;
@@ -37,7 +36,6 @@ function updateSceneWordCounts(updates) {
   }
   const total = [...sceneWordCounts.values()].reduce((sum, words) => sum + words, 0);
   for (const element of manuscriptWordCounts) element.textContent = String(total);
-  if (focusSceneWordCount) focusSceneWordCount.textContent = String(sceneWordCounts.get(editor?.dataset.sceneId) ?? 0);
 }
 window.verwrityUpdateSceneWordCounts = updateSceneWordCounts;
 const namedSaveKey = "verwrity-project-needs-named-save";
@@ -50,8 +48,8 @@ let projectSaveInFlight = false;
 function reflectProjectSave() {
   for (const button of document.querySelectorAll("[data-save-project]")) {
     button.dataset.state = projectNeedsNamedSave ? "unsaved" : "saved";
-    button.textContent = projectSaveInFlight ? "Saving…" : projectNeedsNamedSave ? "Save · changes" : "Saved";
-    button.title = projectNeedsNamedSave ? "Save project to the library (Ctrl+S)" : "Project matches the saved library copy (Ctrl+S)";
+    if (!button.querySelector("svg")) button.textContent = projectSaveInFlight ? "Saving…" : projectNeedsNamedSave ? "Save · changes" : "Saved";
+    button.title = projectSaveInFlight ? "Saving project…" : projectNeedsNamedSave ? "Save project to the library (Ctrl+S)" : "Project matches the saved library copy (Ctrl+S)";
     button.disabled = projectSaveInFlight;
   }
 }

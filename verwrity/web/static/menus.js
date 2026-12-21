@@ -13,7 +13,7 @@ document.querySelector("[data-file-operations]")?.addEventListener("click", () =
 document.querySelector("[data-close-file-dialog]")?.addEventListener("click", () => fileDialog?.close());
 fileDialog?.addEventListener("click", (event) => { if (event.target === fileDialog) fileDialog.close(); });
 
-const dropdownMenus = () => [...document.querySelectorAll(".editor-menu, .focus-menu, .layout-menu, .settings-menu, .writing-restore-controls, .help-contents, .scene-controls")];
+const dropdownMenus = () => [...document.querySelectorAll(".editor-menu, .layout-menu, .settings-menu, .help-contents, .scene-controls")];
 
 // Keep the entire menu reachable after resizing the manuscript column or
 // wrapping toolbar rows. The manuscript clips overflow to protect page scrolling.

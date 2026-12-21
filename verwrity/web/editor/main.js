@@ -54,7 +54,7 @@ let sourceGeneration = 0;
 
 const cursorMovementKeys = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown", "Delete"]);
 function handleTypewriterKeyDown(event) {
-  if (!typewriterMode || caretMovementEnabled) return false;
+  if (!typewriterMode) return false;
   const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
   const undoOrSelectionShortcut = (event.ctrlKey || event.metaKey) && ["a", "z", "y"].includes(key);
   if (!cursorMovementKeys.has(event.key) && !undoOrSelectionShortcut) return false;
@@ -114,7 +114,7 @@ const editor = new Editor({
       contentMarginBottom: 0,
       // This is display-only pagination supplied by the current paper layout.
       // It never enters the ProseMirror document or the saved manuscript.
-      footerRight: "{page} / <span class=\"verwrity-page-word-count\" title=\"Words on this page\"></span> / <span class=\"verwrity-scene-word-count\" title=\"Words in this scene\"></span>",
+      footerRight: "{page} / <span class=\"verwrity-page-word-count\" title=\"Words on this page\"></span> / <span class=\"verwrity-scene-word-count\" title=\"Words in this scene\"></span> / <span class=\"verwrity-project-word-count\" title=\"Words in this project\"></span>",
     }),
     AnnotationExtension,
     EditingFormat,
@@ -130,10 +130,10 @@ const editor = new Editor({
   editorProps: {
     handleScrollToSelection: () => writingView?.scrollToSelection() || false,
     handleKeyDown: handleEditorKeyDown,
-    handleClick: () => typewriterMode && !caretMovementEnabled,
+    handleClick: () => typewriterMode,
     handleDOMEvents: {
       mousedown: (view, event) => {
-        if (!typewriterMode || caretMovementEnabled) return false;
+        if (!typewriterMode) return false;
         event.preventDefault();
         view.focus();
         return true;
@@ -220,7 +220,7 @@ function setAnnotationOptions(feature, options) {
 window.verwrityEditor = {
   getText,
   getContextTarget: (x, y) => contextTarget(editor, root, x, y,
-    () => editor.isEditable && (!typewriterMode || caretMovementEnabled)),
+    () => editor.isEditable && !typewriterMode),
   captureClipboardTarget: (x, y) => {
     const view = editor.view;
     const { doc, selection } = view.state;
@@ -228,7 +228,7 @@ window.verwrityEditor = {
     const hit = selection.empty && (x || y) ? view.posAtCoords({ left: x, top: y }) : null;
     const pasteSelection = hit ? TextSelection.near(doc.resolve(hit.pos)) : selection;
     const canPaste = () => root.isConnected && generation === sourceGeneration
-      && editor.isEditable && (!typewriterMode || caretMovementEnabled);
+      && editor.isEditable && !typewriterMode;
     return {
       text: selection.empty ? "" : view.serializeForClipboard(selection.content()).text,
       canPaste: canPaste(),
@@ -286,7 +286,7 @@ window.verwrityEditor = {
     const { from } = editor.state.selection;
     return sourceOffsetForCaret(editor.state.doc, from);
   },
-  isEditable: () => editor.isEditable && (!typewriterMode || caretMovementEnabled),
+  isEditable: () => editor.isEditable && !typewriterMode,
   getDialogue: () => commentsForEditor(editor.state.doc, dialoguePluginKey.getState(editor.state)),
   setDialogue: (items, resetHistory = false) => editor.view.dispatch(editor.state.tr.setMeta(dialoguePluginKey, { items, resetHistory, ...annotationOptions.dialogue })),
   getSelectedRange: () => {
@@ -347,13 +347,8 @@ window.verwrityEditor = {
   },
   setTypewriterMode: (enabled) => {
     typewriterMode = Boolean(enabled);
-    caretMovementEnabled = false;
     if (typewriterMode && !editor.state.selection.empty) editor.commands.setTextSelection(editor.state.selection.to);
     editor.view.dom.focus({ preventScroll: true });
-  },
-  setCaretMovementEnabled: (enabled) => {
-    caretMovementEnabled = typewriterMode && Boolean(enabled);
-    editor.view.focus();
   },
   setAnnotations,
   setTextAnalysis: (id, options) => editor.view.dispatch(editor.state.tr.setMeta(textAnalysisPluginKey, { id, ...options })),

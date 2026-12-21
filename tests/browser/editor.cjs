@@ -222,6 +222,8 @@ async function assertWorkspaceUi(page, width) {
               await page.waitForFunction(() => document.querySelectorAll('.spread-page-numbers span').length >= 6);
               const labels = await page.locator('.spread-page-numbers span').allTextContents();
               assert.deepEqual(labels.slice(0, 6).map(text => text.split('/')[0].trim()), ['1', '2', '3', '4', '5', '6'], 'Spread pages show sequential numbers');
+              const projectWords = await page.locator('[data-manuscript-word-count]').textContent();
+              assert(labels.every(label => label.split(' / ').length === 4 && label.endsWith(' / ' + projectWords)), 'Each spread footer ends with the project word count');
               const labelPositions = await page.evaluate(() => {
                 const stage = document.querySelector('.editor-stage');
                 const stageRect = stage.getBoundingClientRect();

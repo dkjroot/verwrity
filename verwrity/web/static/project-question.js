@@ -62,10 +62,8 @@ if (dock && form) {
   function revealQuestionDock() {
     document.querySelector("[data-wiki-selection-menu]").hidden = true;
     dock.querySelector(".project-question-options").open = false;
-    // Reveal the existing dock through normal layout controls, preserving each
-    // writing mode's remembered preferences.
-    if (document.querySelector('[data-workspace]').dataset.focusMode === "focus") document.querySelector("[data-exit-focus]")?.click();
-    if (document.body.dataset.editorMaximized === "true") document.querySelector("[data-restore-editor]")?.click();
+    const tools = document.querySelector('.writing-actions [data-layout-toggle="tools"]');
+    if (tools.getAttribute("aria-pressed") === "false") tools.click();
   }
   selectionAction.addEventListener("click", () => {
     if (selectionAction.disabled || !menuTarget?.isCurrent()) return;
@@ -393,7 +391,7 @@ if (dock && form) {
   });
 
   async function runQuestion(taskButton = null, alternativeSelection = null) {
-    if (document.querySelector('[data-workspace]')?.dataset.typewriterMode === "true") return;
+    if (taskButton) revealQuestionDock();
     const taskId = taskButton?.dataset.manuscriptTask;
     const selectedWords = alternativeSelection ? Array.from(alternativeSelection.quote) : [];
     const question = alternativeSelection

@@ -2,31 +2,34 @@
 {% block title %}{{ project.title }} · Verwrity{% endblock %}
 {% block body_attributes %}class="writing-workspace"{% endblock %}
 {% block body %}
+{% set layout_parts = [
+  ('toolbar', 'Main toolbar', 'M3 4h18v16H3zM3 10h18M7 7h1m3 0h1'),
+  ('manuscript', 'Manuscript toolbar', 'M4 6h16M4 12h16M4 18h16M8 4v4m8 2v4m-6 2v4'),
+  ('storyboard', 'Storyboard', 'M3 4h18v16H3zM10 4v16M3 10h7M3 15h7'),
+  ('wiki', 'Wiki', 'M3 4h18v16H3zM14 4v16M14 10h7M14 15h7'),
+  ('tools', 'Ask AI and text map', 'M3 4h14v11H9l-5 4v-4H3zM7 8h6m-6 3h4M21 5v3m0 3v1m0 3v4')
+] %}
 <header class="toolbar"><h1>Verwrity</h1><span class="project-name" title="{{ project.title }}">{{ project.title }}</span>
   <button class="panel-toggle" type="button" data-file-operations aria-haspopup="dialog" aria-label="File operations" title="File operations"><svg class="desk-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5h7l2 3h9v11zM4 12h16"/></svg>File</button>
   <button type="button" class="panel-toggle jump-open" data-jump="all" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k"><svg class="desk-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6"/></svg>Jump to<kbd>Ctrl K</kbd></button>
   <button class="panel-toggle project-save" type="button" data-save-project title="Save project (Ctrl+S)">Save</button>
   <button class="panel-toggle" type="button" data-fingal-open aria-controls="fingal-studio" aria-expanded="false"{% if not project.features.fingal_mode %} hidden{% endif %}>Fingal Studio</button>
   <fieldset class="display-options"><legend class="visually-hidden">Display options</legend>
-  <button class="panel-toggle" type="button" data-panel-toggle="storyboard" aria-controls="storyboard-panel" aria-pressed="true"><svg class="desk-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v5H3zM14 15h7v5h-7z"/></svg>Storyboard</button>
-  <button class="panel-toggle" type="button" data-panel-toggle="wiki" aria-controls="wiki-panel" aria-pressed="true"><svg class="desk-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></svg>Wiki</button>
-  <details class="focus-menu">
-    <summary class="panel-toggle" data-focus-toggle><svg class="desk-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5m12-3a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg>Focus <span class="writing-mode-indicator" data-writing-mode-indicator data-mode="normal" role="status" aria-live="polite">
-    <span class="writing-mode-indicator-icon" aria-hidden="true"></span><span data-writing-mode-label>Normal mode</span>
-  </span></summary>
-    <div class="focus-menu-content"><button type="button" data-standard-focus-toggle aria-pressed="false">Focus Mode</button><button type="button" data-typewriter-toggle aria-pressed="false">Typewriter Mode</button></div>
-  </details>
+  <button class="panel-toggle" type="button" data-panel-toggle="storyboard" data-layout-toggle="storyboard" aria-controls="storyboard-panel" aria-pressed="true"><svg class="desk-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v5H3zM14 15h7v5h-7z"/></svg>Storyboard</button>
+  <button class="panel-toggle" type="button" data-panel-toggle="wiki" data-layout-toggle="wiki" aria-controls="wiki-panel" aria-pressed="true"><svg class="desk-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></svg>Wiki</button>
+  <button type="button" class="panel-toggle" data-focus-toggle title="Enter Focus Mode"><svg class="desk-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5m12-3a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg>Focus <span class="writing-mode-indicator" data-writing-mode-indicator hidden data-mode="normal" role="status" aria-live="polite">
+    <span class="writing-mode-indicator-icon" aria-hidden="true"></span><span data-writing-mode-label></span>
+    </span></button>
   <button class="panel-toggle" type="button" data-speed-reader-open title="Speed reader"><svg class="desk-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12-3 22 12 12 27 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg><span>Speed reader</span></button>
   <details class="layout-menu">
     <summary class="panel-toggle" title="Layout"><svg class="desk-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM3 9h18m-6 0v11"/></svg><span>Layout</span></summary>
     <div class="focus-menu-content">
-      <button type="button" data-maximize-editor aria-pressed="false">Hide editor controls</button>
-      <button type="button" data-hide-toolbar>Hide main toolbar</button>
-      <button type="button" data-hide-manuscript-controls>Hide manuscript controls</button>
-          <button type="button" data-restore-default-layout>Restore default layout</button>
+      {% for key, label, icon in layout_parts %}
+      <button type="button" data-layout-toggle="{{ key }}" aria-pressed="true">{{ label }}</button>
+      {% endfor %}
+      <button type="button" data-restore-default-layout>Restore default layout</button>
     </div>
   </details>
-  <button class="panel-toggle" type="button" data-caret-movement-toggle aria-pressed="false" hidden>Unlock caret</button>
   <button class="theme-toggle" type="button" data-theme-toggle aria-label="Toggle dark mode"><span data-theme-icon aria-hidden="true">☾</span> <span data-theme-label>Dark mode</span></button>
   </fieldset>
   {% include '_project_settings_menu.html' %}
@@ -36,15 +39,6 @@
 {% include '_project_features.html' %}
 {% include '_speed_reader.html' %}
 {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
-<details class="writing-restore-controls" hidden>
-  <summary aria-label="Writing workspace controls" title="Restore writing workspace"><span class="workspace-control-label">Workspace</span><span class="workspace-control-icon" aria-hidden="true">☰</span></summary>
-  <div class="writing-restore-actions">
-  <button type="button" data-restore-editor hidden>Show editor controls</button>
-  <button type="button" data-exit-focus hidden>Exit focus</button>
-  <button type="button" data-show-toolbar hidden>Show toolbar</button>
-  <button class="project-save" type="button" data-save-project>Save changes</button>
-  </div>
-</details>
 <dialog class="file-dialog" id="file-dialog" aria-labelledby="file-dialog-title">
   <div class="file-dialog-heading"><h2 id="file-dialog-title">File operations</h2><button type="button" data-close-file-dialog aria-label="Close file operations">×</button></div>
   <div class="file-dialog-rows">
@@ -101,18 +95,28 @@
   <section class="panel manuscript">
     <div class="panel-heading">
       <div class="manuscript-heading-label">
+        <div class="writing-actions" role="group" aria-label="Workspace" hidden>
+          <button type="button" data-exit-focus title="Exit focus" aria-label="Exit focus"><svg class="desk-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h6V3m6 0v6h6M3 15h6v6m6 0v-6h6"/></svg></button>
+          <button type="button" data-enter-focus title="Enter focus" aria-label="Enter focus" hidden><svg class="desk-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5m12-3a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg></button>
+          {% for key, label, icon in layout_parts %}
+          <button type="button" data-layout-toggle="{{ key }}" aria-label="{{ label }}" aria-pressed="false"><svg class="desk-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ icon }}"/></svg></button>
+          {% endfor %}
+          <button type="button" data-caret-movement-toggle aria-pressed="false" title="Lock caret for typewriter drafting" aria-label="Typewriter caret lock" hidden>
+            <svg class="desk-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 9V2h12v7M9 5h6M2 9h20M4 9l-2 10v2h20v-2L20 9M8 18h8"/>
+              <path stroke-width="2" d="M7 12h.1M12 12h.1M17 12h.1M6 15h.1M10 15h.1M14 15h.1M18 15h.1"/>
+            </svg>
+          </button>
+          <button type="button" class="project-save" data-save-project title="Save project" aria-label="Save project"><svg class="desk-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h12l5 5v13H4zM8 3v6h8V3M8 21v-8h9v8"/></svg></button>
+        </div>
         <h2><span class="manuscript-label">Manuscript</span>{% if active_scene %} <span class="manuscript-scene-title" title="The dot matches this scene’s storyboard colour" data-manuscript-scene-title="{{ active_scene.id }}"{% if active_scene.note_color or word_counts.active_color %} style="--scene-note-color: {{ active_scene.note_color or word_counts.active_color }}"{% endif %}>{{ active_scene.title }}</span>{% endif %}</h2>
-        <div class="save-indicator"><span class="manuscript-count-status" data-writing-count-status title="Page number / words in this scene" aria-label="Page number and scene word count"></span><span class="status" data-save-status role="status" aria-live="polite">Draft saved</span><button type="button" class="retry-save" data-retry-save hidden>Retry save</button><span class="analysis-stale-status" data-analysis-stale-status role="status" aria-live="polite" hidden>Analysis is stale</span><button type="button" class="retry-save" data-rerun-analysis hidden>Rerun analysis</button></div>
       </div>
       {% set can_cycle = current_scenes|length > 1 and active.index is not none %}
       <nav class="focus-scene-navigation" aria-label="Scene navigation">
         <button type="submit" aria-label="Previous scene" title="Previous scene"{% if can_cycle %} form="select-scene-{{ current_scenes[active.index - 1].id }}"{% else %} disabled{% endif %}><span aria-hidden="true">←</span><span class="focus-scene-navigation-label">Previous scene</span></button>
         <button type="submit" aria-label="Next scene" title="Next scene"{% if can_cycle %} form="select-scene-{{ current_scenes[(active.index + 1) % (current_scenes|length)].id }}"{% else %} disabled{% endif %}><span aria-hidden="true">→</span><span class="focus-scene-navigation-label">Next scene</span></button>
       </nav>
-      <div class="focus-word-counts" role="group" aria-label="Word counts">
-        <span class="manuscript-count-status" title="Words in this scene">Scene <span data-focus-scene-word-count>{{ word_counts.active }}</span></span>
-        <span class="manuscript-count-status" title="Total words in the current manuscript">Project <span data-manuscript-word-count>{{ word_counts.total }}</span></span>
-      </div>
+      <div class="save-indicator"><span class="manuscript-count-status" data-writing-count-status title="Page number / words in this scene" aria-label="Page number and scene word count"></span><span class="status" data-save-status role="status" aria-live="polite">Draft saved</span><button type="button" class="retry-save" data-retry-save hidden>Retry save</button><span class="analysis-stale-status" data-analysis-stale-status role="status" aria-live="polite" hidden>Analysis is stale</span><button type="button" class="retry-save" data-rerun-analysis hidden>Rerun analysis</button></div>
     </div>
     <div class="editor-toolbar" aria-label="Writing view options">
       <details class="editor-menu view-menu">

@@ -67,15 +67,17 @@ Older Verwrity archives still open with their manuscript and wiki. The retired g
 
 Drag the separators to resize the side panels, or focus a separator and use the arrow keys. The panels scroll independently, which helps on a small screen. Narrow screens use a stacked layout.
 
-**Focus Mode** gives you a larger writing area while keeping ordinary cursor movement and editing. **Typewriter Mode** can lock the caret so you keep moving forwards instead of revising the sentence you've just written. With the caret locked, you can type, press Return and use Backspace, but selection, navigation, Delete and undo/redo are unavailable. Use **Unlock caret** when you want to revise or move elsewhere.
+Click **Focus** to enter your saved Focus layout. Click the leftmost **Exit focus** icon above the manuscript to return to your normal workspace.
 
-The **Layout** menu lets you hide bars and panels or maximise the editor. A floating **Workspace** button remains available when the main controls are hidden, so you can bring them back.
+The **Layout** menu and the icons above the manuscript control the same five settings. The **Main toolbar** contains File, Save and Layout. The **Manuscript toolbar** contains View, Edit and the scene tools. **Storyboard** and **Wiki** each control one side panel. **Ask AI and text map** shows or hides the question box and the outline together. When the main toolbar is hidden, you can still use the icons above the manuscript.
 
-Verwrity remembers a separate layout for ordinary writing, Focus Mode and Typewriter Mode in this browser. Leaving a focus mode returns you to your normal workspace. If you've lost track of your layout, **Restore default layout** brings the normal controls and panels back. It doesn't change your manuscript, text styling or page-view preferences.
+The typewriter icon turns on typewriter drafting. With the caret locked, you can type, press Return and use Backspace. Unlock it to move, select text, delete or undo. You can lock it again at your new position. This leaves your layout alone.
+
+Verwrity remembers Normal and Focus separately in this browser. All five settings start on in Normal and off in Focus. Focus also remembers the caret lock. **Layout → Restore default layout** resets both layouts and unlocks the caret without changing your manuscript or page settings.
 
 ### Speed reader
 
-Open **Speed reader** from the writing toolbar or the floating Workspace controls. It shows your manuscript a few words at a time against a black background. You can start at the caret, the beginning of the scene or the beginning of the manuscript, and stop at the scene or manuscript end. It includes unsaved writing in the active scene. Return to the current editable scene first if you're viewing an older version.
+Open **Speed reader** from the main toolbar. It shows your manuscript a few words at a time against a black background. You can start at the caret, the beginning of the scene or the beginning of the manuscript, and stop at the scene or manuscript end. It includes unsaved writing in the active scene. Return to the current editable scene first if you're viewing an older version.
 
 The reader opens paused. Choose **Play**, use **Space** to pause or resume, and **Escape** to return to your writing. Switching away from the tab or window pauses it too. **Restart** takes you back to your chosen starting point. Your manuscript and editing position are kept while you're reading.
 
@@ -220,7 +222,7 @@ The earlier/later-scene controls decide how much manuscript context to include, 
 
 Click a citation to inspect the quoted passage. Verwrity checks those quotations against the selected writing, but a model can still draw a poor conclusion from a real quotation. Treat an answer as something to consider, especially when it makes a claim about your intentions.
 
-The current tab keeps up to eight turns of conversation for the project. **Clear** removes that conversation; clearing manuscript AI highlights is a separate action. Answers aren't saved into your manuscript or wiki. **Read completed answers** is optional and uses the configured voice provider. Typewriter Mode hides the Q&A dock to keep the writing area clear.
+The current tab keeps up to eight turns of conversation for the project. **Clear** removes that conversation; clearing manuscript AI highlights is a separate action. Answers aren't saved into your manuscript or wiki. **Read completed answers** is optional and uses the configured voice provider. Use **Ask AI and text map** to show or hide the question box in either layout.
 
 #### Asking about a selected passage
 

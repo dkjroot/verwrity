@@ -97,7 +97,7 @@
   white-space: nowrap;
 }
 .toolbar .display-options { padding: 0; border: none; gap: 3px; }
-.toolbar .panel-toggle[aria-pressed="true"], .focus-menu > summary[data-active="true"] {
+.toolbar .panel-toggle[aria-pressed="true"] {
   color: var(--accent);
   background: var(--tint);
 }
@@ -125,10 +125,10 @@
   background: var(--hover);
   color: var(--accent);
 }
-.toolbar .focus-menu > summary[data-active="true"] { border-color: var(--accent); transition: none; }
-.toolbar .focus-menu .writing-mode-indicator { font-size: .74rem; }
+.toolbar [data-focus-toggle][aria-pressed="true"]:not([hidden]) { border-color: var(--accent); }
+.toolbar [data-focus-toggle] .writing-mode-indicator { font-size: .74rem; }
 .toolbar .writing-mode-indicator-icon { width: 5px; height: 5px; }
-.focus-menu-content, .editor-menu-content, .writing-restore-actions, .wiki-selection-menu,
+.focus-menu-content, .editor-menu-content, .wiki-selection-menu,
 .comment-popover, .project-question-options-popover, .scene-controls > div {
   border-radius: 10px;
   box-shadow: var(--shadow);
@@ -412,7 +412,6 @@
 .editor-toolbar > .analysis-menu > .editor-menu-content { width: min(350px, 100cqw); }
 .editor-toolbar .analysis-status:empty { display: none; }
 .manuscript-count-status { padding-right: 9px; border-right: 1px solid var(--line); }
-[data-editor-maximized="true"] [data-writing-count-status],
 [data-manuscript-controls-hidden="true"] [data-writing-count-status] { display: none; }
 .editor-toolbar > button:not([hidden], [data-toggle-ai-highlight]) { display: inline-flex; align-items: center; gap: 6px; justify-content: center; }
 .editor-toolbar > [data-read-scene]::before, .manuscript .dictation-button:not([aria-pressed="true"])::before {
@@ -596,10 +595,8 @@
   .toolbar .project-save { margin-right: auto; }
   .toolbar .display-options :is(.panel-toggle, .theme-toggle):not([hidden]) { padding-inline: 5px; }
   .toolbar [data-panel-toggle] .desk-icon, .toolbar [data-focus-toggle] .desk-icon { display: none; }
-  .toolbar [data-focus-toggle] .writing-mode-indicator[data-mode="normal"] { display: none; }
   .writing-workspace .display-options .theme-toggle { margin-left: 0; }
   .toolbar .focus-menu-content { position: fixed; top: auto; left: 12px; right: 12px; margin-top: 5px; }
-  .toolbar .focus-menu summary { flex-wrap: wrap; }
   #start-dialog .file-dialog-heading { padding: 18px 18px 6px; }
   #start-dialog .start-dialog-body { padding: 0 18px 20px; }
   #start-dialog button { padding-inline: 12px; }

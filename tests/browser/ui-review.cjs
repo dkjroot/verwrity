@@ -134,8 +134,8 @@ const url = process.env.VERWRITY_TEST_URL || 'http://127.0.0.1:8766';
     // Preserve a reading position through focus transitions without moving the caret.
     await page.locator('[data-editor-viewport]').evaluate(el => { el.scrollTop = 800; });
     const before = await page.locator('[data-editor-viewport]').evaluate(el => el.scrollTop);
-    await menu('.focus-menu'); await page.locator('[data-standard-focus-toggle]').click();
-    await page.locator('.writing-restore-controls > summary').click(); await page.locator('[data-exit-focus]').click();
+    await page.locator('[data-focus-toggle]').click();
+    await page.locator('[data-exit-focus]').click();
     await page.waitForTimeout(150);
     assert(Math.abs((await page.locator('[data-editor-viewport]').evaluate(el => el.scrollTop)) - before) < 100);
     const sceneId = await page.locator('[data-rich-editor]').getAttribute('data-scene-id');

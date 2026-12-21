@@ -247,9 +247,8 @@ function silentWav() {
     assert.equal(await page.locator('.verwrity-ai-passage').innerText(), passage, "hiding the answer preserves the passage highlight");
     assert.equal(await highlightToggle.isVisible(), true, "the highlight control is available with the answer hidden");
     await page.locator('[data-focus-toggle]').click();
-    await page.locator('[data-typewriter-toggle]').click();
+    await page.locator('[data-caret-movement-toggle]').click();
     assert.equal(await highlightToggle.isVisible(), false, "Typewriter Mode hides the AI highlight control");
-    await page.locator('.writing-restore-controls > summary').click();
     await page.locator('[data-exit-focus]').click();
     assert.equal(await highlightToggle.isVisible(), true, "leaving focus restores the highlight control");
     assert.equal(await page.locator('.verwrity-ai-passage').innerText(), passage, "focus changes retain the matched passage");
@@ -333,11 +332,9 @@ function silentWav() {
     assert.equal(await highlightToggle.isVisible(), false, "there is no toggle for a removed passage");
     assert.equal(await page.evaluate(() => window.verwrityEditor.getText()), "The passage has been removed.");
     await page.locator("[data-focus-toggle]").click();
-    await page.locator("[data-typewriter-toggle]").click();
     assert.equal(await questionDock.isVisible(), false, "Typewriter Mode hides the AI conversation");
     await page.evaluate(() => { document.querySelector('[data-project-question-progress]').hidden = false; });
     assert.equal(await progress.isVisible(), false, "AI progress cannot distract in Typewriter Mode");
-    await page.locator('.writing-restore-controls > summary').click();
     await page.locator("[data-exit-focus]").click();
     assert.equal(await questionDock.isVisible(), true, "leaving Typewriter Mode restores the conversation");
     assert.equal(await questionDock.locator(".project-question-answer-text").innerText(), "A test answer from the configured local model.");

@@ -62,9 +62,9 @@ Open **View** to choose between **Continuous** or **Pages** modes, paper size, s
 
 The narrow **Text map** beside the manuscript shows the shape of the current scene. Click it to move around a long scene. It's just a navigation aid.
 
-For fewer distractions, choose **Focus → Focus Mode**. It gives you a maximized editor with less clutter. Click **Focus** again to leave it. **Typewriter Mode** is an even more extreme focus mode where you can't even go back to edit, so you're forced to work forwards. It does have an **Unlock caret** control that lets you reposition and use undo normally.
+Click **Focus** for a quieter workspace. The leftmost icon above the manuscript takes you back to your normal layout. The typewriter icon turns typewriter drafting on and off. Unlock it to move the caret, then lock it again to continue writing at the new position.
 
-If you lose your way, just open the floating **Workspace** control. **Show editor controls**, **Show toolbar**, or **Exit focus** will bring you back to the main screen. **Restore default layout** resets panel sizes and visibility to defaults.
+Hover over the other icons to see what each one shows or hides. Your normal and Focus layouts are remembered separately. If you hide the main toolbar, use its icon above the manuscript to bring it back. **Layout → Restore default layout** resets both layouts.
 
 ## 5. Build a story out of scenes
 

@@ -10,12 +10,12 @@ if (workspace) {
   const splitters = Object.fromEntries(panelNames.map((name) => [
     name, workspace.querySelector(`[data-column-resizer="${name}"]`),
   ]));
-  const toggles = [...document.querySelectorAll("[data-panel-toggle]")];
-  const focusMenu = document.querySelector(".focus-menu");
-  const focusSummary = focusMenu?.querySelector(":scope > summary");
-  const typewriterToggle = document.querySelector("[data-typewriter-toggle]");
-  const standardFocusToggle = document.querySelector("[data-standard-focus-toggle]");
-  const restoreControls = document.querySelector(".writing-restore-controls");
+  const toggles = document.querySelectorAll("[data-layout-toggle]");
+  const focusButton = document.querySelector("[data-focus-toggle]");
+  const layoutMenu = document.querySelector(".layout-menu");
+  const actions = workspace.querySelector(".writing-actions");
+  const enterButton = actions.querySelector("[data-enter-focus]");
+  const exitButton = actions.querySelector("[data-exit-focus]");
   const writingModeIndicator = document.querySelector("[data-writing-mode-indicator]");
   const writingModeLabel = writingModeIndicator?.querySelector("[data-writing-mode-label]");
   const caretMovementToggle = document.querySelector("[data-caret-movement-toggle]");
@@ -23,60 +23,45 @@ if (workspace) {
   const minima = { storyboard: 120, wiki: 220 };
   const dividerWidth = 8;
   const manuscriptMinimum = 360;
-  const defaultPanels = {
-    normal: { storyboard: false, wiki: false },
-    typewriter: { storyboard: true, wiki: true },
-    focus: { storyboard: true, wiki: true },
-  };
-  const defaultMaximized = { normal: false, typewriter: true, focus: true };
+  const defaults = (visible) => ({
+    toolbar: visible, manuscript: visible, storyboard: visible, wiki: visible, tools: visible,
+  });
+  const defaultLayouts = () => ({ normal: defaults(true), focus: defaults(false) });
+  let layouts = defaultLayouts();
+  let widths = { normal: {}, focus: {} };
   let saved = {};
-  try { saved = JSON.parse(window.localStorage.getItem(storageKey) || "{}"); } catch (_) { saved = {}; }
-  const wasInTypewriterMode = saved.typewriterMode === true;
-  const legacyPanels = { storyboard: saved.storyboard === true, wiki: saved.wiki === true };
-  const normalizePanelState = (state, fallback) => state && typeof state === "object"
-    ? { storyboard: state.storyboard === true, wiki: state.wiki === true }
-    : { ...fallback };
-  let normalPanels = normalizePanelState(saved.normalPanels, wasInTypewriterMode ? defaultPanels.normal : legacyPanels);
-  let typewriterPanels = normalizePanelState(saved.typewriterPanels, wasInTypewriterMode ? legacyPanels : defaultPanels.typewriter);
-  let focusPanels = normalizePanelState(saved.focusPanels, defaultPanels.focus);
-  let focusMode = saved.focusMode === "focus" ? "focus" : wasInTypewriterMode ? "typewriter" : "normal";
-  // Each writing mode owns its layout. Exiting a maximized mode must save that
-  // preference before restoring the normal workspace, rather than overwrite it.
-  let normalMaximized = typeof saved.normalMaximized === "boolean" ? saved.normalMaximized
-    : focusMode === "focus" ? saved.maximizeBeforeFocus === true
-      : focusMode === "normal" && saved.maximized === true;
-  let typewriterMaximized = typeof saved.typewriterMaximized === "boolean" ? saved.typewriterMaximized
-    : focusMode === "typewriter" && typeof saved.maximized === "boolean" ? saved.maximized : defaultMaximized.typewriter;
-  let focusMaximized = typeof saved.focusMaximized === "boolean" ? saved.focusMaximized
-    : focusMode === "focus" ? saved.maximized === true : defaultMaximized.focus;
-  let maximized = focusMode === "typewriter" ? typewriterMaximized : focusMode === "focus" ? focusMaximized : normalMaximized;
-  let toolbarHidden = saved.toolbarHidden === true;
-  let manuscriptControlsHidden = saved.manuscriptControlsHidden === true;
-  let footerHidden = saved.footerHidden === true;
+  try { saved = JSON.parse(localStorage.getItem(storageKey)) || {}; } catch (_) { /* Optional preference. */ }
+  const wasTypewriter = saved.focusMode === "typewriter" || saved.typewriterMode === true;
+  let focusMode = saved.focusMode === "focus" || wasTypewriter ? "focus" : "normal";
+  let caretLocked = saved.caretLocked ?? (wasTypewriter || saved.preferredFocus === "typewriter");
+
+  for (const [mode, layout] of Object.entries(layouts)) {
+    for (const name of panelNames) {
+      const width = saved.widths?.[mode]?.[name] ?? saved[name + "Width"];
+      if (Number.isFinite(width)) widths[mode][name] = width;
+    }
+    if (saved.layouts) {
+      for (const key of Object.keys(layout)) {
+        const value = saved.layouts[mode]?.[key];
+        if (typeof value === "boolean") layout[key] = value;
+      }
+    } else {
+      // Older layouts stored *hidden* flags. Keep per-mode sidebars, but retire
+      // the shared hidden bars and maximisation flag that leaked across modes.
+      const previous = mode === "focus" && caretLocked ? "typewriter" : mode;
+      const legacy = saved[previous + "Panels"] || (mode === focusMode ? saved : {});
+      for (const name of panelNames) {
+        if (typeof legacy[name] === "boolean") layout[name] = !legacy[name];
+      }
+    }
+  }
 
   function persist() {
-    const currentPanels = { storyboard: panels.storyboard.hidden, wiki: panels.wiki.hidden };
-    if (focusMode === "typewriter") {
-      typewriterPanels = currentPanels;
-      typewriterMaximized = maximized;
-    } else if (focusMode === "focus") {
-      focusPanels = currentPanels;
-      focusMaximized = maximized;
-    } else {
-      normalPanels = currentPanels;
-      normalMaximized = maximized;
-    }
-    const layout = {
-      ...currentPanels,
-      normalPanels,
-      typewriterPanels,
-      focusPanels, focusMode, maximized, normalMaximized, typewriterMaximized, focusMaximized,
-      toolbarHidden, manuscriptControlsHidden, footerHidden,
-      storyboardWidth: parseFloat(getComputedStyle(workspace).getPropertyValue("--storyboard-width")) || null,
-      wikiWidth: parseFloat(getComputedStyle(workspace).getPropertyValue("--wiki-width")) || null,
-      typewriterMode: workspace.dataset.typewriterMode === "true",
+    const state = {
+      layouts, widths, focusMode, caretLocked,
+      typewriterMode: focusMode === "focus" && caretLocked, // Also read by the storyboard page.
     };
-    try { window.localStorage.setItem(storageKey, JSON.stringify(layout)); } catch (_) { /* Layout preferences are optional. */ }
+    try { localStorage.setItem(storageKey, JSON.stringify(state)); } catch (_) { /* Optional preference. */ }
   }
 
   let positionEpoch = 0;
@@ -97,28 +82,37 @@ if (workspace) {
   }
   function syncControls() {
     retainPosition();
-    const typewriterMode = workspace.dataset.typewriterMode === "true";
-    document.body.dataset.editorMaximized = String(maximized);
-    document.body.dataset.toolbarHidden = String(toolbarHidden);
-    document.body.dataset.manuscriptControlsHidden = String(manuscriptControlsHidden);
-    document.body.dataset.footerHidden = String(footerHidden);
+    const layout = layouts[focusMode];
+    const active = focusMode === "focus";
+    const typewriterMode = active && caretLocked;
+    document.body.dataset.toolbarHidden = String(!layout.toolbar);
+    document.body.dataset.manuscriptControlsHidden = String(!layout.manuscript);
+    workspace.dataset.toolsHidden = String(!layout.tools);
+    workspace.dataset.typewriterMode = String(typewriterMode);
     workspace.dataset.focusMode = focusMode;
-    if (writingModeIndicator) writingModeIndicator.dataset.mode = focusMode;
-    if (writingModeLabel) writingModeLabel.textContent = typewriterMode ? "Typewriter mode" : focusMode === "focus" ? "Focus mode" : "Normal mode";
-    if (caretMovementToggle) caretMovementToggle.hidden = !typewriterMode;
-    focusSummary?.setAttribute("aria-label", focusMode !== "normal" ? "Exit focus mode" : "Focus options");
-    if (focusSummary) focusSummary.dataset.active = String(focusMode !== "normal");
-    standardFocusToggle?.setAttribute("aria-pressed", String(focusMode === "focus"));
-    typewriterToggle?.setAttribute("aria-pressed", String(typewriterMode));
-    const maximizeButton = document.querySelector("[data-maximize-editor]");
-    if (maximizeButton) maximizeButton.textContent = maximized ? "Show editor controls" : "Hide editor controls";
-    document.querySelector("[data-maximize-editor]")?.setAttribute("aria-pressed", String(maximized));
-    document.querySelector("[data-hide-manuscript-controls]").textContent = manuscriptControlsHidden ? "Show manuscript controls" : "Hide manuscript controls";
-    restoreControls.hidden = !(maximized || toolbarHidden);
-    if (restoreControls.hidden) restoreControls.open = false;
-    restoreControls.querySelector("[data-restore-editor]").hidden = !maximized;
-    restoreControls.querySelector("[data-exit-focus]").hidden = focusMode === "normal";
-    restoreControls.querySelector("[data-show-toolbar]").hidden = maximized || !toolbarHidden;
+    for (const name of panelNames) {
+      panels[name].hidden = !layout[name];
+      workspace.dataset[name + "Hidden"] = String(!layout[name]);
+    }
+    writingModeIndicator.hidden = !active;
+    writingModeIndicator.dataset.mode = typewriterMode ? "typewriter" : focusMode;
+    writingModeLabel.textContent = typewriterMode ? "Typewriter mode" : active ? "Focus mode" : "";
+    caretMovementToggle.hidden = !active;
+    caretMovementToggle.setAttribute("aria-pressed", String(typewriterMode));
+    caretMovementToggle.title = typewriterMode ? "Unlock caret to move and edit" : "Lock caret for typewriter drafting";
+    focusButton.title = active ? "Exit focus" : "Enter focus";
+    focusButton.setAttribute("aria-label", focusButton.title);
+    focusButton.setAttribute("aria-pressed", String(active));
+    actions.hidden = !active && layout.toolbar;
+    enterButton.hidden = active;
+    exitButton.hidden = !active;
+    actions.querySelector("[data-save-project]").hidden = layout.toolbar;
+    for (const button of toggles) {
+      const visible = layout[button.dataset.layoutToggle];
+      const label = button.getAttribute("aria-label") || button.textContent.trim();
+      button.title = (visible ? "Hide " : "Show ") + label;
+      button.setAttribute("aria-pressed", String(visible));
+    }
 
     for (const name of panelNames) {
       const hidden = panels[name].hidden;
@@ -129,13 +123,6 @@ if (workspace) {
       splitters[name].setAttribute("aria-valuemin", String(minima[name]));
       splitters[name].setAttribute("aria-valuemax", String(Math.round(maximum)));
       splitters[name].setAttribute("aria-valuenow", String(Math.round(panels[name].getBoundingClientRect().width)));
-      workspace.dataset[`${name}Hidden`] = String(hidden);
-      const toggle = toggles.find((button) => button.dataset.panelToggle === name);
-      if (toggle) {
-        toggle.title = `${hidden ? "Show" : "Hide"} ${name === "wiki" ? "wiki" : "storyboard"} panel`;
-        toggle.setAttribute("aria-pressed", String(!hidden));
-        toggle.setAttribute("aria-label", toggle.title);
-      }
     }
   }
 
@@ -150,132 +137,70 @@ if (workspace) {
     splitters[name].setAttribute("aria-valuenow", String(Math.round(value)));
   }
 
-  function setHidden(name, hidden) {
-    panels[name].hidden = hidden;
-    syncControls();
-    persist();
+  function applyWidths() {
+    for (const name of panelNames) workspace.style.removeProperty(`--${name}-width`);
+    if (window.matchMedia("(max-width: 800px)").matches) return;
+    for (const name of panelNames) {
+      const width = widths[focusMode][name];
+      if (Number.isFinite(width)) setWidth(name, width);
+    }
   }
 
-  function resetCaretControls() {
-    document.querySelectorAll("[data-caret-movement-toggle], [data-focus-caret-toggle]").forEach((button) => {
-      button.setAttribute("aria-pressed", "false");
-      button.textContent = "Unlock caret";
+  function changeWritingMode() {
+    syncControls();
+    persist();
+    window.verwrityEditor?.setTypewriterMode(focusMode === "focus" && caretLocked);
+  }
+
+  function toggleFocus() {
+    focusMode = focusMode === "normal" ? "focus" : "normal";
+    changeWritingMode();
+    applyWidths();
+    if (focusMode === "normal" && layouts.normal.toolbar) focusButton.focus();
+    else if (focusMode === "normal") enterButton.focus();
+  }
+
+  focusButton.addEventListener("click", toggleFocus);
+  enterButton.addEventListener("click", toggleFocus);
+  exitButton.addEventListener("click", toggleFocus);
+  caretMovementToggle.addEventListener("click", () => {
+    caretLocked = !caretLocked;
+    changeWritingMode();
+  });
+
+  for (const button of toggles) {
+    button.addEventListener("click", () => {
+      const key = button.dataset.layoutToggle;
+      const layout = layouts[focusMode];
+      layout[key] = !layout[key];
+      layoutMenu.open = false;
+      syncControls();
+      if (panelNames.includes(key)) applyWidths();
+      persist();
+      if (!layout.toolbar && key === "toolbar") actions.querySelector('[data-layout-toggle="toolbar"]').focus();
+      else if (layoutMenu.contains(button) || actions.hidden && actions.contains(button)) layoutMenu.querySelector("summary").focus();
     });
   }
 
-  function setFocusMode(mode) {
-    if (focusMode === mode) return;
-    persist();
-    focusMode = mode;
-    maximized = mode === "typewriter" ? typewriterMaximized : mode === "focus" ? focusMaximized : normalMaximized;
-    workspace.dataset.typewriterMode = String(mode === "typewriter");
-    const panelState = mode === "typewriter" ? typewriterPanels : mode === "focus" ? focusPanels : normalPanels;
-    restoreControls.open = false;
-    for (const name of panelNames) panels[name].hidden = panelState[name];
-    resetCaretControls();
-    syncControls();
-    persist();
-    window.verwrityEditor?.setTypewriterMode(mode === "typewriter");
-  }
-
-  focusSummary?.addEventListener("click", (event) => {
-    if (focusMode === "normal") return;
-    event.preventDefault();
-    if (focusMenu) focusMenu.open = false;
-    setFocusMode("normal");
-  });
-
-  typewriterToggle?.addEventListener("click", () => {
-    setFocusMode(focusMode === "typewriter" ? "normal" : "typewriter");
-    if (focusMenu) focusMenu.open = false;
-  });
-
-  standardFocusToggle?.addEventListener("click", () => {
-    setFocusMode(focusMode === "focus" ? "normal" : "focus");
-    if (focusMenu) focusMenu.open = false;
-  });
-
-  function updateLayout() { restoreControls.open = false; syncControls(); persist(); }
-  document.querySelectorAll("[data-restore-default-layout]").forEach((button) => button.addEventListener("click", () => {
-    // Reset live state as well as storage so leaving focus cannot save old choices again.
-    normalPanels = { ...defaultPanels.normal };
-    typewriterPanels = { ...defaultPanels.typewriter };
-    focusPanels = { ...defaultPanels.focus };
-    normalMaximized = defaultMaximized.normal;
-    typewriterMaximized = defaultMaximized.typewriter;
-    focusMaximized = defaultMaximized.focus;
+  document.querySelector("[data-restore-default-layout]").addEventListener("click", () => {
+    layouts = defaultLayouts();
+    widths = { normal: {}, focus: {} };
     focusMode = "normal";
-    maximized = normalMaximized;
-    toolbarHidden = manuscriptControlsHidden = footerHidden = false;
-    workspace.dataset.typewriterMode = "false";
-    for (const name of panelNames) {
-      panels[name].hidden = normalPanels[name];
-      workspace.style.removeProperty(`--${name}-width`);
-    }
-    document.querySelector(".layout-menu").open = false;
-    restoreControls.open = false;
-    resetCaretControls();
+    caretLocked = false;
+    for (const name of panelNames) workspace.style.removeProperty(`--${name}-width`);
+    layoutMenu.open = false;
     syncControls();
-    try { window.localStorage.removeItem(storageKey); } catch (_) { /* Live layout still resets without storage. */ }
+    try { localStorage.removeItem(storageKey); } catch (_) { /* Live layout still resets without storage. */ }
     window.verwrityEditor?.setTypewriterMode(false);
-    document.querySelector(".layout-menu > summary")?.focus();
-  }));
-  document.querySelector("[data-hide-footer]")?.addEventListener("click", () => {
-    footerHidden = true;
-    updateLayout();
-    // The clicked close button leaves the layout; retain keyboard access to restore.
-    document.querySelector(toolbarHidden ? ".writing-restore-controls > summary" : ".layout-menu > summary")?.focus();
+    layoutMenu.querySelector("summary").focus();
   });
-  document.querySelector("[data-footer-toggle]")?.addEventListener("click", () => {
-    footerHidden = !footerHidden;
-    document.querySelector(".layout-menu").open = false;
-    updateLayout();
-  });
-  document.querySelector("[data-maximize-editor]")?.addEventListener("click", () => {
-    maximized = !maximized;
-    document.querySelector(".layout-menu").open = false;
-    updateLayout();
-    document.querySelector(".tiptap")?.focus({ preventScroll: true });
-  });
-  document.querySelector("[data-restore-editor]")?.addEventListener("click", () => {
-    maximized = false;
-    manuscriptControlsHidden = false;
-    updateLayout();
-    document.querySelector(toolbarHidden ? ".writing-restore-controls > summary" : "[data-focus-toggle]")?.focus();
-  });
-  document.querySelector("[data-exit-focus]")?.addEventListener("click", () => {
-    setFocusMode("normal");
-  });
-  for (const [hide, show, key] of [["hide-toolbar", "show-toolbar", "toolbar"], ["hide-manuscript-controls", "show-manuscript-controls", "manuscript"]]) {
-    for (const [action, hidden] of [[hide, true], [show, false]]) {
-      document.querySelector(`[data-${action}]`)?.addEventListener("click", () => {
-        if (key === "toolbar") toolbarHidden = hidden;
-        else manuscriptControlsHidden = action === hide ? !manuscriptControlsHidden : false;
-        document.querySelector(".layout-menu").open = false;
-        updateLayout();
-        document.querySelector(restoreControls.hidden ? ".layout-menu > summary" : ".writing-restore-controls > summary")?.focus();
-      });
-    }
-  }
-
-  document.querySelectorAll("[data-caret-movement-toggle], [data-focus-caret-toggle]").forEach((button) => button.addEventListener("click", () => {
-    const enabled = caretMovementToggle.getAttribute("aria-pressed") !== "true";
-    caretMovementToggle.setAttribute("aria-pressed", String(enabled));
-    caretMovementToggle.textContent = enabled ? "Lock caret" : "Unlock caret";
-    const focusCaret = restoreControls.querySelector("[data-focus-caret-toggle]");
-    focusCaret?.setAttribute("aria-pressed", String(enabled));
-    if (focusCaret) focusCaret.textContent = enabled ? "Lock caret" : "Unlock caret";
-    window.verwrityEditor?.setCaretMovementEnabled(enabled);
-    restoreControls.open = false;
-  }));
-
-  toggles.forEach((toggle) => toggle.addEventListener("click", () => {
-    const name = toggle.dataset.panelToggle;
-    setHidden(name, !panels[name].hidden);
-  }));
 
   for (const name of panelNames) {
     const splitter = splitters[name];
+    function saveWidth() {
+      widths[focusMode][name] = panels[name].getBoundingClientRect().width;
+      persist();
+    }
     splitter.addEventListener("pointerdown", (event) => {
       if (event.button !== 0) return;
       event.preventDefault();
@@ -290,7 +215,7 @@ if (workspace) {
         splitter.removeEventListener("pointermove", move);
         splitter.removeEventListener("pointerup", finish);
         splitter.removeEventListener("pointercancel", finish);
-        persist();
+        saveWidth();
       };
       splitter.addEventListener("pointermove", move);
       splitter.addEventListener("pointerup", finish);
@@ -302,29 +227,19 @@ if (workspace) {
       const direction = event.key === "ArrowRight" ? 1 : -1;
       const sign = name === "storyboard" ? 1 : -1;
       setWidth(name, panels[name].getBoundingClientRect().width + direction * sign * 16);
-      persist();
+      saveWidth();
     });
   }
 
-  workspace.dataset.typewriterMode = String(focusMode === "typewriter");
-  const initialPanels = focusMode === "typewriter" ? typewriterPanels : focusMode === "focus" ? focusPanels : normalPanels;
-  for (const name of panelNames) panels[name].hidden = initialPanels[name];
-  typewriterToggle?.setAttribute("aria-pressed", String(wasInTypewriterMode));
-  if (Number.isFinite(saved.storyboardWidth)) setWidth("storyboard", saved.storyboardWidth);
-  if (Number.isFinite(saved.wikiWidth)) setWidth("wiki", saved.wikiWidth);
   syncControls();
+  applyWidths();
   // Keep the active title in view after a long-distance jump without moving
   // the stacked mobile page away from the editor.
   if (window.matchMedia("(min-width: 801px)").matches) {
     panels.storyboard.querySelector(".scene-row.selected")?.scrollIntoView({ block: "nearest" });
   }
   window.addEventListener("resize", () => {
-    if (!window.matchMedia("(max-width: 800px)").matches) {
-      for (const name of panelNames) {
-        const width = parseFloat(workspace.style.getPropertyValue(`--${name}-width`));
-        if (Number.isFinite(width)) setWidth(name, width);
-      }
-    }
+    applyWidths();
     syncControls();
   });
 }

@@ -21,7 +21,7 @@ class WorkspaceTip:
 
 
 TIPS = (
-    WorkspaceTip("Focus on with the writing", "Typewriter Mode locks the cursor while you draft. Useful if you can't resist revising.", help_topic="focus"),
+    WorkspaceTip("Focus on with the writing", "In Focus, click the typewriter icon to keep writing forwards. Unlock it to move the caret or revise.", help_topic="focus"),
     WorkspaceTip("Your wiki can know more than your reader", "Keep your secrets, background and plans in the wiki.", help_topic="wiki"),
     WorkspaceTip("One character, several names", "Add alternative titles to a wiki page for nicknames, aliases, and titles. Verwrity can recognise those names as links in your manuscript.", help_topic="wiki"),
     WorkspaceTip("Try a different scene order", "Open Go to Storyboard and rearrange the sticky notes. Your text, notes and history move with each scene.", help_topic="storyboard"),

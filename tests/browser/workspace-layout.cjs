@@ -43,38 +43,41 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
       await page.locator('.layout-menu > summary').click();
       await page.locator(selector).click();
     };
-    const workspaceAction = async (selector, target = page) => {
-      if (selector.includes('restore-default-layout')) {
-        if (await target.locator('body').getAttribute('data-editor-maximized') === 'true') await workspaceAction('[data-restore-editor]', target);
-        if (await target.locator('body').getAttribute('data-toolbar-hidden') === 'true') await workspaceAction('[data-show-toolbar]', target);
-        await target.locator('.layout-menu > summary').click();
-        await target.locator('.layout-menu [data-restore-default-layout]').click(); return;
-      }
-      if (await target.locator('.writing-restore-controls').getAttribute('open') === null) await target.locator('.writing-restore-controls > summary').click();
-      await target.locator(selector).click();
+    const toggle = key => page.locator(`.writing-actions [data-layout-toggle="${key}"]`).click();
+    const toggleMenu = key => layout(`.layout-menu [data-layout-toggle="${key}"]`);
+    const reset = async () => {
+      if (!await page.locator('.toolbar').isVisible()) await toggle('toolbar');
+      await layout('[data-restore-default-layout]');
     };
+    const visibility = () => page.evaluate(() => {
+      const visible = selector => document.querySelector(selector).getClientRects().length > 0;
+      return {
+        toolbar: visible('.toolbar'), manuscript: visible('.editor-toolbar'),
+        storyboard: visible('#storyboard-panel'), wiki: visible('#wiki-panel'),
+        tools: visible('.project-question-dock'), map: visible('.text-overview'),
+      };
+    });
     await page.goto(url); await ready();
     const layoutState = () => page.evaluate(() => {
       const workspace = document.querySelector('[data-workspace]');
       return {
         mode: workspace.dataset.focusMode,
         typewriter: workspace.dataset.typewriterMode,
-        maximized: document.body.dataset.editorMaximized,
+        tools: workspace.dataset.toolsHidden,
         toolbar: document.body.dataset.toolbarHidden,
         controls: document.body.dataset.manuscriptControlsHidden,
-        footer: document.body.dataset.footerHidden,
         panels: ['storyboard', 'wiki'].map(name => ({
           hidden: document.querySelector(`#${name}-panel`).hidden,
           width: document.querySelector(`#${name}-panel`).getBoundingClientRect().width,
           override: workspace.style.getPropertyValue(`--${name}-width`),
         })),
-        caretUnlocked: document.querySelector('[data-caret-movement-toggle]').getAttribute('aria-pressed'),
+        caretLocked: document.querySelector('[data-caret-movement-toggle]').getAttribute('aria-pressed'),
       };
     });
     const defaultLayout = await layoutState();
     assert.equal(defaultLayout.mode, 'normal', 'Fresh installations start in Normal mode');
     assert.equal(defaultLayout.typewriter, 'false');
-    for (const flag of ['maximized', 'toolbar', 'controls', 'footer', 'caretUnlocked']) {
+    for (const flag of ['tools', 'toolbar', 'controls', 'caretLocked']) {
       assert.equal(defaultLayout[flag], 'false', `Fresh default ${flag} remains disabled`);
     }
     assert(defaultLayout.panels.every(panel => !panel.hidden && !panel.override), 'Fresh defaults show both panels at responsive widths');
@@ -89,7 +92,6 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     }
     await page.setViewportSize({ width: 1920, height: 720 });
     await fits();
-    const editorHeight = await page.locator('.editor-viewport').evaluate(viewport => viewport.clientHeight);
     assert.equal(await page.locator('[data-footer-toggle]').count(), 0, 'No footer toggle remains');
     await page.evaluate(() => {
       const notice = document.createElement('p');
@@ -108,73 +110,77 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     await page.locator('.view-menu > summary').click();
     await page.locator('[data-panel-toggle="wiki"]').click();
     await fits();
-    const toolbarHeight = await page.locator('.toolbar').evaluate(toolbar => toolbar.getBoundingClientRect().height);
-    const beforeHiddenToolbar = await page.locator('.editor-viewport').evaluate(viewport => viewport.clientHeight);
-    await layout('[data-hide-toolbar]'); await fits();
-    assert.equal(await page.locator('.editor-viewport').evaluate(viewport => viewport.clientHeight), beforeHiddenToolbar + toolbarHeight - 28, 'Hiding the toolbar reserves a small right-aligned Workspace control');
-    const workspaceSummary = page.locator('.writing-restore-controls > summary');
-    assert((await workspaceSummary.boundingBox()).width < 160, 'Restore access is a compact floating control');
-    assert.equal(await page.locator('.writing-restore-controls').getAttribute('open'), null, 'The floating menu starts closed');
-    await workspaceSummary.focus(); await page.keyboard.press('Enter');
-    assert(await page.locator('[data-show-toolbar]').isVisible(), 'Keyboard access opens restore actions');
-    await fits();
-    assert.equal(await page.locator('.editor-viewport').evaluate(viewport => viewport.clientHeight), beforeHiddenToolbar + toolbarHeight - 28, 'Opening the floating menu reserves no additional layout space');
-    await page.keyboard.press('Tab'); await page.keyboard.press('Escape');
-    assert.equal(await page.locator('.writing-restore-controls').getAttribute('open'), null, 'Escape closes the floating menu');
-    assert.equal(await workspaceSummary.evaluate(summary => document.activeElement === summary), true, 'Escape returns focus to the floating control');
-    await workspaceSummary.click();
-    await page.locator('.panel-heading h2').click();
-    assert.equal(await page.locator('.writing-restore-controls').getAttribute('open'), null, 'Outside clicks close the floating menu');
-    await page.screenshot({ path: path.join(screenshotRoot, 'layout-hidden-toolbar.png') });
-    await workspaceSummary.focus(); await page.keyboard.press('Enter'); await page.keyboard.press('Tab'); await page.keyboard.press('Enter');
-    await fits();
-    assert(await page.locator('.toolbar').isVisible(), 'Keyboard access can restore the toolbar');
-    assert.equal(await page.locator('.editor-viewport').evaluate(viewport => viewport.clientHeight), beforeHiddenToolbar);
-    await layout('[data-hide-manuscript-controls]');
-    assert.equal(await page.locator('.editor-toolbar').isVisible(), false);
-    assert(await page.locator('[data-save-status]').isVisible(), 'Saving feedback survives hidden controls');
-    await layout('[data-hide-toolbar]'); await fits();
-    assert.equal(await page.locator('.toolbar').isVisible(), false);
-    await page.reload(); await ready(); await fits();
-    assert.equal(await page.locator('.toolbar').isVisible(), false, 'Hidden bars persist');
-    await workspaceAction('[data-show-toolbar]');
-    await layout('[data-hide-manuscript-controls]');
+    const beforeToolbar = await visibility();
+    await toggleMenu('toolbar'); await fits();
+    assert.deepEqual(await visibility(), { ...beforeToolbar, toolbar: false });
+    await page.reload(); await ready();
+    assert.deepEqual(await visibility(), { ...beforeToolbar, toolbar: false });
+    await page.locator('[data-enter-focus]').click();
+    await page.locator('[data-exit-focus]').click();
+    assert.deepEqual(await visibility(), { ...beforeToolbar, toolbar: false }, 'Normal can also remember a hidden toolbar');
+    await page.locator('.writing-actions [data-layout-toggle="toolbar"]').press('Enter');
+    assert.deepEqual(await visibility(), beforeToolbar);
+    await toggleMenu('manuscript');
+    assert.deepEqual(await visibility(), { ...beforeToolbar, manuscript: false });
+    assert(await page.locator('[data-save-status]').isVisible());
+    await toggleMenu('manuscript');
     await page.locator('[data-focus-toggle]').click();
-    await page.locator('[data-standard-focus-toggle]').click(); await fits();
+    await fits();
+    assert.equal(await page.locator('[data-workspace]').getAttribute('data-focus-mode'), 'focus');
+    const minimal = { toolbar: false, manuscript: false, storyboard: false, wiki: false, tools: false, map: false };
+    assert.deepEqual(await visibility(), minimal);
     const focusViewport = page.viewportSize();
+    const rerun = page.locator('[data-rerun-analysis]');
+    await rerun.evaluate(button => { button.hidden = false; });
     for (const width of [focusViewport.width, 390]) {
       await page.setViewportSize({ ...focusViewport, width });
       const controls = await page.evaluate(() => [
-        '.writing-restore-controls > summary', '.focus-scene-navigation',
-        '.focus-word-counts',
+        '.panel-heading .writing-actions', '.focus-scene-navigation',
+        '[data-rerun-analysis]',
       ].map(selector => {
         const { left, right, top, height } = document.querySelector(selector).getBoundingClientRect();
         return { left, right, centreY: top + height / 2 };
       }));
       assert(controls.every(control => Math.abs(control.centreY - controls[1].centreY) < 4), 'Focus controls share a single row');
       assert(controls[0].right <= controls[1].left && controls[1].right <= controls[2].left, 'Focus controls fit without overlap');
-      assert(controls[2].right <= width, 'The project word count stays within the viewport');
+      assert(controls[2].right <= width, 'Rerun analysis stays within the viewport');
+      const icons = page.locator('.panel-heading .writing-actions button:visible');
+      assert.equal(await icons.count(), 8);
+      assert.equal(await icons.first().getAttribute('aria-label'), 'Exit focus');
+      assert.equal(await icons.nth(6).getAttribute('aria-label'), 'Typewriter caret lock');
+      assert.equal(await icons.last().getAttribute('aria-label'), 'Save project');
+      assert(await icons.evaluateAll(buttons => buttons.every(button =>
+        button.title && button.getAttribute('aria-label') && button.querySelector('svg') && !button.innerText.trim())));
+      assert.equal(await page.locator('.focus-word-counts').count(), 0, 'Focus has no separate count row');
+      await page.waitForFunction(() => {
+        const footers = [...document.querySelectorAll('.rm-page-break .rm-page-footer-right')];
+        const total = document.querySelector('[data-manuscript-word-count]').textContent;
+        return footers.length && footers.every(footer =>
+          /^\d+ \/ \d+ \/ \d+ \/ \d+$/.test(footer.textContent.trim()) &&
+          footer.querySelector('.verwrity-project-word-count')?.textContent === total);
+      });
     }
+    await rerun.evaluate(button => { button.hidden = true; });
     await page.setViewportSize(focusViewport);
     assert.equal(await page.locator('.toolbar').isVisible(), false);
     assert.equal(await page.locator('.text-overview').isVisible(), false);
     assert.equal(await page.locator('.project-question-dock').isVisible(), false);
     assert.equal(await page.locator('[data-workspace]').getAttribute('data-typewriter-mode'), 'false');
     await page.evaluate(() => { window.verwrityEditor.focus(); });
+    const focusProjectCount = page.locator('.rm-page-footer .verwrity-project-word-count').first();
+    const initialProjectCount = Number(await focusProjectCount.textContent());
     await page.keyboard.press('Control+Home');
     await page.keyboard.type('Focus test ');
     assert((await page.evaluate(() => window.verwrityEditor.getText())).startsWith('Focus test '), 'Standard focus allows normal caret navigation');
+    await page.waitForFunction(expected => document.querySelector('.rm-page-footer .verwrity-project-word-count')?.textContent === String(expected), initialProjectCount + 2);
     await page.keyboard.press('Control+z');
     assert.equal(await page.evaluate(() => window.verwrityEditor.getText()), original);
     await page.reload(); await ready(); await fits();
     assert.equal(await page.locator('[data-workspace]').getAttribute('data-focus-mode'), 'focus');
-    await workspaceAction('[data-restore-editor]'); await fits();
-    assert.equal(await page.locator('[data-workspace]').getAttribute('data-focus-mode'), 'focus', 'Restore keeps ordinary Focus Mode enabled');
-    assert(await page.locator('.editor-toolbar').isVisible(), 'Restore reveals manuscript settings');
-    assert.equal(await page.locator('#storyboard-panel').isVisible(), false);
-    assert.equal(await page.locator('#wiki-panel').isVisible(), false);
-    assert.equal(await page.locator('.text-overview').isVisible(), false);
-    assert.equal(await page.locator('.project-question-dock').isVisible(), false);
+    await toggle('manuscript'); await fits();
+    assert.deepEqual(await visibility(), { ...minimal, manuscript: true });
+    await toggle('toolbar');
+    assert.deepEqual(await visibility(), { ...minimal, manuscript: true, toolbar: true });
     const activeColors = await page.evaluate(() => {
       const focus = getComputedStyle(document.querySelector('[data-focus-toggle]'));
       const fit = getComputedStyle(document.querySelector('[data-fit-view="width"]'));
@@ -194,119 +200,47 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     await page.locator('.view-menu').evaluate(el => { el.open = false; });
     await page.screenshot({ path: path.join(screenshotRoot, 'layout-focus-restored.png') });
     await page.reload(); await ready(); await fits();
-    assert.equal(await page.locator('body').getAttribute('data-editor-maximized'), 'false', 'Restored Focus Mode persists');
-    assert.equal(await page.locator('[data-workspace]').getAttribute('data-focus-mode'), 'focus');
+    // Regression: hiding the main toolbar in Focus must not hide it in Normal.
+    await toggleMenu('toolbar');
+    await page.locator('[data-exit-focus]').click();
+    assert.deepEqual(await visibility(), beforeToolbar);
     await page.locator('[data-focus-toggle]').click();
-    await page.locator('[data-focus-toggle]').click();
-    await page.locator('[data-standard-focus-toggle]').click();
-    assert.equal(await page.locator('body').getAttribute('data-editor-maximized'), 'false', 'Ordinary Focus Mode also remembers its restored preference on reentry');
-    assert.equal(await page.locator('#storyboard-panel').isVisible(), false);
-    await layout('[data-maximize-editor]'); await fits();
-    await workspaceAction('[data-exit-focus]'); await fits();
-    assert.equal(await page.locator('[data-focus-toggle]').getAttribute('data-active'), 'false');
-    assert(await page.locator('#storyboard-panel').isVisible(), 'Normal storyboard visibility restores');
-    assert.equal(await page.locator('#wiki-panel').isVisible(), false, 'Normal hidden wiki restores');
-    await page.locator('[data-focus-toggle]').click();
-    await page.locator('[data-typewriter-toggle]').click();
-    await fits();
-    assert.equal(await page.locator('body').getAttribute('data-editor-maximized'), 'true', 'Typewriter Mode defaults to maximized independently of normal layout');
-    await page.reload(); await ready(); await fits();
-    assert.equal(await page.locator('body').getAttribute('data-editor-maximized'), 'true', 'Typewriter maximization persists');
-    assert.equal(await page.locator('[data-workspace]').getAttribute('data-typewriter-mode'), 'true');
-    await workspaceAction('[data-restore-editor]');
-    await page.locator('[data-caret-movement-toggle]').click();
-    assert.equal(await page.locator('[data-caret-movement-toggle]').getAttribute('aria-pressed'), 'true');
-    await page.locator('[data-caret-movement-toggle]').click();
-    await layout('[data-maximize-editor]');
-    await workspaceAction('[data-exit-focus]');
-    assert.equal(await page.locator('body').getAttribute('data-editor-maximized'), 'false', 'Exiting maximized Typewriter Mode restores normal layout');
-    await page.locator('[data-focus-toggle]').click();
-    await page.locator('[data-typewriter-toggle]').click();
-    assert.equal(await page.locator('body').getAttribute('data-editor-maximized'), 'true', 'Exiting focus remembers Typewriter maximization');
-    await workspaceAction('[data-restore-editor]');
-    assert.equal(await page.locator('[data-workspace]').getAttribute('data-typewriter-mode'), 'true', 'Restore does not exit Typewriter Mode');
-    assert.equal(await page.locator('[data-focus-toggle]').getAttribute('data-active'), 'true');
-    await page.locator('[data-panel-toggle="storyboard"]').click();
-    await page.locator('[data-focus-toggle]').click();
-    await page.locator('[data-focus-toggle]').click();
-    await page.locator('[data-typewriter-toggle]').click();
-    assert.equal(await page.locator('body').getAttribute('data-editor-maximized'), 'false', 'Typewriter remembers restored layout on reentry');
-    assert(await page.locator('#storyboard-panel').isVisible(), 'Typewriter panel choices survive leaving focus');
-    assert.equal(await page.locator('#wiki-panel').isVisible(), false);
-    await page.locator('[data-panel-toggle="storyboard"]').click();
-    await page.locator('[data-focus-toggle]').click();
-    await page.locator('[data-focus-toggle]').click();
-    await page.locator('[data-typewriter-toggle]').click();
-    assert.equal(await page.locator('#storyboard-panel').isVisible(), false, 'Typewriter also remembers hiding its panels');
-    await layout('[data-maximize-editor]');
-    await workspaceAction('[data-exit-focus]');
+    assert.deepEqual(await visibility(), { ...minimal, manuscript: true });
+    await toggle('tools');
+    await toggle('wiki');
+    const custom = { ...minimal, manuscript: true, tools: true, map: true, wiki: true };
+    assert.deepEqual(await visibility(), custom);
+    const lock = page.locator('[data-caret-movement-toggle]');
+    for (const state of ['true', 'false', 'true']) {
+      await lock.click();
+      assert.equal(await lock.getAttribute('aria-pressed'), state);
+      assert.equal(await page.locator('[data-workspace]').getAttribute('data-typewriter-mode'), state);
+      assert.deepEqual(await visibility(), custom, 'Locking the caret leaves all five choices alone');
+    }
+    await page.locator('[data-exit-focus]').click();
+    assert.deepEqual(await visibility(), beforeToolbar);
+    assert.equal(await page.locator('[data-workspace]').getAttribute('data-typewriter-mode'), 'false');
     await page.reload(); await ready();
     await page.locator('[data-focus-toggle]').click();
-    await page.locator('[data-typewriter-toggle]').click();
-    assert.equal(await page.locator('body').getAttribute('data-editor-maximized'), 'true', 'Typewriter maximize preference survives exiting and reload');
-    await workspaceAction('[data-exit-focus]');
-    await layout('[data-maximize-editor]');
-    for (const [width, height] of [[1920, 600], [3840, 2160], [760, 600]]) {
-      await page.setViewportSize({ width, height }); await fits();
-      assert(await page.locator('.writing-restore-controls > summary').isVisible());
-      await page.locator('.writing-restore-controls > summary').click();
-      assert(await page.locator('[data-restore-editor]').isVisible());
-      await page.keyboard.press('Escape');
-      await page.screenshot({ path: path.join(screenshotRoot, `layout-maximized-${width}x${height}.png`) });
-    }
-    await workspaceAction('[data-restore-editor]');
-    await page.setViewportSize({ width: 3840, height: 2160 }); await fits();
-    assert(await page.locator('.editor-toolbar').isVisible());
-    assert.equal(await page.evaluate(() => window.verwrityEditor.getText()), original, 'Layout changes preserve all manuscript text');
-
-    // Reset every mode's live preferences, not just the saved active layout.
+    assert.deepEqual(await visibility(), custom);
+    assert.equal(await lock.getAttribute('aria-pressed'), 'true');
     await page.setViewportSize({ width: 1920, height: 900 });
-    for (const name of ['storyboard', 'wiki']) {
-      if (!(await page.locator(`#${name}-panel`).isVisible())) await page.locator(`[data-panel-toggle="${name}"]`).click();
-      await page.locator(`[data-column-resizer="${name}"]`).focus();
-      await page.keyboard.press('ArrowRight');
-    }
-    await page.locator('[data-focus-toggle]').click();
-    await page.locator('[data-standard-focus-toggle]').click();
-    await workspaceAction('[data-restore-editor]');
-    await page.locator('[data-panel-toggle="wiki"]').click();
-    await page.locator('[data-focus-toggle]').click();
-    await page.locator('[data-focus-toggle]').click();
-    await page.locator('[data-typewriter-toggle]').click();
-    await workspaceAction('[data-restore-editor]');
-    await page.locator('[data-panel-toggle="storyboard"]').click();
-    await page.locator('[data-caret-movement-toggle]').click();
-    await layout('[data-hide-manuscript-controls]');
-    await layout('[data-hide-toolbar]');
+    await toggle('toolbar');
     const unrelatedPreferences = await page.evaluate(() => Object.fromEntries(Object.entries(localStorage).filter(([key]) => key !== 'verwrity-workspace-layout-v1')));
-    await workspaceAction('[data-show-toolbar]');
     await page.locator('.layout-menu > summary').click();
-    await page.locator('.layout-menu [data-restore-default-layout]').focus();
-    await page.keyboard.press('Enter');
+    await page.locator('[data-restore-default-layout]').press('Enter');
     await fits();
-    assert.deepEqual(await layoutState(), defaultLayout, 'Reset restores the fresh workspace, widths, bars, panels, and caret state immediately');
-    assert.equal(await page.evaluate(() => localStorage.getItem('verwrity-workspace-layout-v1')), null, 'Reset removes saved layout choices');
-    assert.deepEqual(await page.evaluate(() => Object.fromEntries(Object.entries(localStorage).filter(([key]) => key !== 'verwrity-workspace-layout-v1'))), unrelatedPreferences, 'Reset preserves view and other browser settings');
-    assert.equal(await page.locator('.layout-menu > summary').evaluate(summary => document.activeElement === summary), true, 'Keyboard focus returns to the restored Layout menu');
-    assert.equal(await page.evaluate(() => window.verwrityEditor.getText()), original, 'Reset preserves manuscript prose');
-    await page.reload(); await ready(); await fits();
-    assert.deepEqual(await layoutState(), defaultLayout, 'Defaults remain restored after reload');
-    for (const mode of ['standard-focus', 'typewriter']) {
-      await page.locator('[data-focus-toggle]').click();
-      await page.locator(`[data-${mode}-toggle]`).click();
-      assert.equal(await page.locator('body').getAttribute('data-editor-maximized'), 'true', `${mode} forgets its restored preference and starts maximized again`);
-      await workspaceAction('[data-restore-editor]');
-      assert.equal(await page.locator('#storyboard-panel').isVisible(), false, `${mode} forgets its custom storyboard visibility`);
-      assert.equal(await page.locator('#wiki-panel').isVisible(), false, `${mode} forgets its custom wiki visibility`);
-      await page.locator('.layout-menu > summary').click();
-      await page.locator('.layout-menu [data-restore-default-layout]').focus();
-      await page.keyboard.press('Enter');
-      await fits();
-      assert.deepEqual(await layoutState(), defaultLayout, 'Layout menu resets an active focus mode without restoring old preferences');
-    }
+    assert.deepEqual(await layoutState(), defaultLayout);
+    assert.equal(await page.evaluate(() => localStorage.getItem('verwrity-workspace-layout-v1')), null);
+    assert.deepEqual(await page.evaluate(() => Object.fromEntries(Object.entries(localStorage).filter(([key]) => key !== 'verwrity-workspace-layout-v1'))), unrelatedPreferences);
+    assert(await page.locator('.layout-menu > summary').evaluate(el => document.activeElement === el));
     await page.reload(); await ready();
     assert.deepEqual(await layoutState(), defaultLayout);
     assert.equal(await page.evaluate(() => window.verwrityEditor.getText()), original);
+    await page.locator('[data-focus-toggle]').click();
+    assert.deepEqual(await visibility(), minimal);
+    assert.equal(await lock.getAttribute('aria-pressed'), 'false');
+    await page.locator('[data-exit-focus]').click();
 
     // A mouse drag and keyboard resizing must survive reload without consuming
     // the manuscript's minimum width or reviving pre-reset focus preferences.
@@ -325,21 +259,27 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     const resized = await layoutState();
     await page.reload(); await ready(); await fits();
     assert.deepEqual(await layoutState(), resized, 'Both custom widths persist after reload');
+    await page.locator('[data-focus-toggle]').click();
+    await toggle('wiki');
+    await page.locator('[data-column-resizer="wiki"]').press('ArrowLeft');
+    await page.locator('[data-exit-focus]').click();
+    assert.deepEqual(await layoutState(), resized, 'Resizing in Focus preserves Normal widths');
+    await page.locator('[data-focus-toggle]').click();
+    await toggle('wiki');
+    await page.locator('[data-exit-focus]').click();
     for (let step = 0; step < 80; step += 1) await page.locator('[data-column-resizer="storyboard"]').press('ArrowRight');
     await fits();
     assert((await page.locator('.manuscript').boundingBox()).width >= 359, 'Resizing leaves space for the manuscript');
     await layout('.layout-menu [data-restore-default-layout]');
-    await layout('[data-maximize-editor]');
-    await workspaceAction('.writing-restore-controls [data-restore-default-layout]');
     await fits();
-    assert.deepEqual(await layoutState(), defaultLayout, 'Reset also clears maximization in Normal mode');
+    assert.deepEqual(await layoutState(), defaultLayout, 'Reset clears custom widths in Normal mode');
 
-    // Restoring from maximization on mobile must return to the stacked page,
+    // Leaving Focus on mobile must return to the stacked page,
     // where document scrolling is intentional and horizontal overflow is not.
     for (const [width, height] of [[760, 600], [390, 700]]) {
       await page.setViewportSize({ width, height });
-      await layout('[data-maximize-editor]'); await fits();
-      await workspaceAction('[data-restore-editor]');
+      await page.locator('[data-focus-toggle]').click(); await fits();
+      await page.locator('[data-exit-focus]').click();
       const stacked = await page.evaluate(() => {
         const panelNames = ['.manuscript', '#storyboard-panel', '#wiki-panel'];
         const panels = panelNames.map(name => {
@@ -366,11 +306,11 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     await page.route(saveRoute, route => acceptSaves ? route.continue() : route.fulfill({ status: 503, body: 'Unavailable' }));
     for (const mode of ['normal', 'standard-focus', 'typewriter']) {
       if (mode === 'normal') {
-        await layout('[data-hide-manuscript-controls]');
-        await layout('[data-hide-toolbar]');
+        await toggleMenu('manuscript');
+        await toggleMenu('toolbar');
       } else {
         await page.locator('[data-focus-toggle]').click();
-        await page.locator(`[data-${mode}-toggle]`).click();
+        if (mode === 'typewriter') await lock.click();
       }
       acceptSaves = false;
       const draft = `${original}\nUnsaved ${mode} layout draft.`;
@@ -398,7 +338,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
           return window.verwritySaveActiveScene();
         }, expectedDraft), false);
       }
-      await workspaceAction('.writing-restore-controls [data-restore-default-layout]');
+      await reset();
       assert.equal(await page.evaluate(() => window.verwrityEditor.getText()), expectedDraft, 'Reset keeps live manuscript edits, including an unsaved draft');
       if (mode === 'typewriter') {
         await page.waitForFunction(() => document.querySelector('[data-save-status]').dataset.state === 'error');
@@ -419,7 +359,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 
     const legacyPage = await browser.newPage({ viewport: { width: 1920, height: 900 } });
     await legacyPage.addInitScript(() => localStorage.setItem('verwrity-workspace-layout-v1', JSON.stringify({
-      typewriterMode: false, maximized: false,
+      typewriterMode: false, preferredFocus: 'typewriter', toolbarHidden: true, maximized: false,
       normalPanels: { storyboard: true, wiki: false },
       typewriterPanels: { storyboard: false, wiki: true },
     })));
@@ -431,13 +371,12 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
       await legacyPage.waitForFunction(() => !document.querySelector('[data-recovery-dialog]'));
       await legacyPage.waitForFunction(() => Boolean(window.verwrityEditor));
     }
+    assert(await legacyPage.locator('.toolbar').isVisible(), 'Retired global toolbar flags do not leak into Normal');
     await legacyPage.locator('[data-focus-toggle]').click();
-    await legacyPage.locator('[data-typewriter-toggle]').click();
-    assert.equal(await legacyPage.locator('body').getAttribute('data-editor-maximized'), 'true', 'Older layout settings gain the new Typewriter default');
-    await workspaceAction('[data-restore-editor]', legacyPage);
+    assert.equal(await legacyPage.locator('[data-caret-movement-toggle]').getAttribute('aria-pressed'), 'true');
     assert(await legacyPage.locator('#storyboard-panel').isVisible(), 'Older Typewriter panel preferences survive migration');
     assert.equal(await legacyPage.locator('#wiki-panel').isVisible(), false);
-    await legacyPage.locator('[data-focus-toggle]').click();
+    await legacyPage.locator('[data-exit-focus]').click();
     assert.equal(await legacyPage.locator('#storyboard-panel').isVisible(), false, 'Older normal panel preferences also survive');
     assert(await legacyPage.locator('#wiki-panel').isVisible());
     await legacyPage.close();

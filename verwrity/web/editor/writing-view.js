@@ -191,6 +191,7 @@ export class WritingView {
   updatePageNumbers() {
     const wordCount = (text) => (text.match(/\S+/gu) || []).length;
     const sceneWordCount = wordCount(this.editor.getText({ blockSeparator: "\n\n" }));
+    const projectWordCount = document.querySelector("[data-manuscript-word-count]")?.textContent ?? String(sceneWordCount);
     const counts = [];
     const footers = [...this.editor.view.dom.querySelectorAll(".rm-page-break .rm-page-footer")];
     const footerTops = footers.map((footer) => footer.getBoundingClientRect().top);
@@ -244,8 +245,8 @@ export class WritingView {
           const number = document.createElement("span");
           const pageIndex = row * 2 + column;
           const pageWords = counts[pageIndex] || 0;
-          number.textContent = `${pageIndex + 1} / ${pageWords} / ${sceneWordCount}`;
-          number.title = `Page ${pageIndex + 1} / ${pageWords} words on this page / ${sceneWordCount} words in this scene`;
+          number.textContent = `${pageIndex + 1} / ${pageWords} / ${sceneWordCount} / ${projectWordCount}`;
+          number.title = `Page ${pageIndex + 1} / ${pageWords} words on this page / ${sceneWordCount} words in this scene / ${projectWordCount} words in this project`;
           number.style.left = `${column * (paperWidth + gap) + paperWidth / 2}px`;
           number.style.top = `${row * (paperHeight + gap) + paperHeight - parseFloat(this.stage.style.getPropertyValue("--paper-bottom")) / 2}px`;
           this.spreadNumbers.append(number);
@@ -260,9 +261,11 @@ export class WritingView {
       if (number) number.textContent = String(index + 1);
       const pageCount = footer.querySelector(".verwrity-page-word-count");
       const sceneCount = footer.querySelector(".verwrity-scene-word-count");
+      const projectCount = footer.querySelector(".verwrity-project-word-count");
       const pageWords = counts[index] || 0;
       if (pageCount) { pageCount.textContent = String(pageWords); pageCount.title = `Words on page ${index + 1}`; }
       if (sceneCount) { sceneCount.textContent = String(sceneWordCount); sceneCount.title = "Words in this scene"; }
+      if (projectCount) projectCount.textContent = projectWordCount;
     });
   }
 

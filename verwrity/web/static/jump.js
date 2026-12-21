@@ -105,7 +105,7 @@ input.addEventListener("keydown", event => {
 document.addEventListener("keydown", event => {
   if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== "k"
       || event.isComposing || event.defaultPrevented || document.querySelector("dialog[open]")
-      || document.body.dataset.editorMaximized === "true") return;
+      || document.body.dataset.toolbarHidden === "true") return;
   event.preventDefault();
   openJump("all");
 });
