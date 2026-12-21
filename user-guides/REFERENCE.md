@@ -210,6 +210,8 @@ Each remote voice has its own disclosure in AI Models. Saving your acknowledgeme
 
 In **Settings → AI Models → LLM**, choose the API format your text-model server supports. Enter its address, model name and any required key. The OpenAI-compatible option also works with local servers that use that format.
 
+For **OpenAI**, use a key from the organisation where you claimed your API credits. On Windows or Linux, set `OPENAI_API_KEY` before starting Verwrity. If you already keep the key in a private file as a single `OPENAI_API_KEY=...` line, you can put that file’s full path in `.env.openai-path` in Verwrity’s working folder instead. While that file is present Verwrity only uses the key it points to. Choose OpenAI, keep `gpt-6.2-sol` or enter another Responses API model, tick the box if you’re happy to send text to OpenAI, then save. Check your API billing settings as usage beyond your credits may cost money.
+
 If you use **OpenRouter**, choose it in the dropdown and Verwrity fills in the API address. Enter your OpenRouter API key and copy the full model ID, including the part before the slash. Tick the box to allow Verwrity to send the selected project text to OpenRouter, then save your settings. [OpenRouter model list](https://openrouter.ai/models)
 
 For example, a local llama.cpp server may listen at `http://localhost:8081`; Verwrity handles the usual API path for that configuration. You still need to start the model server separately. Verwrity connects to it rather than loading a GGUF model itself.

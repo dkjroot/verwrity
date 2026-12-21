@@ -461,12 +461,13 @@
     <section data-ai-panel="llm" hidden>
       <p>Choose a hosted service or the API format your server supports.</p>
       <form data-ai-llm-form>
-        <label>API standard<select name="standard" data-llm-standard><option value="openai_compatible">OpenAI-compatible</option><option value="openrouter">OpenRouter</option><option value="anthropic">Anthropic Messages</option><option value="google">Google Gemini</option></select></label>
+        <label>API standard<select name="standard" data-llm-standard><option value="openai_compatible">OpenAI-compatible</option><option value="openai">OpenAI</option><option value="openrouter">OpenRouter</option><option value="anthropic">Anthropic Messages</option><option value="google">Google Gemini</option></select></label>
+        <p class="muted" data-llm-openai-help hidden>Verwrity uses OPENAI_API_KEY on the server. Check that your key belongs to the organisation with your API credits. Usage beyond those credits may cost money.</p>
         <p class="muted" data-llm-openrouter-help hidden>Copy the full model ID from the <a href="https://openrouter.ai/models" target="_blank" rel="noopener noreferrer">OpenRouter model list</a> and enter your OpenRouter API key below.</p>
         <label>API base URL<input name="endpoint" type="url" required autocomplete="url" placeholder="http://localhost:port"></label>
         <label>Model name<input name="model" type="text" maxlength="256" required autocomplete="off" placeholder="Model name expected by the endpoint"></label>
         <label>API key or token<input name="token" type="password" autocomplete="new-password"></label>
-        <p class="muted">Your saved token belongs to this API format and server address. Change either and you'll need to enter the token again.</p>
+        <p class="muted" data-llm-token-help>Your saved token belongs to this API format and server address. Change either and you'll need to enter the token again.</p>
         <label class="ai-consent"><input name="forget_token" type="checkbox"> Remove the saved API token</label>
         <p class="ai-remote-disclosure" data-llm-disclosure></p>
         <label class="ai-consent" data-llm-consent-row><input name="remote_consent" type="checkbox"> <span data-llm-consent-label>I understand that questions and manuscript tasks send project text to this online provider.</span></label>

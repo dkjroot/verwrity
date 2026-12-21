@@ -8,7 +8,7 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 from urllib.parse import urlparse
 
-from verwrity.ai.llm import DEFAULT_ENDPOINTS, LLMRegistry, _is_loopback, normalize_endpoint
+from verwrity.ai.llm import DEFAULT_ENDPOINTS, LLMRegistry, _is_loopback, normalize_endpoint, openai_key
 from verwrity.ai.models import KokoroModelInstaller
 from verwrity.ai.tts import TTSRegistry
 from verwrity.ai.stt import STTRegistry, SHORTCUTS, checked_endpoint, api_key_service, require_api_key
@@ -141,7 +141,7 @@ class UserAISettings:
             "token": "",
             "token_endpoint": "",
             "token_standard": "",
-            "token_configured": bool(llm["token"]),
+            "token_configured": bool(openai_key()) if llm["standard"] == "openai" else bool(llm["token"]),
             "remote_consent": (not _is_loopback(str(llm["endpoint"]))
                                and llm["remote_consent_endpoint"] == llm["endpoint"]),
             "remote_consent_endpoint": "",
@@ -189,7 +189,7 @@ class UserAISettings:
             raise ValueError("Choose a supported LLM API standard")
         provider = registry.get(standard)
         endpoint = values.get("endpoint", current["endpoint"])
-        if standard == "openrouter" and standard != current["standard"] and "endpoint" not in values:
+        if standard in {"openai", "openrouter"} and standard != current["standard"] and "endpoint" not in values:
             endpoint = provider.default_endpoint
         model = values.get("model", current["model"])
         if not isinstance(endpoint, str) or not endpoint.strip() or len(endpoint) > 2048:
@@ -197,6 +197,11 @@ class UserAISettings:
         if not isinstance(model, str) or len(model) > 256:
             raise ValueError("Enter a model name up to 256 characters")
         endpoint, model = normalize_endpoint(endpoint.strip().rstrip("/"), standard), model.strip()
+        if standard == "openai":
+            if endpoint != DEFAULT_ENDPOINTS["openai"]:
+                raise ValueError("OpenAI requires https://api.openai.com/v1.")
+            if values.get("token") or not openai_key():
+                raise ValueError("Set OPENAI_API_KEY on the server or check your OpenAI key file.")
         parsed = urlparse(endpoint)
         if parsed.scheme not in {"http", "https"} or not parsed.hostname or parsed.username or parsed.password:
             raise ValueError("Enter a valid HTTP or HTTPS model endpoint URL")
@@ -219,7 +224,7 @@ class UserAISettings:
                    "token_endpoint": endpoint if token.strip() else current["token_endpoint"],
                    "token_standard": standard if token.strip() else current["token_standard"],
                    "remote_consent_endpoint": current["remote_consent_endpoint"]}
-        if values.get("forget_token") is True:
+        if standard == "openai" or values.get("forget_token") is True:
             updated["token"] = ""
             updated["token_endpoint"] = endpoint
             updated["token_standard"] = standard
@@ -231,6 +236,8 @@ class UserAISettings:
             updated["token"] = ""
             updated["token_endpoint"] = endpoint
             updated["token_standard"] = standard
+        if standard == "openai" and current["standard"] != standard:
+            updated["remote_consent_endpoint"] = ""
         if "remote_consent" in values:
             if not isinstance(values["remote_consent"], bool):
                 raise ValueError("Remote manuscript consent must be checked explicitly")

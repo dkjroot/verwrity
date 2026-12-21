@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import json
 import ipaddress
+import os
+from pathlib import Path
 import socket
 import ssl
 from collections.abc import Iterator
@@ -70,6 +72,7 @@ def _request_error(error: Exception) -> LLMRequestError:
 
 
 DEFAULT_ENDPOINTS = {
+    "openai": "https://api.openai.com/v1",
     "openai_compatible": "https://api.openai.com/v1",
     "openrouter": "https://openrouter.ai/api/v1",
     "anthropic": "https://api.anthropic.com",
@@ -114,6 +117,32 @@ def normalize_endpoint(endpoint: str, standard_id: str) -> str:
     return urlunparse(parsed._replace(scheme=scheme, path=path, params=""))
 
 
+def openai_key() -> str:
+    """An explicit local key file takes precedence. Never silently switch accounts."""
+    pointer = Path(".env.openai-path")
+    try:
+        if pointer.exists():
+            source = Path(pointer.read_text(encoding="utf-8-sig").strip())
+            for line in source.read_text(encoding="utf-8-sig").splitlines():
+                name, _, value = line.partition("=")
+                if name.strip() == "OPENAI_API_KEY":
+                    return value.strip().strip("\"'")
+            return ""
+    except (OSError, ValueError):
+        return ""
+    return os.environ.get("OPENAI_API_KEY", "").strip()
+
+
+def _openai_request(base: str, model: str, prompt: str, headers: dict, *, stream: bool):
+    if base != DEFAULT_ENDPOINTS["openai"]:
+        raise LLMConfigurationError("OpenAI requires https://api.openai.com/v1.")
+    key = openai_key()
+    if not key:
+        raise LLMConfigurationError("Set OPENAI_API_KEY or check your OpenAI key file.")
+    headers["Authorization"] = f"Bearer {key}"
+    return f"{base}/responses", {"model": model, "input": prompt, "store": False, "stream": stream}
+
+
 class _NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
@@ -145,7 +174,9 @@ class HTTPChatClient:
             raise LLMConfigurationError("Enter the model name required by your endpoint.")
         base = endpoint.rstrip("/")
         headers = {"Content-Type": "application/json", "Accept": "application/json"}
-        if self.standard_id in OPENAI_CHAT_STANDARDS:
+        if self.standard_id == "openai":
+            url, body = _openai_request(base, model, prompt, headers, stream=False)
+        elif self.standard_id in OPENAI_CHAT_STANDARDS:
             if self.standard_id == "openrouter" and not token:
                 raise LLMConfigurationError("Enter an OpenRouter API key in LLM settings.")
             url = f"{base}/chat/completions"
@@ -177,7 +208,12 @@ class HTTPChatClient:
             payload = json.loads(raw)
             if self.standard_id == "openrouter" and isinstance(payload, dict) and payload.get("error"):
                 raise LLMRequestError("OpenRouter could not complete the request. Try again or choose another model.")
-            if self.standard_id in OPENAI_CHAT_STANDARDS:
+            if self.standard_id == "openai":
+                if payload["status"] != "completed":
+                    raise LLMRequestError("OpenAI did not finish the response.")
+                content = "\n".join(part["text"] for item in payload["output"] if item["type"] == "message"
+                                    for part in item["content"] if part["type"] == "output_text")
+            elif self.standard_id in OPENAI_CHAT_STANDARDS:
                 choice = payload["choices"][0]
                 if self.standard_id == "openrouter" and isinstance(choice, dict) and choice.get("finish_reason") == "error":
                     raise LLMRequestError("OpenRouter could not complete the request. Try again or choose another model.")
@@ -210,7 +246,9 @@ class HTTPChatClient:
             raise LLMConfigurationError("Enter the model name required by your endpoint.")
         base = endpoint.rstrip("/")
         headers = {"Content-Type": "application/json", "Accept": "text/event-stream"}
-        if self.standard_id in OPENAI_CHAT_STANDARDS:
+        if self.standard_id == "openai":
+            url, body = _openai_request(base, model, prompt, headers, stream=True)
+        elif self.standard_id in OPENAI_CHAT_STANDARDS:
             if self.standard_id == "openrouter" and not token:
                 raise LLMConfigurationError("Enter an OpenRouter API key in LLM settings.")
             url = f"{base}/chat/completions"
@@ -240,6 +278,8 @@ class HTTPChatClient:
                     if not line:
                         if event_data:
                             delta = self._stream_delta("\n".join(event_data))
+                            if delta is None:
+                                return
                             if delta:
                                 yield delta
                             event_data = []
@@ -247,12 +287,25 @@ class HTTPChatClient:
                         event_data.append(line[5:].lstrip())
                 if event_data:
                     delta = self._stream_delta("\n".join(event_data))
+                    if delta is None:
+                        return
                     if delta:
                         yield delta
+                if self.standard_id == "openai":
+                    raise LLMRequestError("OpenAI disconnected before finishing the response.")
         except (HTTPError, URLError, TimeoutError, OSError, ValueError, KeyError, IndexError, TypeError) as error:
             raise _request_error(error) from error
 
-    def _stream_delta(self, data: str) -> str:
+    def _stream_delta(self, data: str) -> str | None:
+        """None marks a completed Responses API stream."""
+        if self.standard_id == "openai":
+            event = json.loads(data)
+            kind = event["type"]
+            if kind == "response.completed":
+                return None
+            if kind in {"response.failed", "response.incomplete", "error"}:
+                raise LLMRequestError("OpenAI did not finish the response.")
+            return event["delta"] if kind == "response.output_text.delta" else ""
         if data == "[DONE]":
             return ""
         try:
@@ -275,6 +328,7 @@ class LLMRegistry:
 
     def __init__(self, clients: list[ChatClient] | None = None) -> None:
         defaults = [
+            HTTPChatClient("openai", "OpenAI", DEFAULT_ENDPOINTS["openai"]),
             HTTPChatClient("openai_compatible", "OpenAI-compatible", DEFAULT_ENDPOINTS["openai_compatible"]),
             HTTPChatClient("openrouter", "OpenRouter", DEFAULT_ENDPOINTS["openrouter"]),
             HTTPChatClient("anthropic", "Anthropic Messages", DEFAULT_ENDPOINTS["anthropic"]),

@@ -112,7 +112,13 @@ function silentWav() {
     await page.waitForFunction(() => document.querySelector('[data-ai-settings-status]').textContent === "");
     await dialog.locator('[data-ai-tab="llm"]').click();
     const llm = dialog.locator("[data-ai-llm-form]");
+    await llm.locator('[name="standard"]').selectOption("openai");
+    assert.equal(await llm.locator('[name="endpoint"]').isEditable(), false);
+    assert.equal(await llm.locator('[name="model"]').inputValue(), "gpt-6.2-sol");
+    assert.equal(await llm.locator('[name="token"]').isVisible(), false);
+    assert.equal(await llm.locator('[name="remote_consent"]').isChecked(), false);
     await llm.locator('[name="standard"]').selectOption("openrouter");
+    assert.equal(await llm.locator('[name="token"]').isVisible(), true);
     assert.equal(await llm.locator('[name="endpoint"]').inputValue(), "https://openrouter.ai/api/v1");
     assert.equal(await llm.locator("[data-llm-openrouter-help]").isVisible(), true);
     assert.equal(await llm.locator('[name="remote_consent"]').isChecked(), false);

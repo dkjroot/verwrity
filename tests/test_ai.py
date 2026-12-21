@@ -206,6 +206,19 @@ class AIModelsTest(unittest.TestCase):
         self.assertFalse(result["token_configured"])
         self.assertFalse(result["remote_consent"])
 
+    @patch("verwrity.ai.settings.openai_key", return_value="private-test-key")
+    def test_openai_requires_consent_and_keeps_key_off_disk(self, key):
+        values = {"standard": "openai", "model": "gpt-6.2-sol"}
+        self.assertEqual(self.client.post("/ai/models/llm", json=values).status_code, 400)
+        values["remote_consent"] = True
+        saved = self.client.post("/ai/models/llm", json=values)
+        self.assertEqual(saved.status_code, 200)
+        self.assertTrue(saved.json["token_configured"])
+        self.assertNotIn(b"private-test-key", saved.data)
+        self.assertEqual(self.app.extensions["ai_settings"].load(self.app.config["USER_ID"])["llm"]["token"], "")
+        values["endpoint"] = "https://example.org"
+        self.assertEqual(self.client.post("/ai/models/llm", json=values).status_code, 400)
+
     def test_openrouter_option_uses_default_endpoint_and_keeps_key_private(self):
         self.assertIn(b'<option value="openrouter">OpenRouter</option>', self.client.get("/").data)
         values = {"standard": "openrouter", "model": "example/model", "token": "openrouter-secret"}
@@ -444,6 +457,32 @@ class AIModelsTest(unittest.TestCase):
 
 
 class LLMHTTPClientTest(unittest.TestCase):
+    @patch("verwrity.ai.llm.build_opener")
+    @patch("verwrity.ai.llm.openai_key", return_value="synthetic")
+    def test_openai_responses(self, key, build):
+        client = LLMRegistry().get("openai")
+        args = (client.default_endpoint, "gpt-6.2-sol", "", "prompt")
+        opener = build.return_value
+        with self.assertRaises(ValueError):
+            client.complete("https://example.org", *args[1:])
+        opener.open.assert_not_called()
+        delta = b'data: {"type":"response.output_text.delta","delta":"reply"}\n\n'
+        opener.open.side_effect = [
+            BytesIO(b'{"status":"completed","output":[{"type":"reasoning"},{"type":"message","content":[{"type":"output_text","text":"reply"}]}]}'),
+            BytesIO(delta + b'data: {"type":"response.completed"}\n\n'),
+            BytesIO(delta),
+        ]
+        self.assertEqual(client.complete(*args), "reply")
+        self.assertEqual(list(client.stream(*args)), ["reply"])
+        for stream, call in enumerate(opener.open.call_args_list):
+            request = call.args[0]
+            self.assertEqual(request.full_url, "https://api.openai.com/v1/responses")
+            self.assertEqual(request.get_header("Authorization"), "Bearer synthetic")
+            self.assertEqual(json.loads(request.data), {"input": "prompt", "model": args[1],
+                                                       "stream": bool(stream), "store": False})
+        with self.assertRaises(LLMRequestError):
+            list(client.stream(*args))
+
     def test_provider_failures_explain_status_without_exposing_private_response(self):
         cases = [
             (400, {"error": {"details": [{"reason": "API_KEY_INVALID"}]}}, "invalid or expired"),

@@ -150,6 +150,15 @@ function isLocalEndpoint(value) {
 }
 
 function updateLLMDisclosure() {
+  const openai = llmForm.elements.namedItem("standard").value === "openai";
+  llmForm.elements.namedItem("endpoint").readOnly = openai;
+  llmForm.querySelector("[data-llm-openai-help]").hidden = !openai;
+  llmForm.querySelector("[data-llm-token-help]").hidden = openai;
+  for (const name of ["token", "forget_token"]) {
+    const field = llmForm.elements.namedItem(name);
+    field.disabled = openai;
+    field.closest("label").hidden = openai;
+  }
   const endpoint = llmForm.elements.namedItem("endpoint").value.trim();
   const local = isLocalEndpoint(endpoint);
   llmForm.querySelector("[data-llm-openrouter-help]").hidden = llmForm.elements.namedItem("standard").value !== "openrouter";
@@ -220,6 +229,11 @@ async function loadSettings() {
 llmForm?.elements.namedItem("standard")?.addEventListener("change", (event) => {
   const standard = llmStandards.get(event.target.value);
   if (standard) llmForm.elements.namedItem("endpoint").value = standard.default_endpoint;
+  const model = llmForm.elements.namedItem("model");
+  if (event.target.value === "openai") model.value = "gpt-6.2-sol";
+  else if (model.value === "gpt-6.2-sol") model.value = "";
+  llmForm.elements.namedItem("token").value = "";
+  llmForm.elements.namedItem("forget_token").checked = false;
   llmForm.elements.namedItem("token").placeholder = "";
   llmForm.elements.namedItem("remote_consent").checked = false;
   updateLLMDisclosure();
