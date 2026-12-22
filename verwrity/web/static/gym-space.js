@@ -106,8 +106,16 @@ export function chimes() {
   }
   return {
     toggle(on) {
-      if (on) { audio = new AudioContext(); note(0,0); }
-      else { audio?.close(); audio = null; }
+      if (!on) {
+        audio?.close();
+        audio = null;
+      } else if (!audio) {
+        // Audio is optional even when enabled by default. A browser that
+        // blocks Web Audio must never block the first prompt.
+        try { audio = new AudioContext(); }
+        catch { return false; }
+      }
+      return !!audio;
     },
     play(step, completed = false) {
       if (!audio) return;

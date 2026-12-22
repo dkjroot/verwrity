@@ -85,21 +85,21 @@ Verwrity remembers Normal and Focus separately in this browser. All five setting
 
 ### Creativity Gym
 
-On Windows and Linux, click **Gym** (the little star on the toolbar) and start typing. You go straight into a random exercise. The three games are shuffled each time round, so you get a go at each before any repeats. No extra setup, AI model or internet connection needed. The planets use Three.js and WebGL 2. If your browser can't draw them, you can still write.
+On Windows and Linux, press **Alt+G** or click **Gym** (the little star on the toolbar) and start typing. You go straight into a random exercise. The three games are shuffled each time round, so you get a go at each before any repeats. Press **Alt+G** again to go back to your novel. No extra setup, AI model or internet connection needed. The planets use Three.js and WebGL 2. If your browser can't draw them, you can still write.
 
 Enter on the last answer takes you straight on. Start typing during the flight if you're impatient. **Fly on** (Ctrl+Enter or Cmd+Enter) skips to another game at any point. Want a particular game? Open **Star map** and pick a planet, or try **How are you feeling?** Picking a planet or a mood starts a fresh shuffle with that game first.
 
-Press Escape or click the sliders for **Game options**. That's where you'll find **New prompt** and the extras below.
+Press Escape or click the sliders for **Game options**. That's where you'll find **New prompt** and the extras below. Tab and Shift+Tab move between choices. Enter picks one. Escape closes the panel.
 
-- **Five Words** gives you five goes at a question. A word, a phrase, something completely daft, whatever you like. Press Enter to move on, or pass. Click a star to change an answer.
-- **Character in a Flash** asks for a name, a nationality and two more details. **Classic four** always finishes with a personality trait and a turning point. On the fourth question you can click **Extra question** instead of pressing Enter for one more go.
+- **Five Words** gives you five goes at a question. A word, a phrase, something completely daft, whatever you like. Press Enter to move on, or pass. Use **Alt+Up** to go back one answer in either short game, or click a star.
+- **Character in a Flash** asks for a name, a nationality and two more details. **Classic four** always finishes with a personality trait and a turning point. On the fourth question press **+** for an extra question, or Enter to fly on. The number pad works too. If you need a literal plus sign in that fourth answer, paste it.
 - **Into the Void** lets you ramble on for as long as you like. Hide the prompt, try a minute's sprint or switch on **Fade lines** if you keep fiddling with the last paragraph. Enter starts a paragraph. You decide when to fly on.
 
-Click **Last stop** to read back what you just wrote. The heart beside it keeps that piece, even if you've already started typing the next one. **Love it** saves a scene in a separate **Writing Exercises** project in your library. Your novel stays open. If you miss the heart, click the little clock or press **Alt+H**. **Recent** includes unfinished attempts you've moved on from. Open one and click its heart. **Loved** shows the pieces you've kept.
+Press **Alt+R** to read back your last stop. **Alt+L** loves that piece, even if you've already started typing the next one. **Love it** saves a scene in a separate **Writing Exercises** project in your library. Your novel stays open. If you miss the heart, click the little clock or press **Alt+H**. **Recent** includes unfinished attempts you've moved on from. Open one and click its heart. **Loved** shows the pieces you've kept.
 
 Recent only lasts while this page is open. You can go back to your novel and pop into the gym again, but changing scene, reloading or closing the tab can lose anything you haven't loved. **Clear and return** forgets the unsaved pieces straight away once you confirm. It leaves Loved alone.
 
-The speaker switches on little musical notes. The orbit button turns motion off. Escape pauses a round or closes the history panel.
+Sound and motion start on unless you've asked your computer for reduced motion, in which case you still get sound. **Alt+S** switches sound on or off. **Alt+M** does the same for motion. The Gym remembers your choices until you leave or reload the desk page.
 
 ### Speed reader
 

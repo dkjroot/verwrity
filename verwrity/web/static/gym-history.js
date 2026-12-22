@@ -79,6 +79,10 @@ export function exerciseHistory(project, celebrate) {
           }
         }
       },"g-heart");
+      if (compact) {
+        love.setAttribute("aria-keyshortcuts","Alt+l");
+        love.title = "Love last stop (Alt+L)";
+      }
       love.disabled = !!entry.busy;
     }
     if (entry.failed) add(parent,"p",entry.failed,"g-error").role = "alert";

@@ -208,6 +208,7 @@
 #gym [data-options] { margin-bottom:14px; padding-bottom:14px; border-bottom:1px solid var(--edge); }
 #gym [data-options] [aria-pressed="true"]::before { content:"✓"; color:var(--accent); }
 #gym [data-panel] p { margin:16px 0; }
+#gym [data-keys] { margin:22px 0; color:#cdd4ee; font-size:14px; line-height:1.8; }
 #gym details { padding:16px 0; border-block-start:1px solid var(--edge); }
 #gym summary { cursor:pointer; overflow-wrap:anywhere; }
 #gym details pre { max-height:42vh; user-select:text; }

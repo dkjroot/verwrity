@@ -17,8 +17,8 @@ const games = [...gym.querySelectorAll(".g-name")].map(node => node.textContent)
 const modes = games.map((_,id) => id);
 let nextGame = shuffleBag(modes);
 let round, viewport, returnFocus, lastInput, panelFocus;
-let reduced = motion.matches, sounding = false, classic = false;
-let remaining = 0, tick = 0, clock;
+let reduced = motion.matches, sounding = true, classic = false;
+let remaining = 0, tick = 0, clock, bonusHeld = false;
 
 function celebrate(node, n) {
   const rect = node.getBoundingClientRect();
@@ -89,7 +89,7 @@ function exit(clear = false) {
   if (clear) { clearRound(); shelf.reset(); }
   else leaveRound();
   gym.close();
-  if (sounding) get("sound").click();
+  sound.toggle(false);
   syncPlayback();
   const editor = document.querySelector("[data-rich-editor] [contenteditable=true]");
   const destination = returnFocus?.isConnected ? returnFocus : editor || opening;
@@ -97,13 +97,25 @@ function exit(clear = false) {
   returnFocus = null;
   window.verwrityEditor?.restoreViewPosition(viewport);
 }
-opening.addEventListener("pointerdown", () => { lastInput = document.activeElement; });
-opening.addEventListener("click", event => {
-  returnFocus = event.detail && lastInput?.matches("textarea,input,[contenteditable=true]") ? lastInput : null;
+function openGym(origin) {
+  returnFocus = origin?.matches("textarea,input,[contenteditable=true]") ? origin : null;
   lastInput = null;
   viewport = window.verwrityEditor?.captureViewPosition();
   gym.showModal();
+  setSound(sounding);
   start(nextGame());
+}
+opening.addEventListener("pointerdown", () => { lastInput = document.activeElement; });
+opening.addEventListener("click", event => openGym(event.detail ? lastInput : null));
+function altShortcut(event) {
+  return event.altKey && !event.shiftKey && !event.ctrlKey && !event.metaKey &&
+    !event.getModifierState("AltGraph") && !event.isComposing && !event.defaultPrevented;
+}
+document.addEventListener("keydown", event => {
+  if (!altShortcut(event) || event.key.toLowerCase() !== "g" || opening.disabled ||
+      document.querySelector("dialog[open]") || document.body.dataset.toolbarHidden === "true") return;
+  event.preventDefault();
+  if (!event.repeat) openGym(document.activeElement);
 });
 get("exit").onclick = () => exit();
 get("clear-exit").onclick = async () => {
@@ -114,14 +126,18 @@ get("clear-exit").onclick = async () => {
 };
 get("motion").onclick = () => { reduced = !reduced; syncPlayback(); };
 motion.addEventListener("change", () => { reduced = motion.matches; syncPlayback(); });
-get("sound").onclick = () => {
-  sounding = !sounding;
+function setSound(on) {
+  sounding = sound.toggle(on);
   get("sound").setAttribute("aria-pressed",sounding);
-  sound.toggle(sounding);
+}
+get("sound").onclick = () => {
+  setSound(!sounding);
+  if (sounding) sound.play(0);
 };
 for (const event of ["blur","focus"]) window.addEventListener(event, syncPlayback);
 document.addEventListener("visibilitychange", syncPlayback);
 window.addEventListener("pagehide", () => {
+  sound.toggle(false);
   if (drawer.open) drawer.close();
   panel.replaceChildren();
   shelf.reset(); clearRound();
@@ -208,7 +224,19 @@ get("next").onclick = () => {
   prompt();
 };
 input.onkeydown = event => {
-  if (event.isComposing || event.key !== "Enter" || event.shiftKey) return;
+  if (event.isComposing || event.defaultPrevented) return;
+  // Both Shift+= and the number pad produce "+". Only reserve it while
+  // the extra question is offered. A held key must not fill the next answer.
+  if (event.key === "+" && !event.ctrlKey && !event.metaKey && !event.altKey &&
+      (!get("bonus").hidden || (event.repeat && bonusHeld))) {
+    event.preventDefault();
+    if (!event.repeat) {
+      bonusHeld = true;
+      get("bonus").click();
+    }
+    return;
+  }
+  if (event.key !== "Enter" || event.shiftKey || event.altKey) return;
   const advance = event.ctrlKey || event.metaKey;
   if (!advance && round.mode === 2 && !event.repeat) return;
   event.preventDefault();
@@ -217,6 +245,8 @@ input.onkeydown = event => {
   if (advance || round.index === round.answers.length-1) finish();
   else get("next").click();
 };
+input.addEventListener("keyup", () => { bonusHeld = false; });
+input.addEventListener("blur", () => { bonusHeld = false; });
 input.oninput = () => {
   space.land();
   const { index, answers, mode } = round;
@@ -341,6 +371,7 @@ function dismiss() {
   if (shelf.busy) return;
   drawer.close();
   get("options").hidden = true;
+  get("keys").hidden = true;
   panel.replaceChildren();
   if (round) renderWake();
   panelFocus?.focus({preventScroll:true});
@@ -363,6 +394,7 @@ function escape() {
   if (drawer.open) { dismiss(); return; }
   if (!round) { exit(); return; }
   get("options").hidden = false;
+  get("keys").hidden = false;
   popup("Game options");
   button(panel,"Resume",dismiss);
   button(panel,"Fly on",() => { dismiss(); finish(); });
@@ -373,12 +405,30 @@ get("settings").onclick = escape;
 for (const dialog of [gym,drawer]) dialog.addEventListener("cancel", e => {
   e.preventDefault(); escape();
 });
+const controls = {g:"exit",s:"sound",m:"motion",r:"reread",arrowup:"prev",h:"history",l:"reward"};
 gym.addEventListener("keydown", event => {
   event.stopPropagation();
+  if (event.isComposing || event.defaultPrevented) return;
   if (event.key === "Tab") space.land();
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") event.preventDefault();
-  if (event.altKey && event.key.toLowerCase() === "h") {
-    event.preventDefault();
-    if (drawer.open) dismiss(); else get("history").click();
+  if (!altShortcut(event)) return;
+  const key = event.key.toLowerCase();
+  if (!Object.hasOwn(controls,key)) return;
+  if (drawer.open && get("options").hidden) {
+    if (key === "h") {
+      event.preventDefault();
+      if (!event.repeat) dismiss();
+    }
+    return;
   }
+  const control = get(controls[key]);
+  if (control.closest("[hidden]")) return;
+  event.preventDefault();
+  if (event.repeat) return;
+  // These shortcuts are shown in Game options. Dismissing it rebuilds
+  // the last heart, so resolve that particular button afterwards.
+  if (drawer.open) dismiss();
+  if (drawer.open) return;
+  if (key === "l") control.querySelector(".g-heart")?.click();
+  else control.click();
 });

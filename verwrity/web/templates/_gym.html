@@ -3,12 +3,12 @@
   <canvas aria-hidden="true"></canvas>
   <div class="g-stage">
     <div class="g-bar">
-      <button data-exit aria-label="Back to my novel" title="Back to my novel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H3m8-8-8 8 8 8"/></svg><span>Back to my novel</span></button>
+      <button data-exit aria-label="Back to my novel" title="Back to my novel (Alt+G)" aria-keyshortcuts="Alt+g"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H3m8-8-8 8 8 8"/></svg><span>Back to my novel</span></button>
       <button data-games hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="15" r="2"/><circle cx="13" cy="5" r="2"/><circle cx="19" cy="18" r="2"/><path d="M6 13l6-6m2 0 4 9M7 16l10 2"/></svg>Star map</button>
       <span class="g-spacer"></span>
       <button data-settings aria-label="Game options" title="Game options (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h4m4 0h12M2 18h12m4 0h4M8 3v6m8 6v6"/></svg></button>
-      <button data-sound aria-label="Sound" title="Sound" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9h5l5-5v16l-5-5H2zM16 8q4 4 0 8m3-11q7 7 0 14"/><path class="g-slash" d="M2 2l20 20"/></svg></button>
-      <button data-motion aria-label="Motion" title="Motion" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><ellipse cx="12" cy="12" rx="12" ry="5" transform="rotate(-35 12 12)"/><path class="g-slash" d="M2 2l20 20"/></svg></button>
+      <button data-sound aria-label="Sound" title="Sound (Alt+S)" aria-keyshortcuts="Alt+s" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9h5l5-5v16l-5-5H2zM16 8q4 4 0 8m3-11q7 7 0 14"/><path class="g-slash" d="M2 2l20 20"/></svg></button>
+      <button data-motion aria-label="Motion" title="Motion (Alt+M)" aria-keyshortcuts="Alt+m" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><ellipse cx="12" cy="12" rx="12" ry="5" transform="rotate(-35 12 12)"/><path class="g-slash" d="M2 2l20 20"/></svg></button>
       <button data-history aria-label="History" title="History (Alt+H)" aria-keyshortcuts="Alt+h"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M3 10a9 9 0 1 1 1 7m8-10v6l4 2"/></svg><span>History</span></button>
     </div>
     <div class="g-content">
@@ -41,9 +41,9 @@
             <textarea dir="auto" rows="1" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" data-gramm="false" aria-label="Your writing" aria-describedby="gym-action" autofocus></textarea>
           </div>
           <div class="g-actions g-helm" id="gym-action">
-            <button data-prev aria-label="Previous answer" title="Previous answer">←</button>
+            <button data-prev aria-label="Previous answer" title="Previous answer (Alt+Up)" aria-keyshortcuts="Alt+ArrowUp">Alt ↑</button>
             <button data-next><span>↵</span> Next</button>
-            <button data-bonus>＋ Extra question</button>
+            <button data-bonus aria-keyshortcuts="Plus" title="Press + for an extra question">+ Extra question</button>
             <button data-finish aria-keyshortcuts="Control+Enter Meta+Enter">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 5 8 7-8 7m9-14 8 7-8 7"/></svg>Fly on <span data-key></span>
             </button>
@@ -52,7 +52,7 @@
         <div data-progress></div>
       </section>
     </div>
-    <div data-wake hidden><button data-reread></button><div data-reward></div></div>
+    <div data-wake hidden><button data-reread aria-keyshortcuts="Alt+r" title="Read last stop (Alt+R)"></button><div data-reward></div></div>
     <div class="g-foot"><span>Recent lasts until you leave or reload this page. Love it to keep it.</span><button data-clear-exit>Clear and return</button></div>
   </div>
   <dialog data-drawer aria-labelledby="gym-panel-title">
@@ -63,6 +63,7 @@
       <button data-deal>New prompt</button><button data-classic aria-pressed="false">Classic four</button>
     </div>
     <div data-panel></div>
+    <p data-keys hidden>Alt+G back to novel · Alt+S sound · Alt+M motion<br>Alt+H history · Alt+R read last stop · Alt+L love last stop</p>
   </dialog>
 </dialog>
 <script type="module" src="{{ url_for('static', filename='gym.js') }}"></script>
