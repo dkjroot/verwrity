@@ -1,6 +1,7 @@
 /* Same browser profile, two open tabs, a reload and an explicit replay. */
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
+const {sparkKey}=require("./gym-keyboard.cjs");
 
 (async () => {
   const browser = await chromium.launch({headless:true});
@@ -22,11 +23,11 @@ const { chromium } = require("playwright");
       await page.bringToFront();
       await page.waitForFunction(()=>window.verwrityEditor);
       await page.evaluate(()=>document.querySelector("#start-dialog")?.close());
-      await page.keyboard.press("Alt+g");
+      await page.keyboard.press(sparkKey("Alt+g"));
       await page.locator("#gym textarea").waitFor();
       openings.push(await page.locator("#gym").getAttribute("data-mode-id"));
-      await page.keyboard.press("Alt+m");
-      await page.keyboard.press("Alt+t");
+      await page.keyboard.press(sparkKey("Alt+m"));
+      await page.keyboard.press(sparkKey("Alt+t"));
       await page.keyboard.press("1");
       await page.locator('#gym[data-mode-id="0"]').waitFor();
       return page.locator("#gym [data-question]").innerText();
@@ -48,7 +49,7 @@ const { chromium } = require("playwright");
     assert(!rest.some(prompt=>questions.includes(prompt)));
     assert.equal(new Set(rest).size,rest.length);
     await second.bringToFront();
-    const press = key=>second.keyboard.press(key);
+    const press = key=>second.keyboard.press(sparkKey(key));
     await press("Alt+t");
     await press("1");
     const replay = second.getByRole("button",{name:"Replay this pack"});

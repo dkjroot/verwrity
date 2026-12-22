@@ -18,7 +18,7 @@
   color:var(--ice);
   text-wrap:balance;
 }
-#gym[data-overlay="expeditions"] [data-panel] [aria-keyshortcuts="Alt+u"] {
+#gym[data-overlay="expeditions"] [data-panel] [data-trip-pace] {
   font:500 1rem system-ui;
   color:var(--ice);
 }

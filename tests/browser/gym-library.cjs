@@ -2,6 +2,7 @@
 // from explicit hearts, including the optional Last Train word bank.
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
+const {sparkKey}=require("./gym-keyboard.cjs");
 
 (async () => {
   const browser = await chromium.launch({headless:true});
@@ -19,7 +20,7 @@ const { chromium } = require("playwright");
     const original = await p.evaluate(()=>verwrityEditor.getText());
     const gym=p.locator("#gym"), input=gym.locator("textarea");
     const get=k=>gym.locator("[data-"+k+"]:visible");
-    const press=k=>p.keyboard.press(k);
+    const press=k=>p.keyboard.press(sparkKey(k));
     const write=value=>p.keyboard.insertText(value);
     const checkFocus=async()=>assert(await input.evaluate(el=>el===document.activeElement));
     const answer=async value=>{ await checkFocus(); await write(value); await press("Enter"); };

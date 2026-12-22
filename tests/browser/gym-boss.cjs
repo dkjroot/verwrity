@@ -1,6 +1,7 @@
 /* Optional bosses. Type, skip, shatter, strike, read back and leave by keyboard. */
 const assert = require("node:assert/strict");
 const {chromium} = require("playwright");
+const {sparkKey}=require("./gym-keyboard.cjs");
 
 (async()=>{
   const browser = await chromium.launch({headless:true});
@@ -19,7 +20,7 @@ const {chromium} = require("playwright");
     page.on("request",r=>requests.push(r.url()+" "+(r.postData() || "")));
     const gym = page.locator("#gym"), input = gym.locator("textarea");
     const boss = gym.locator("[data-boss]");
-    const press = key=>page.keyboard.press(key);
+    const press = key=>page.keyboard.press(sparkKey(key));
     const write = text=>page.keyboard.insertText(text);
     const mode = ()=>gym.getAttribute("data-mode-id");
     const focus = async()=>assert(await input.evaluate(el=>document.activeElement===el));
@@ -64,7 +65,7 @@ const {chromium} = require("playwright");
     assert.match(await boss.innerText(),/1 left/);
     assert.equal(await gym.locator("em.g-cut").count(),2);
     await page.setViewportSize({width:390,height:800});
-    await press("Control+a");
+    await press("ControlOrMeta+a");
     await write("Nobody else brought a spoon.");
     await press("Alt+j");
     assert.match(await boss.innerText(),/Coral crown/);

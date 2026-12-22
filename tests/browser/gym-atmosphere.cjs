@@ -1,6 +1,7 @@
 /* The four freewriting skies use existing editing, history and exit controls. */
 const assert = require("node:assert/strict");
 const {chromium} = require("playwright");
+const {sparkKey}=require("./gym-keyboard.cjs");
 
 (async()=>{
   const browser = await chromium.launch({headless:true});
@@ -18,7 +19,7 @@ const {chromium} = require("playwright");
     await page.evaluate(()=>document.querySelector("#start-dialog")?.close());
     page.on("request",r=>requests.push(r.url()+" "+(r.postData() || "")));
     const gym = page.locator("#gym"), input = gym.locator("textarea");
-    const press = key=>page.keyboard.press(key);
+    const press = key=>page.keyboard.press(sparkKey(key));
     const write = text=>page.keyboard.insertText(text);
     const count = ()=>gym.locator("[data-atmosphere] span+span").innerText();
     async function deal(mode) {

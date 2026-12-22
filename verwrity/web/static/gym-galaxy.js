@@ -1,3 +1,4 @@
+import { shortcut, keyHint } from "./gym-keys.js";
 import { button } from "./gym-history.js";
 import { games, bossModes } from "./gym-decks.js";
 import { heartAtlas } from "./gym-hearts.js";
@@ -113,7 +114,7 @@ export function galaxy(gym,space,sound,choose,popup,dismiss,shelf) {
     const fav=get("favourite");
     fav.hidden=!destinations.includes(mode);
     fav.setAttribute("aria-pressed",data.favourites.includes(mode));
-    fav.textContent=(data.favourites.includes(mode) ? "★ Unfavourite" : "☆ Favourite")+" · Alt+F";
+    fav.textContent=(data.favourites.includes(mode) ? "★ Unfavourite" : "☆ Favourite")+keyHint(" · Alt+F");
     fav.onclick=()=>{
       read();
       if (data.favourites.includes(mode)) data.favourites=data.favourites.filter(n=>n!==mode);
@@ -273,7 +274,7 @@ export function galaxy(gym,space,sound,choose,popup,dismiss,shelf) {
       panel.append(line);
     }
     const favs=document.createElement("p");
-    favs.textContent="Your favourites · Press Alt+F during a game to add or remove it";
+    favs.textContent=keyHint("Your favourites · Press Alt+F during a game to add or remove it");
     panel.append(favs);
     for (const mode of data.favourites) button(panel,"★ "+games[mode],()=>{
       dismiss();
@@ -297,8 +298,7 @@ export function galaxy(gym,space,sound,choose,popup,dismiss,shelf) {
   }
   get("galaxy").onclick=open;
   gym.addEventListener("keydown",event=>{
-    if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.defaultPrevented ||
-        event.isComposing || event.getModifierState("AltGraph") || event.key.toLowerCase()!=="z") return;
+    if (!shortcut(event) || event.key.toLowerCase()!=="z") return;
     if (get("drawer").open && !["galaxy","hearts"].includes(gym.dataset.overlay)) return;
     event.preventDefault();
     if (!event.repeat) get("drawer").open ? dismiss() : open();

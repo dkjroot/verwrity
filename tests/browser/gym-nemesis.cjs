@@ -1,6 +1,7 @@
 /* The seven optional bosses. Use the map and keyboard for every action. */
 const assert = require("node:assert/strict");
 const {chromium} = require("playwright");
+const {sparkKey}=require("./gym-keyboard.cjs");
 
 (async()=>{
   const browser=await chromium.launch({headless:true});
@@ -19,9 +20,9 @@ const {chromium} = require("playwright");
     page.on("request",r=>requests.push(r.url()+" "+(r.postData() || "")));
     const gym=page.locator("#gym"), input=gym.locator("textarea");
     const boss=gym.locator("[data-boss]");
-    const press=key=>page.keyboard.press(key);
+    const press=key=>page.keyboard.press(sparkKey(key));
     const write=text=>page.keyboard.insertText(text);
-    const replace=async text=>{ await press("Control+a"); await write(text); };
+    const replace=async text=>{ await press("ControlOrMeta+a"); await write(text); };
     const focus=async()=>assert(await input.evaluate(el=>document.activeElement===el));
     const win=async name=>{
       await focus();

@@ -1,3 +1,4 @@
+import { mac, shortcut, keyHint, previousKey, setupKeys } from "./gym-keys.js";
 import { catalogue } from "./gym-catalogue.js";
 import { expeditions, nextStage } from "./gym-expeditions.js";
 import { bosses, bossDeal, bossDeck } from "./gym-boss.js";
@@ -20,6 +21,7 @@ const map = get("map"), play = get("play");
 const input = play.querySelector("textarea");
 const drawer = get("drawer"), panel = get("panel");
 const opening = document.querySelector("[data-gym-open]");
+setupKeys(gym,opening);
 const space = starfield(gym), sound = chimes();
 const book = document.querySelector("[data-workspace]").dataset.projectId;
 const shelf = exerciseHistory(book, node => celebrate(node, 90));
@@ -152,16 +154,12 @@ function openGym(origin) {
 }
 opening.addEventListener("pointerdown", () => { lastInput = document.activeElement; });
 opening.addEventListener("click", event => openGym(event.detail ? lastInput : null));
-function altShortcut(event) {
-  return event.altKey && !event.shiftKey && !event.ctrlKey && !event.metaKey &&
-    !event.getModifierState("AltGraph") && !event.isComposing && !event.defaultPrevented;
-}
 function sparkKey(event) {
   return event.key===" " && event.ctrlKey && event.shiftKey && !event.altKey && !event.metaKey &&
     !event.defaultPrevented && !event.isComposing;
 }
 document.addEventListener("keydown", event => {
-  if (!(sparkKey(event) || (altShortcut(event) && event.key.toLowerCase()==="g")) || opening.disabled ||
+  if (!(sparkKey(event) || (shortcut(event) && event.key.toLowerCase()==="g")) || opening.disabled ||
       document.querySelector("dialog[open]") || document.body.dataset.toolbarHidden === "true") return;
   event.preventDefault();
   if (!event.repeat) openGym(document.activeElement);
@@ -249,7 +247,7 @@ function prompt() {
   get("review").hidden = !round.homeward || !last;
   get("forward").textContent = last && round.homeward ? "Back to novel" :
     last && mode === SECOND ? "Six lines" : "Fly on";
-  get("key").textContent = free || !last ? (/Mac/.test(navigator.platform) ? "⌘ ↵" : "Ctrl ↵") : "↵";
+  get("key").textContent = free || !last ? (mac ? "⌘ ↵" : "Ctrl ↵") : "↵";
   get("finish").title = free || !last ? "Ctrl+Enter or Cmd+Enter" : "Enter";
   get("finish").setAttribute("aria-keyshortcuts",free || !last ? "Control+Enter Meta+Enter" : "Enter");
   get("finish").classList.toggle("g-primary",last);
@@ -623,7 +621,7 @@ get("mood").onclick = () => {
     ["I’m stuck on a scene",52,39,12],
   ];
   const hint=document.createElement("p");
-  hint.textContent="Start with a few games to suit you, then back to random. Alt+T leaves the route.";
+  hint.textContent=keyHint("Start with a few games to suit you, then back to random. Alt+T leaves the route.");
   panel.append(hint);
   for (const [label,...pool] of moods) {
     button(panel,label,()=>{
@@ -668,7 +666,7 @@ function escape() {
   popup("Game options");
   button(panel,"Resume",dismiss);
   button(panel,"Fly on",() => { dismiss(); finish(true); });
-  button(panel,"One last exercise · Alt+B",() => { dismiss(); openBridge(); });
+  button(panel,keyHint("One last exercise · Alt+B"),() => { dismiss(); openBridge(); });
   button(panel,"Star map",() => { dismiss(); home(); });
   button(panel,"Back to my novel",() => { dismiss(); exit(); });
 }
@@ -676,7 +674,7 @@ get("settings").onclick = escape;
 for (const dialog of [gym,drawer]) dialog.addEventListener("cancel", e => {
   e.preventDefault(); escape();
 });
-const controls = {g:"exit",s:"sound",m:"motion",r:"reread",arrowup:"prev",h:"history",l:"reward",
+const controls = {g:"exit",s:"sound",m:"motion",r:"reread",[previousKey.toLowerCase()]:"prev",h:"history",l:"reward",
   b:"bridge",e:"expeditions",x:"path",c:"meet",k:"review",t:"games",f:"favourite",y:"link-phrase"};
 // Focus moves to the novel on keydown. Keep a held submit key from
 // continuing into the manuscript before the writer releases it.
@@ -704,17 +702,17 @@ gym.addEventListener("keydown", event => {
     return;
   }
   if (event.key === "Tab") space.land();
+  const modified=shortcut(event);
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") event.preventDefault();
   const spark=sparkKey(event);
   const key = spark ? "g" : event.key.toLowerCase();
   const bridgeKey = event.ctrlKey && key === "b" && !event.shiftKey && !event.metaKey && !event.altKey;
-  if (key==="f" && event.altKey && event.shiftKey && !event.metaKey && !event.ctrlKey &&
-      !event.getModifierState("AltGraph") && (!drawer.open || !get("options").hidden)) {
+  if (key==="f" && shortcut(event,true) && (!drawer.open || !get("options").hidden)) {
     event.preventDefault();
     if (!event.repeat) get("rate").click();
     return;
   }
-  if (!spark && !altShortcut(event) && !bridgeKey) return;
+  if (!spark && !modified && !bridgeKey) return;
   if (key==="q" && !drawer.open) {
     event.preventDefault();
     if (!event.repeat) get("mood").click();

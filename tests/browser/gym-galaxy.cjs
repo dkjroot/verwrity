@@ -1,4 +1,5 @@
 const {chromium}=require('playwright'), assert=require('node:assert/strict');
+const {sparkKey}=require("./gym-keyboard.cjs");
 (async()=>{
 const browser=await chromium.launch({headless:true});
 try{
@@ -13,7 +14,7 @@ try{
   await p.goto(url);
   await p.waitForFunction(()=>window.verwrityEditor);
   await p.evaluate(()=>document.querySelector("#start-dialog")?.close());
-  const press=k=>p.keyboard.press(k), keys=async(...ks)=>{for(const k of ks)await press(k)};
+  const press=k=>p.keyboard.press(sparkKey(k)), keys=async(...ks)=>{for(const k of ks)await press(k)};
   const write=t=>p.keyboard.insertText(t);
   const gym=p.locator('#gym'),input=gym.locator('textarea'),get=k=>gym.locator('[data-'+k+']:visible');
   const requests=[], saved=[];

@@ -1,3 +1,4 @@
+import { keyHint } from "./gym-keys.js";
 // Each heart comes from the current archive, never a local bookmark.
 // A deleted or renamed scene is reflected the next time the sky opens.
 import { button } from "./gym-history.js";
@@ -25,7 +26,7 @@ export async function heartAtlas(panel,shelf,space,back) {
   }
   if (!atlas.isConnected) return;
   if (!pieces.length) {
-    note.textContent="No loved pieces yet. Press Alt+L after a round to keep it here.";
+    note.textContent=keyHint("No loved pieces yet. Press Alt+L after a round to keep it here.");
     return;
   }
   note.textContent="← → Browse   ·   Enter Read   ·   Home Newest   ·   End Oldest";

@@ -1,3 +1,4 @@
+import { shortcut, ariaKey, keyHint, branchKey } from "./gym-keys.js";
 import { catalogue } from "./gym-catalogue.js";
 import "./gym-plot-cards.js";
 
@@ -162,9 +163,9 @@ export function plotUI({gym,input,prompt}) {
     button.type = "button";
     button.textContent = label;
     const hint = document.createElement("span");
-    hint.textContent = "Alt+"+(key === "ArrowDown" ? "↓" : key.toUpperCase());
+    hint.textContent = keyHint("Alt+")+(key === "ArrowDown" ? "↓" : key.toUpperCase());
     button.prepend(hint);
-    button.setAttribute("aria-keyshortcuts","Alt+"+key);
+    button.setAttribute("aria-keyshortcuts",ariaKey(key));
     keys.set(key.toLowerCase(),button);
     button.onclick = () => {
       const from = input.selectionStart, to = input.selectionEnd, previous = input.value;
@@ -177,8 +178,7 @@ export function plotUI({gym,input,prompt}) {
   }
 
   gym.addEventListener("keydown",event=>{
-    if (!event.altKey || event.defaultPrevented || event.ctrlKey || event.shiftKey || event.metaKey ||
-        event.getModifierState("AltGraph") || event.isComposing || find("drawer").open) return;
+    if (!shortcut(event) || find("drawer").open) return;
     const button = keys.get(event.key.toLowerCase());
     if (!button) return;
     event.preventDefault();
@@ -204,7 +204,7 @@ export function plotUI({gym,input,prompt}) {
         showState();
       });
       function showState() {
-        lock.firstChild.textContent = "Alt+"+(i+1)+(locks[i] ? " Locked" : " Lock");
+        lock.firstChild.textContent = keyHint("Alt+")+(i+1)+(locks[i] ? " Locked" : " Lock");
         lock.setAttribute("aria-pressed",locks[i]);
         lock.title = (locks[i] ? "Unlock " : "Lock ")+["person","place","problem"][i];
         lock.setAttribute("aria-label",lock.title+" · "+part);
@@ -281,7 +281,7 @@ export function plotUI({gym,input,prompt}) {
       const {node} = round;
       context.dir = "auto";
       if (mode === EVOLUTION && !previous.hidden) context.hidden = true;
-      const branch = control(actions,"ArrowDown",node.children[index] ? "Open branch" : "Branch from this answer",()=>{
+      const branch = control(actions,branchKey,node.children[index] ? "Open branch" : "Branch from this answer",()=>{
         if (!node.children[index] && !answers[index].trim()) {
           branch.lastChild.textContent = "Write an answer first";
           return;

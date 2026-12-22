@@ -1,6 +1,7 @@
 /* Keyboard play, real-time chase, Unicode, interrupted typing and privacy. */
 const assert = require("node:assert/strict");
 const {chromium} = require("playwright");
+const {sparkKey}=require("./gym-keyboard.cjs");
 
 (async()=>{
   const browser = await chromium.launch({headless:true});
@@ -22,7 +23,7 @@ const {chromium} = require("playwright");
     });
     const gym = page.locator("#gym"), input = gym.locator("textarea");
     const get = key=>gym.locator("[data-"+key+"]:visible");
-    const press = key=>page.keyboard.press(key);
+    const press = key=>page.keyboard.press(sparkKey(key));
     const write = text=>page.keyboard.insertText(text);
     const count = ()=>get("arcade-count").textContent();
     async function deal(mode) {
@@ -97,7 +98,7 @@ const {chromium} = require("playwright");
     await write("a ".repeat(32));
     assert.match(await get("arcade").innerText(),/Past the moon/);
     const travelled = await count();
-    await press("Control+a");
+    await press("ControlOrMeta+a");
     await write("private-orbit");
     assert.equal(await count(),travelled);
     await write(" today".repeat(64));

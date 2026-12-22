@@ -1,6 +1,7 @@
 /* Exercise the real local archive and simulate a missing acknowledgement. */
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
+const {sparkKey}=require("./gym-keyboard.cjs");
 
 (async () => {
   // Pure shuffle and rotation checks live in gym-catalogue.cjs.
@@ -40,7 +41,7 @@ const { chromium } = require("playwright");
     };
     const option = async name => { await click("settings"); await click(name); };
     const open = () => page.locator("[data-gym-open]").click();
-    const press = key => page.keyboard.press(key);
+    const press = key => page.keyboard.press(sparkKey(key));
     async function activate(control) {
       for (let i=0;i<18;i++) {
         if (await control.evaluate(el => document.activeElement === el)) return press("Enter");
@@ -169,9 +170,9 @@ const { chromium } = require("playwright");
     await writing.press("Enter");
     await writing.press("Enter");
     await page.keyboard.insertText("A last line.");
-    await writing.press("Control+s");
+    await writing.press("ControlOrMeta+s");
     assert.equal(await writing.inputValue(),"private-copper\n\nA last line.");
-    await writing.press("Alt+h");
+    await writing.press(sparkKey("Alt+h"));
     const frozen = await get("time").textContent();
     await page.waitForTimeout(1150);
     assert.equal(await get("time").textContent(),frozen);

@@ -1,3 +1,4 @@
+import { shortcut, ariaKey, keyHint } from "./gym-keys.js";
 // Link choices are local slices of the current draft. No analysis, no
 // rewriting the textarea, and no carried text in the following snapshot.
 import { button } from "./gym-history.js";
@@ -25,17 +26,17 @@ export function chainReaction(gym,input,start,space,sound) {
   const preview=document.createElement("bdi");
   hint.append(line,preview);
   get("question").after(hint);
-  const link=button(helm,"Alt+Y Next link",ignite);
+  const link=button(helm,keyHint("Alt+Y Next link"),ignite);
   link.dataset.linkPhrase="";
-  link.setAttribute("aria-keyshortcuts","Alt+y");
-  const change=button(helm,"Alt+J Change phrase",()=>{
+  link.setAttribute("aria-keyshortcuts",ariaKey("y"));
+  const change=button(helm,keyHint("Alt+J Change phrase"),()=>{
     if (!round) return;
     choice++;
     input.focus({preventScroll:true});
     update();
   });
   change.dataset.chainPick="";
-  change.setAttribute("aria-keyshortcuts","Alt+j");
+  change.setAttribute("aria-keyshortcuts",ariaKey("j"));
   let round, choice=0, suggested=[], phrase="", expired=false;
   function clear() {
     round=null;
@@ -52,10 +53,10 @@ export function chainReaction(gym,input,start,space,sound) {
     phrase=custom || suggested[choice%suggested.length] || "";
     if (expired) get("time").textContent=phrase ? "Link ready" : "Time’s up";
     change.hidden=!!custom || suggested.length<2;
-    link.textContent="Alt+Y Next link";
-    line.textContent=phrase ? (expired ? "Time’s up. Press Alt+Y to start a new piece from " :
-      "Alt+Y starts a new piece from ") :
-      "Write a few words. Press Alt+Y to carry a phrase into the next piece.";
+    link.textContent=keyHint("Alt+Y Next link");
+    line.textContent=phrase ? (expired ? keyHint("Time’s up. Press Alt+Y to start a new piece from ") :
+      keyHint("Alt+Y starts a new piece from ")) :
+      keyHint("Write a few words. Press Alt+Y to carry a phrase into the next piece.");
     preview.textContent=phrase ? "“"+(phrase.length>75 ? phrase.slice(0,72)+"…" : phrase)+"”" : "";
     hint.title="Select any phrase with Shift and the arrow keys to use your own.";
     gym.toggleAttribute("data-chain-ready",!!phrase);
@@ -71,7 +72,7 @@ export function chainReaction(gym,input,start,space,sound) {
     if (!round) return;
     update();
     if (!phrase) {
-      link.textContent="Select a phrase or write a few words · Alt+Y";
+      link.textContent=keyHint("Select a phrase or write a few words · Alt+Y");
       input.focus();
       return;
     }
@@ -110,8 +111,7 @@ export function chainReaction(gym,input,start,space,sound) {
   input.addEventListener("selectionchange",update);
   input.addEventListener("keyup",event=>{ if (event.key.startsWith("Arrow")) update(); });
   gym.addEventListener("keydown",event=>{
-    if (!round || !event.altKey || event.shiftKey || event.metaKey || event.ctrlKey || event.defaultPrevented ||
-        event.isComposing || event.getModifierState("AltGraph") || get("drawer").open ||
+    if (!round || !shortcut(event) || get("drawer").open ||
         event.key.toLowerCase()!=="j" || change.hidden) return;
     event.preventDefault();
     if (!event.repeat) change.click();

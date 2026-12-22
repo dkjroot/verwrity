@@ -244,8 +244,7 @@ canvas.g-landing { position:fixed; inset:0; width:100%; height:100%; pointer-eve
 #gym .g-bar { flex-wrap:wrap; }
 #gym .g-rule { flex-wrap:wrap; }
 @media(max-width:500px) {
-  #gym .g-stage .g-bar button[data-expeditions] { font-size:0; gap:0; }
-  #gym .g-stage .g-bar [data-expeditions]::after { content:"Alt+E"; font-size:13px; }
+  #gym .g-stage .g-bar [data-expeditions] span { display:none; }
 }
 #gym [data-temporary] { font-size:14px; color:var(--gold); }
 #gym [data-progress]:has(:nth-child(7)) span { display:none; }

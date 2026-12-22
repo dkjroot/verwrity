@@ -1,3 +1,4 @@
+import { ariaKey, keyHint } from "./gym-keys.js";
 // Unkept writing belongs to this page only. The only outgoing exercise text
 // is the immutable snapshot selected by the writer's heart.
 export function button(parent, label, action, style = "") {
@@ -84,8 +85,8 @@ export function exerciseHistory(project, celebrate) {
         }
       },"g-heart");
       if (compact) {
-        love.setAttribute("aria-keyshortcuts","Alt+l");
-        love.title = "Love last stop (Alt+L)";
+        love.setAttribute("aria-keyshortcuts",ariaKey("l"));
+        love.title = keyHint("Love last stop (Alt+L)");
       }
       love.disabled = !!entry.busy;
     }

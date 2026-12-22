@@ -1,3 +1,4 @@
+import { shortcut, ariaKey, keyHint } from "./gym-keys.js";
 import { catalogue, pack } from "./gym-catalogue.js";
 import { button } from "./gym-history.js";
 import "./gym-boss-cards.js";
@@ -102,10 +103,10 @@ export function bosses(gym,space,sound) {
   const gauge = document.createElement("span");
   status.append(instruction,gauge);
   title.after(status);
-  const strike = button(gym.querySelector(".g-helm"),"Alt+J Strike",attack);
+  const strike = button(gym.querySelector(".g-helm"),keyHint("Alt+J Strike"),attack);
   strike.hidden = true;
   strike.dataset.strike = "";
-  strike.setAttribute("aria-keyshortcuts","Alt+j");
+  strike.setAttribute("aria-keyshortcuts",ariaKey("j"));
 
   const clock = button(gym.querySelector(".g-helm"),"",()=>{
     if (!active || clock.hidden) return;
@@ -117,7 +118,7 @@ export function bosses(gym,space,sound) {
   });
   clock.hidden=true;
   clock.dataset.bossTime="";
-  clock.setAttribute("aria-keyshortcuts","Alt+p");
+  clock.setAttribute("aria-keyshortcuts",ariaKey("p"));
 
   let round, effect, targets, active, still, game, timer, composing=false;
   function schedule() {
@@ -138,7 +139,7 @@ export function bosses(gym,space,sound) {
     if (instruction.textContent!==game.hint) instruction.textContent=game.hint;
     if (gauge.textContent!==game.count) gauge.textContent=game.count;
     if (game.tick) {
-      const label=game.untimed ? "Alt+P Timed" : "Alt+P Untimed";
+      const label=game.untimed ? keyHint("Alt+P Timed") : keyHint("Alt+P Untimed");
       if (clock.textContent!==label) clock.textContent=label;
     }
     space.updateStill();
@@ -214,8 +215,7 @@ export function bosses(gym,space,sound) {
     }
   }
   gym.addEventListener("keydown",event=>{
-    if (!active || !event.altKey || event.shiftKey || event.ctrlKey || event.metaKey ||
-        event.defaultPrevented || event.isComposing || composing || event.getModifierState("AltGraph")) return;
+    if (!active || composing || !shortcut(event)) return;
     const key=event.key.toLowerCase();
     const action=key==="j" ? strike : key==="p" ? clock : null;
     if (!action || action.hidden) return;
@@ -247,14 +247,14 @@ export function bosses(gym,space,sound) {
         instruction.textContent = round.mode===58 ? "Rewrite without the highlighted adverbs." :
           "Rewrite without the highlighted phrases.";
         gauge.textContent = "3 left";
-        strike.textContent = "Alt+J Strike";
+        strike.textContent = keyHint("Alt+J Strike");
         strike.hidden = false;
       } else {
         game=challenge(effect,countWords);
         game.edit(input.value);
         clock.hidden=!game.tick;
         if (game.action) {
-          strike.textContent="Alt+J "+game.action;
+          strike.textContent=keyHint("Alt+J ")+game.action;
           strike.hidden=false;
         }
         refresh();

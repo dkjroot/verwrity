@@ -252,6 +252,8 @@ caseSensitiveInput?.addEventListener("change", () => { saveState(); updateSearch
 bar?.querySelector("[data-find-replace]")?.addEventListener("click", () => replace(false));
 bar?.querySelector("[data-find-replace-all]")?.addEventListener("click", () => replace(true));
 window.addEventListener("keydown", (event) => {
+  // Spark owns Ctrl+F, Ctrl+Shift+F and Escape while its dialog is open.
+  if (document.querySelector("#gym[open]")) return;
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "f") {
     event.preventDefault();
     openFind();

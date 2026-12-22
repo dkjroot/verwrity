@@ -3,6 +3,7 @@
    The diagnostic hooks below are injected into this test page only. */
 const assert=require("node:assert/strict");
 const {chromium}=require("playwright");
+const {sparkKey}=require("./gym-keyboard.cjs");
 
 (async()=>{
   const hardware=process.env.GYM_GPU==="1";
@@ -66,7 +67,7 @@ const {chromium}=require("playwright");
     await page.goto(url);
     await page.waitForFunction(()=>window.profileGym && window.verwrityEditor);
     await page.evaluate(()=>document.querySelector("#start-dialog")?.close());
-    await page.keyboard.press("Alt+g");
+    await page.keyboard.press(sparkKey("Alt+g"));
     await page.waitForFunction(()=>window.gymFrame);
     const info=await page.evaluate(()=>{
       const gl=document.querySelector("#gym canvas").getContext("webgl2");

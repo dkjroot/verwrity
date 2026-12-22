@@ -1,3 +1,4 @@
+import { shortcut, plainKey, ariaKey, keyHint } from "./gym-keys.js";
 import { button } from "./gym-history.js";
 import { branchingJourneys } from "./gym-expeditions-routes.js";
 
@@ -162,7 +163,7 @@ export function expeditions(gym, start, popup, dismiss, sound, space) {
   const action=button(gym.querySelector(".g-helm"),"",()=>{});
   action.dataset.path="";
   action.hidden=true;
-  action.setAttribute("aria-keyshortcuts","Alt+x");
+  action.setAttribute("aria-keyshortcuts",ariaKey("x"));
   get("expeditions").onclick=()=>{
     popup("Expeditions","expeditions");
     let untimed=false;
@@ -197,26 +198,28 @@ export function expeditions(gym, start, popup, dismiss, sound, space) {
       launch.append(length);
       return launch;
     });
-    const pace=button(routes,"Alt+U · Timers on",()=>{
+    const pace=button(routes,keyHint("Alt+U · Timers on"),()=>{
       untimed=!untimed;
-      pace.textContent=untimed ? "Alt+U · Untimed" : "Alt+U · Timers on";
+      pace.textContent=untimed ? keyHint("Alt+U · Untimed") : keyHint("Alt+U · Timers on");
       pace.setAttribute("aria-pressed",untimed);
     });
-    pace.setAttribute("aria-keyshortcuts","Alt+u");
+    pace.dataset.tripPace="";
+    pace.setAttribute("aria-keyshortcuts",ariaKey("u"));
     pace.setAttribute("aria-pressed","false");
     const help=document.createElement("p");
-    help.textContent="Alt+X changes route at a fork. Ctrl+Enter moves on. Alt+T opens the map. The last stop takes you back to your novel.";
+    help.textContent=keyHint("Alt+X changes route at a fork. Ctrl+Enter moves on. Alt+T opens the map. The last stop takes you back to your novel.");
     routes.append(help,path);
     routes.addEventListener("keydown",e=>{
-      if (e.isComposing || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey) return;
-      if (!e.altKey && ["ArrowLeft","ArrowRight"].includes(e.key) && grid.contains(e.target) &&
+      const modified=shortcut(e);
+      if (!modified && !plainKey(e)) return;
+      if (!modified && ["ArrowLeft","ArrowRight"].includes(e.key) && grid.contains(e.target) &&
           options[0].offsetLeft!==options[5].offsetLeft) {
         e.preventDefault();
         const i=options.indexOf(document.activeElement);
         if (i>=0 && !e.repeat) options[(i+5)%options.length].focus();
         return;
       }
-      const target=e.altKey ? e.key.toLowerCase()==="u" && pace :
+      const target=modified ? e.key.toLowerCase()==="u" && pace :
         /^[0-9]$/.test(e.key) && options[e.key==="0" ? 9 : Number(e.key)-1];
       if (!target) return;
       e.preventDefault();
@@ -235,7 +238,7 @@ export function expeditions(gym, start, popup, dismiss, sound, space) {
     get("forward").textContent=j.last ? "Back to novel" : "Next stage";
     if (j.twists) {
       function roll() {
-        action.textContent="Alt+X Change complication · "+(j.twist+1)+" / "+j.twists.length;
+        action.textContent=keyHint("Alt+X Change complication · ")+(j.twist+1)+" / "+j.twists.length;
         action.title=j.twists[j.twist];
         round.context=j.base+" · "+j.twists[j.twist];
         get("context").textContent=round.context;
@@ -252,7 +255,7 @@ export function expeditions(gym, start, popup, dismiss, sound, space) {
     if (!j.choices) return;
     function label() {
       const current=j.choices[j.path];
-      action.textContent="Alt+X Change route "+(j.path+1)+"/"+j.choices.length+" · "+current.name+" · "+current.relic+" · "+current.effect;
+      action.textContent=keyHint("Alt+X Change route ")+(j.path+1)+"/"+j.choices.length+" · "+current.name+" · "+current.relic+" · "+current.effect;
       action.title=current.effect;
     }
     action.onclick=()=>{

@@ -1,6 +1,7 @@
 /* Four freewriting games using only the keyboard on an isolated local desk. */
 const assert = require("node:assert/strict");
 const {chromium} = require("playwright");
+const {sparkKey}=require("./gym-keyboard.cjs");
 
 (async()=>{
   const browser = await chromium.launch({headless:true});
@@ -18,7 +19,7 @@ const {chromium} = require("playwright");
     await page.evaluate(()=>document.querySelector("#start-dialog")?.close());
     page.on("request",r=>requests.push(r.url()+" "+(r.postData() || "")));
     const gym = page.locator("#gym"), input = gym.locator("textarea");
-    const press = key=>page.keyboard.press(key);
+    const press = key=>page.keyboard.press(sparkKey(key));
     const write = text=>page.keyboard.insertText(text);
     const gauge = gym.locator("[data-atmosphere] span+span");
     async function deal(mode) {
@@ -61,7 +62,7 @@ const {chromium} = require("playwright");
     await deal(50);
     await write("stone arch ".repeat(24));
     assert.equal(await gauge.innerText(),"48 bricks");
-    await press("Control+a");
+    await press("ControlOrMeta+a");
     await write("brick");
     assert.equal(await gauge.innerText(),"1 brick");
     await page.waitForTimeout(160);

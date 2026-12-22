@@ -1,3 +1,4 @@
+import { shortcut, plainKey, ariaKey, keyHint } from "./gym-keys.js";
 import { games, BACKSTORY, SCENE, DIALOGUE, ACTION, storyRound } from "./gym-decks.js";
 import { button } from "./gym-history.js";
 import { catalogue } from "./gym-catalogue.js";
@@ -40,7 +41,7 @@ export function bridgePicker(panel, project, launch, straightBack) {
     choice.prepend(globe,hint);
     return choice;
   });
-  note("Press 1–4 to start, or add names first · Alt+N");
+  note(keyHint("Press 1–4 to start, or add names first · Alt+N"));
   const replay=note("");
   for (const role of ["Main character","Second speaker"]) {
     const label = document.createElement("label");
@@ -57,9 +58,9 @@ export function bridgePicker(panel, project, launch, straightBack) {
     picker.append(label);
     fields.push(field);
   }
-  const cast = button(picker,"Choose from this story · Alt+I",loadCast);
+  const cast = button(picker,keyHint("Choose from this story · Alt+I"),loadCast);
   cast.dataset.cast = "";
-  cast.setAttribute("aria-keyshortcuts","Alt+i");
+  cast.setAttribute("aria-keyshortcuts",ariaKey("i"));
   const status = note("Only names from the wiki, labelled speakers and scene details.");
   status.role = "status";
   const list = document.createElement("div");
@@ -124,18 +125,19 @@ export function bridgePicker(panel, project, launch, straightBack) {
   }
 
   picker.addEventListener("keydown",event => {
-    if (event.isComposing || event.ctrlKey || event.metaKey || event.shiftKey || event.defaultPrevented) return;
+    const modified = shortcut(event);
+    if (!modified && !plainKey(event)) return;
     const key = event.key.toLowerCase();
     const i = fields.indexOf(event.target);
     let action;
-    if (event.altKey && key === "n") action = () => fields[0].focus();
-    else if (event.altKey && key === "i") action = () => {
+    if (modified && key === "n") action = () => fields[0].focus();
+    else if (modified && key === "i") action = () => {
       const first = list.querySelector("button");
       if (first) first.focus();
       else cast.click();
     };
-    else if (!event.altKey && i >= 0 && key === "enter") action = () => (fields[i+1] || choices[0]).focus();
-    else if (!event.altKey && i < 0 && /^[1-4]$/.test(key)) action = () => choices[Number(key)-1].click();
+    else if (!modified && i >= 0 && key === "enter") action = () => (fields[i+1] || choices[0]).focus();
+    else if (!modified && i < 0 && /^[1-4]$/.test(key)) action = () => choices[Number(key)-1].click();
     if (!action) return;
     event.preventDefault();
     if (!event.repeat) action();

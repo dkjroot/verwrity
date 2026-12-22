@@ -1,4 +1,5 @@
 const {chromium}=require("playwright");
+const {sparkKey}=require("./gym-keyboard.cjs");
 const assert=require("node:assert/strict");
 
 (async()=>{
@@ -14,7 +15,7 @@ const assert=require("node:assert/strict");
     await page.request.post(url+"/__browser_test__/reset");
     const gym=page.locator("#gym"), input=gym.locator("textarea");
     const get=key=>gym.locator("[data-"+key+"]:visible");
-    const keys=async(...values)=>{ for (const k of values) await page.keyboard.press(k); };
+    const keys=async(...values)=>{ for (const k of values) await page.keyboard.press(sparkKey(k)); };
     const write=value=>page.keyboard.insertText(value);
     async function visit() {
       await page.goto(url);
@@ -57,7 +58,7 @@ const assert=require("node:assert/strict");
     await keys("Escape");
     assert.equal(await gym.getAttribute("data-chain-full"),null);
     await advance();
-    assert.match(await hint(),/Time’s up.*Alt\+Y.*The river stole/);
+    assert.match(await hint(),/Time’s up.*(?:Alt|Ctrl)\+Y.*The river stole/);
     assert.equal(await input.inputValue(),draft);
     assert.equal(saves.length,0);
     await keys("Alt+y");
@@ -65,7 +66,7 @@ const assert=require("node:assert/strict");
     assert.equal(await input.inputValue(),"");
     assert.equal(await gym.getAttribute("data-chain"),"2");
     await write("A private-swan appeared.");
-    await keys("Home","Control+Shift+ArrowRight","Alt+y");
+    await keys("ControlOrMeta+a","ArrowLeft","Shift+ArrowRight","Alt+y");
     assert.equal(await get("context").textContent(),"A");
     await keys("Alt+l");
     await get("reward").getByText("♥ Loved").waitFor();

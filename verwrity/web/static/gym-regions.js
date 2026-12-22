@@ -1,3 +1,4 @@
+import { shortcut, ariaKey, keyHint } from "./gym-keys.js";
 import { catalogue } from "./gym-catalogue.js";
 import "./gym-regions-cards.js";
 
@@ -201,7 +202,7 @@ export function regionUI({gym,input,prompt}) {
   status.setAttribute("role","status");
   const action = document.createElement("button");
   action.type = "button";
-  action.setAttribute("aria-keyshortcuts","Alt+0");
+  action.setAttribute("aria-keyshortcuts",ariaKey("0"));
   const controls = document.createElement("div");
   controls.className = "g-region-controls";
   controls.append(status,action);
@@ -232,9 +233,7 @@ export function regionUI({gym,input,prompt}) {
   }
   input.addEventListener("input",update);
   gym.addEventListener("keydown",event=>{
-    if (!current || get("drawer").open || event.defaultPrevented || event.isComposing ||
-        !event.altKey || event.metaKey || event.shiftKey || event.ctrlKey ||
-        event.getModifierState("AltGraph")) return;
+    if (!current || get("drawer").open || !shortcut(event)) return;
     const target = event.key === "0" && !action.hidden ? action :
       /^[1-9]$/.test(event.key) && bank.children[Number(event.key)-1];
     if (!target) return;
@@ -246,7 +245,7 @@ export function regionUI({gym,input,prompt}) {
   function train(round) {
     if (round.index === 8 && round.answers.length === 9) {
       action.hidden = false;
-      action.textContent = "Alt+0 Use the words in a scene";
+      action.textContent = keyHint("Alt+0 Use the words in a scene");
       action.onclick = ()=>{
         round.prompts.push("Write a scene with your words");
         round.answers.push("");
@@ -264,8 +263,8 @@ export function regionUI({gym,input,prompt}) {
       words.slice(page*9,page*9+9).forEach((word,i)=>{
         const button = document.createElement("button");
         button.type = "button";
-        button.setAttribute("aria-keyshortcuts","Alt+"+(i+1));
-        button.textContent = "Alt+"+(i+1)+" "+word;
+        button.setAttribute("aria-keyshortcuts",ariaKey(i+1));
+        button.textContent = keyHint("Alt+")+(i+1)+" "+word;
         button.dir = "auto";
         button.onclick = ()=>{
           input.focus({preventScroll:true});
@@ -278,7 +277,7 @@ export function regionUI({gym,input,prompt}) {
         bank.append(button);
       });
       action.hidden = pages === 1;
-      action.textContent = "Alt+0 More words · "+(page+1)+" / "+pages;
+      action.textContent = keyHint("Alt+0 More words · ")+(page+1)+" / "+pages;
       action.onclick = ()=>{
         page = (page+1)%pages;
         show();
@@ -300,7 +299,7 @@ export function regionUI({gym,input,prompt}) {
       context.textContent = index===6 ? round.seed+" → "+seed : seed;
       if (index===5 && answers.length===6) {
         action.hidden=false;
-        action.textContent="Alt+0 Connect the first and last word";
+        action.textContent=keyHint("Alt+0 Connect the first and last word");
         action.onclick=()=>{
           round.prompts.push("Write a scene using both words.");
           answers.push("");
@@ -313,7 +312,7 @@ export function regionUI({gym,input,prompt}) {
       gym.dataset.depth=index;
       if (index===answers.length-1) {
         action.hidden=false;
-        action.textContent="Alt+0 Go ten deeper";
+        action.textContent=keyHint("Alt+0 Go ten deeper");
         action.onclick=()=>{
           answers.push(...list("",10));
           round.prompts.push(...list(round.seed,10));
@@ -326,7 +325,7 @@ export function regionUI({gym,input,prompt}) {
     }
     if (mode === 21 || mode === 24) {
       action.hidden = false;
-      action.textContent = "Alt+0 "+(mode === 21 ? round.tiny ? "Normal size" : "Shrink to six inches" :
+      action.textContent = keyHint("Alt+0 ")+(mode === 21 ? round.tiny ? "Normal size" : "Shrink to six inches" :
         round.quiet ? "Show matches" : "Hide matches");
       action.onclick = ()=>{
         if (mode === 21) {
@@ -352,7 +351,7 @@ export function regionUI({gym,input,prompt}) {
           const pair = round.words[(index-1)/2];
           const alternative = pair.find(option=>option!==round.prompts[index]);
           action.hidden = false;
-          action.textContent = "Alt+0 Switch to “"+alternative+"”";
+          action.textContent = keyHint("Alt+0 Switch to “")+alternative+"”";
           action.onclick = ()=>{
             round.prompts[index] = alternative;
             get("question").textContent = alternative;
@@ -380,7 +379,7 @@ export function regionUI({gym,input,prompt}) {
       const [,counts,x,y]=shapes[which];
       round.shape=counts;
       action.hidden=false;
-      action.textContent="Alt+0 Try "+shapes[(which+1)%shapes.length][0];
+      action.textContent=keyHint("Alt+0 Try ")+shapes[(which+1)%shapes.length][0];
       action.onclick=()=>{
         round.pattern=(which+1)%shapes.length;
         round.prompts=shapes[round.pattern][1].map(n=>"Write "+wordLimit(n));

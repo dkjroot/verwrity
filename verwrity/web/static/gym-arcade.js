@@ -1,3 +1,4 @@
+import { shortcut, ariaKey, keyHint } from "./gym-keys.js";
 import { catalogue } from "./gym-catalogue.js";
 import "./gym-arcade-words.js";
 import { button } from "./gym-history.js";
@@ -38,7 +39,7 @@ export function arcade(gym,space,sound,caret,retry) {
     });
     control.dataset[name] = "";
     control.hidden = true;
-    control.setAttribute("aria-keyshortcuts","Alt+"+key);
+    control.setAttribute("aria-keyshortcuts",ariaKey(key));
     actions.set(key,control);
     return control;
   }
@@ -48,12 +49,10 @@ export function arcade(gym,space,sound,caret,retry) {
     const reveal = gym.hasAttribute("data-blind-writing");
     gym.toggleAttribute("data-blind-writing",!reveal);
     blind.setAttribute("aria-pressed",!reveal);
-    blind.textContent = reveal ? "Alt+V Blind writing" : "Alt+V Show writing";
+    blind.textContent = reveal ? keyHint("Alt+V Blind writing") : keyHint("Alt+V Show writing");
   });
   gym.addEventListener("keydown",event=>{
-    if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
-        event.isComposing || event.defaultPrevented || event.getModifierState("AltGraph") ||
-        event.target.closest("[data-drawer]")) return;
+    if (!shortcut(event) || event.target.closest("[data-drawer]")) return;
     const button = actions.get(event.key.toLowerCase());
     if (!button || button.hidden) return;
     event.preventDefault();
@@ -101,10 +100,10 @@ export function arcade(gym,space,sound,caret,retry) {
     let elapsed = 0, distance = -10, end = 0, target = 0, stopped = false;
     let breaks = [];
     pace.hidden = !!round.untimed;
-    pace.title = "Change chase speed (Alt+P)";
+    pace.title = keyHint("Change chase speed (Alt+P)");
     function update() {
       const timed = paceIndex !== 4;
-      const label = "Alt+P Pace · "+speeds[paceIndex];
+      const label = keyHint("Alt+P Pace · ")+speeds[paceIndex];
       if (pace.textContent !== label || !message.textContent) {
         pace.textContent = label;
         message.textContent = timed ? "Keep ahead of the black hole." : "Chase off";
@@ -147,12 +146,12 @@ export function arcade(gym,space,sound,caret,retry) {
       position();
       status.dataset.result = caught ? "caught" : "time";
       message.textContent = caught ? "Caught! Your writing is still here." : "Time’s up.";
-      gauge.textContent = round.journey?.last ? "Alt+K Read & keep" :
-        "Fly on, then Alt+L to keep";
+      gauge.textContent = round.journey?.last ? keyHint("Alt+K Read & keep") :
+        keyHint("Fly on, then Alt+L to keep");
       sound.play(caught ? 0 : 4);
       pace.hidden = true;
       jump.hidden = !!round.duration;
-      jump.textContent = "Alt+J Try again";
+      jump.textContent = keyHint("Alt+J Try again");
     }
     update();
     return {
@@ -219,10 +218,10 @@ export function arcade(gym,space,sound,caret,retry) {
     let elapsed = 0, running = false, word, previous, exhausted, dealt = 0;
     const offered = [];
     const prompt = round.prompts[0];
-    pace.title = "Change meteor interval (Alt+P)";
+    pace.title = keyHint("Change meteor interval (Alt+P)");
     function update() {
       const seconds = intervals[paceIndex];
-      const label = "Alt+P Pace · "+(seconds ? seconds+"s" : "Untimed");
+      const label = keyHint("Alt+P Pace · ")+(seconds ? seconds+"s" : "Untimed");
       if (pace.textContent !== label) pace.textContent = label;
       effect.progress = seconds ? elapsed/seconds : 0;
       const text = seconds ? Math.ceil(seconds-elapsed)+"s" : "";
@@ -246,13 +245,13 @@ export function arcade(gym,space,sound,caret,retry) {
         previous = matches();
         question.textContent = "Use “"+word+"”";
         message.textContent = "Meteor "+(++dealt)+" of 8";
-        jump.textContent = "Alt+J Pass";
+        jump.textContent = keyHint("Alt+J Pass");
         update();
       } else {
         question.textContent = exhausted ? "You’ve seen every word." : "Eight meteors down.";
         message.textContent = "Write on or fly on.";
         gauge.textContent = "";
-        jump.textContent = exhausted ? "Alt+J Replay words" : "Alt+J Eight more";
+        jump.textContent = exhausted ? keyHint("Alt+J Replay words") : keyHint("Alt+J Eight more");
       }
       input.setAttribute("aria-label",question.textContent);
     }
@@ -295,7 +294,7 @@ export function arcade(gym,space,sound,caret,retry) {
       if (mode === 2) {
         blind.hidden = false;
         blind.setAttribute("aria-pressed",false);
-        blind.textContent = "Alt+V Blind writing";
+        blind.textContent = keyHint("Alt+V Blind writing");
       }
       if (![8,9,10].includes(mode)) return;
       status.hidden = false;
