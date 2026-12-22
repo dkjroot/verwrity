@@ -1605,8 +1605,6 @@ ol, ul { padding-left: 20px; }
 .wiki-page-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
 .wiki-page-actions form { margin: 0; }
 
-.wiki-template-menu .editor-menu-content { min-width: 196px; }
-.wiki-template-menu .editor-menu-content button { text-align: left; }
 
 /* Wiki Editor & AI Provenance */
 .wiki-page-editor label { margin: 3px 0; }

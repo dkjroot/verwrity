@@ -5,7 +5,7 @@ const allSuites = [
   'dialogue-structure', 'dialogue-ai', 'dictate-draft', 'draft-audio', 'draft-import',
   'ocr-import', 'ocr-feedback', 'ocr-hosted', 'ocr-frames', 'wiki-ai', 'wiki-instruction',
   'wiki-links', 'annotations', 'annotation-tooltips', 'question-context',
-  'wording-alternatives', 'revisions', 'scene-metadata', 'server-connection',
+  'wording-alternatives', 'revisions', 'scene-metadata', 'cards-chapters', 'server-connection',
   'workspace-tips', 'dictation', 'observations', 'editing-spaces', 'smoke',
   'project-features', 'speed-reader',
   'thesaurus', 'comments', 'find-replace', 'storage-safety',

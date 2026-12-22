@@ -6,6 +6,8 @@ derived indexes can be added later without becoming the only copy of the story.
 
 from __future__ import annotations
 
+from dataclasses import asdict
+from hashlib import sha256
 import io
 import json
 import re
@@ -13,6 +15,7 @@ import zipfile
 import zlib
 from uuid import UUID, uuid4
 
+from verwrity.domain.chapters import read_chapters
 from verwrity.domain.story import (
     ManuscriptComment, Scene, SceneRevision, SceneRevisionComment, StoryboardColumn,
     StoryProject, WikiPage, WikiRevision,
@@ -56,23 +59,34 @@ def export_project(project: StoryProject) -> tuple[str, bytes]:
         }
         for scene in project.scenes
     ]
+    # Revisions often share the same thumbnail. Store the bytes only once.
+    portraits = {}
+
+    def portrait_ref(page):
+        if not page.portrait:
+            return {}
+        key = sha256(page.portrait.encode()).hexdigest()
+        portraits[key] = page.portrait
+        return {"portrait_id": key}
+
     wiki_pages = [
         {
             "id": str(page.id), "title": page.title, "body": page.body,
             "tags": list(page.tags),
             "aliases": list(page.aliases),
-            **page.provenance_dict(),
+            **page.provenance_dict(), **portrait_ref(page),
             "revisions": [
                 {"id": str(revision.id), "title": revision.title, "body": revision.body,
                  "tags": list(revision.tags), "saved_at": revision.saved_at,
                  "aliases": list(revision.aliases), "purpose": revision.purpose,
-                 "annotations": [item.as_dict() for item in revision.annotations]}
+                 "annotations": [item.as_dict() for item in revision.annotations], **portrait_ref(revision)}
                 for revision in page.revisions
             ],
         }
         for page in project.wiki_pages
     ]
     storyboard = {
+        "chapters": [asdict(chapter) for chapter in project.chapters],
         "columns": [{"id": str(column.id), "title": column.title} for column in project.storyboard_columns],
         "cells": [
             {"scene_id": str(scene_id), "column_id": str(column_id), "value": value}
@@ -93,6 +107,8 @@ def export_project(project: StoryProject) -> tuple[str, bytes]:
         "spelling_dictionary.json": json.dumps(spelling_dictionary, ensure_ascii=False, indent=2) + "\n",
         "project_words.json": json.dumps(list(project.project_words), ensure_ascii=False, indent=2) + "\n",
     }
+    if portraits:
+        members["wiki_portraits.json"] = json.dumps(portraits)
     encoded = {name: value.encode("utf-8") for name, value in members.items()}
     if any(len(value) > MAX_MEMBER_BYTES for value in encoded.values()):
         raise ValueError("Project source or history exceeds the archive member size limit")
@@ -230,6 +246,13 @@ def import_project(data: bytes) -> StoryProject:
                     scene = Scene(uuid4(), "Imported manuscript", text=legacy)
                     scenes.append(scene)
                     scene_ids.add(scene.id)
+            portraits = json.loads(archive.read("wiki_portraits.json")) if "wiki_portraits.json" in names else {}
+            if not isinstance(portraits, dict):
+                raise ValueError("Invalid wiki portraits")
+
+            def portrait(record):
+                return portraits[_text(record, "portrait_id")] if "portrait_id" in record else ""
+
             pages, page_ids = [], set()
             for item in wiki_data:
                 identity = _identity(item, page_ids)
@@ -237,10 +260,10 @@ def import_project(data: bytes) -> StoryProject:
                 for record in _objects(item.get("revisions", [])):
                     revisions.append(WikiRevision(_identity(record, revision_ids), _text(record, "title", None),
                         _text(record, "body"), _strings(record, "tags"), _text(record, "saved_at"), _strings(record, "aliases"),
-                        _text(record, "purpose"), read_annotations(record.get("annotations", []), _text(record, "body"))))
+                        _text(record, "purpose"), read_annotations(record.get("annotations", []), _text(record, "body")), portrait(record)))
                 pages.append(WikiPage(identity, _text(item, "title", None), _text(item, "body"),
                     _strings(item, "tags"), tuple(revisions), _strings(item, "aliases"),
-                    _text(item, "purpose"), read_annotations(item.get("annotations", []), _text(item, "body"))))
+                    _text(item, "purpose"), read_annotations(item.get("annotations", []), _text(item, "body")), portrait(item)))
             columns, column_ids = [], set()
             for item in _objects(storyboard.get("columns", [])):
                 columns.append(StoryboardColumn(_identity(item, column_ids), _text(item, "title")))
@@ -252,6 +275,7 @@ def import_project(data: bytes) -> StoryProject:
                 cells[key] = _text(item, "value")
             project = StoryProject(_text(manifest, "title", None), project_id, scenes, pages, columns, cells,
                 {word.replace("’", "'").casefold() for word in words}, features)
+            project.chapters = read_chapters(storyboard.get("chapters", []), len(project.current_scenes()))
             from verwrity.domain.project_words import checked_project_words
             if manifest["archive_version"] >= 10 and "project_words.json" not in names:
                 raise ValueError("Missing project words")

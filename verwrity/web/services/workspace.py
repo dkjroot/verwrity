@@ -16,6 +16,7 @@ from verwrity.project.files import PROJECT_LOCK
 from verwrity.project.drafts import DraftRepository, DraftConflict
 from verwrity.analysis.manuscript import MANUSCRIPT_TASKS
 from verwrity.analysis.wiki import page_hash, manuscript_hash
+from verwrity.web.services.chapters import chapter_base
 from verwrity.web.services.scene_metadata import METADATA_FIELDS
 from verwrity.domain.dialogue import update_dialogue_ranges
 from verwrity.domain.dialogue import update_dialogue_ranges
@@ -108,6 +109,7 @@ def workspace_context() -> dict[str, object]:
         "wiki_page_hashes": {str(page.id): page_hash(page) for page in project.wiki_pages},
         "wiki_source_hash": manuscript_hash(project),
         "active_scene": selected,
+        "chapter_base": chapter_base(project),
         "default_note_colors": ("#f5e8a9", "#f2dda0", "#f6edbd"),
         "scene_source_hash": scene_source_hash(selected) if selected else "",
         "scene_comments": [comment.as_dict() for comment in selected.comments] if selected else [],

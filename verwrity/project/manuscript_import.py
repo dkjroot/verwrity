@@ -6,6 +6,7 @@ from uuid import uuid4
 from xml.etree.ElementTree import ParseError
 from zipfile import BadZipFile
 
+from verwrity.domain.chapters import Chapter
 from verwrity.domain.fingal_studio import FingalChapter, FingalStudio, checked_text
 from verwrity.domain.story import Scene, StoryProject
 from verwrity.project.manuscript_readers import (
@@ -180,6 +181,8 @@ def _make_project(title, blocks, split_mode):
             project.scenes.append(scene)
             scene_ids.append(scene.id)
         if has_chapters:
+            end = len(project.scenes)
+            project.chapters.append(Chapter(chapter_title or "Opening", end - len(scene_ids), end - 1))
             grouped.append(FingalChapter(f"act_{len(grouped) + 1}", chapter_title or "Opening", tuple(scene_ids)))
         chapter_texts.clear()
 

@@ -78,8 +78,11 @@ def manuscript_hash(project):
 
 
 def page_hash(page):
-    return sha256(json.dumps({"title": page.title, "body": page.body, "tags": page.tags,
-        "aliases": page.aliases, **page.provenance_dict()}, sort_keys=True).encode()).hexdigest()
+    data = {"title": page.title, "body": page.body, "tags": page.tags,
+            "aliases": page.aliases, **page.provenance_dict()}
+    if page.portrait:
+        data["portrait"] = page.portrait
+    return sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
 
 
 def prepare_wiki(project, page, purpose, suggest=False):

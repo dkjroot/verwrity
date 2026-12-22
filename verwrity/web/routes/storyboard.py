@@ -5,10 +5,25 @@ from uuid import UUID, uuid4
 from flask import Blueprint, redirect, request, url_for
 
 from verwrity.domain.story import StoryboardColumn
+from verwrity.web.services.chapters import apply_board_order
 from verwrity.web.services.workspace import active_store
 
 
 storyboard_blueprint = Blueprint("storyboard", __name__)
+
+
+@storyboard_blueprint.post("/storyboard/chapters")
+def save_chapters():
+    store = active_store()
+    project = store.get()
+    current = {str(scene.id): scene for scene in project.current_scenes()}
+    order = request.form.getlist("scene_id")
+    if (not request.form.get("chapter_base") or not request.form.get("chapters")
+            or len(order) != len(current) or set(order) != current.keys()):
+        raise ValueError("Reopen the storyboard before changing chapters.")
+    apply_board_order(project, [current[key] for key in order])
+    store.commit()
+    return redirect(url_for("workspace.index"))
 
 
 @storyboard_blueprint.post("/storyboard/grid/save")
@@ -26,6 +41,8 @@ def save_grid():
     valid_scenes = len(scene_ids) == len(scenes) and set(scene_ids) == {scene.id for scene in scenes}
     valid_columns = len(column_ids) == len(columns) and set(column_ids) == {column.id for column in columns}
     if valid_scenes and valid_columns:
+        by_id = {scene.id: scene for scene in scenes}
+        apply_board_order(project, [by_id[key] for key in scene_ids])
         for scene in scenes:
             title = request.form.get(f"scene_title_{scene.id}", scene.title).strip()
             scene.title = title or scene.title

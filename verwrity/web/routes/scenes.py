@@ -8,11 +8,13 @@ from uuid import UUID, uuid4
 
 from flask import Blueprint, abort, jsonify, redirect, render_template, request, session, url_for
 
+from verwrity.domain.chapters import insert_slot, remove_slot
 from verwrity.domain.story import ManuscriptComment, Scene, WikiPage, WikiRevision
 from verwrity.domain.dialogue import update_dialogue_ranges
 from verwrity.domain.scene_metadata import SceneMetadata
 from verwrity.domain.wiki_provenance import human_edit_annotations
 from verwrity.web.services.workspace import active_store, sync_active_scene, update_scene_comment_ranges, scene_source_hash
+from verwrity.web.services.chapters import apply_board_order
 from verwrity.web.routes.wiki import page_response
 
 
@@ -339,7 +341,7 @@ def _append_todo(project, scene, quote: str, body: str):
         page_index = project.wiki_pages.index(page)
         revisions = page.revisions + (WikiRevision(
             uuid4(), page.title, page.body, page.tags,
-            datetime.now(timezone.utc).isoformat(timespec="seconds"), page.aliases, page.purpose, page.annotations,
+            datetime.now(timezone.utc).isoformat(timespec="seconds"), page.aliases, page.purpose, page.annotations, page.portrait,
         ),)
         text = f"{page.body}\n{task}" if page.body else task
         updated = replace(page, body=text, revisions=revisions[-100:],
@@ -435,8 +437,9 @@ def delete_scene_comment(scene_id: str, comment_id: str):
 def remove_scene(scene_id: str):
     store = active_store()
     project, scene = find_scene(scene_id)
-    if scene:
+    if scene and not scene.historical:
         sync_active_scene(project)
+        remove_slot(project, scene)
         scene.historical = True
         if session.get("active_scene_id") == str(scene.id):
             session.pop("active_scene_id", None)
@@ -460,6 +463,7 @@ def restore_scene(scene_id: str):
         abort(404)
     sync_active_scene(project)
     scene.historical = False
+    insert_slot(project, scene)
     session["active_scene_id"] = str(scene.id)
     store.commit()
     return redirect(url_for("workspace.index"))
@@ -515,14 +519,13 @@ def save_storyboard():
         and {scene.id for scene in ordered} == {scene.id for scene in current}
     )
     if valid_order:
+        apply_board_order(project, ordered)
         for scene in current:
             scene.title = request.form.get(f"title_{scene.id}", scene.title).strip()[:500] or scene.title
             scene.summary = request.form.get(f"summary_{scene.id}", scene.summary).strip()
             note_color = request.form.get(f"note_color_{scene.id}", "")
             if NOTE_COLOR_RE.fullmatch(note_color):
                 scene.note_color = note_color.lower()
-        reordered = iter(ordered)
-        project.scenes = [next(reordered) if not scene.historical else scene for scene in project.scenes]
         intent = request.form.get("intent", "save")
         if intent == "add":
             title = request.form.get("new_scene_title", "").strip() or "Untitled scene"
@@ -536,6 +539,7 @@ def save_storyboard():
             except ValueError:
                 scene = None
             if scene and not scene.historical:
+                remove_slot(project, scene)
                 scene.historical = True
                 if session.get("active_scene_id") == str(scene.id):
                     session.pop("active_scene_id", None)

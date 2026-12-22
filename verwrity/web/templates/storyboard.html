@@ -24,6 +24,7 @@
     <article class="story-note" data-story-note data-scene-id="{{ scene.id }}" style="--story-note-color: {{ note_color }}" aria-label="{{ scene.title }} scene note">
       <input type="hidden" name="scene_id" value="{{ scene.id }}">
       <div class="story-note-heading"><h3 tabindex="0" data-note-title>{{ scene.title }}</h3><input name="title_{{ scene.id }}" value="{{ scene.title }}" maxlength="500" aria-label="Scene title" data-note-title-input hidden><button class="story-note-drag-handle" type="button" draggable="true" data-note-drag-handle aria-label="Drag {{ scene.title }} to reorder">⠿</button></div>
+      <button type="button" data-chapter-edit>+ Chapter</button>
       <label class="story-note-summary-label" for="summary-{{ scene.id }}">Description</label>
       <textarea id="summary-{{ scene.id }}" class="story-note-summary" name="summary_{{ scene.id }}" rows="3" placeholder="What happens in this scene?">{{ scene.summary }}</textarea>
       <button type="button" class="story-note-metadata-button" data-open-scene-metadata="{{ scene.id }}" aria-label="Scene metadata for {{ scene.title }}">Metadata</button>
@@ -67,8 +68,14 @@
         </tr></thead>
         <tbody>
           {% for scene in project.current_scenes() %}
-          <tr>
-            <th class="grid-scene-title" scope="row"><input type="hidden" name="scene_id" value="{{ scene.id }}"><input name="scene_title_{{ scene.id }}" value="{{ scene.title }}" aria-label="Scene title"><button type="button" class="grid-scene-metadata-button" data-open-scene-metadata="{{ scene.id }}" aria-label="Scene metadata for {{ scene.title }}">Metadata</button></th>
+          <tr data-grid-scene data-scene-id="{{ scene.id }}">
+            <th class="grid-scene-title" scope="row"><input type="hidden" name="scene_id" value="{{ scene.id }}"><input name="scene_title_{{ scene.id }}" value="{{ scene.title }}" aria-label="Scene title"><button type="button" class="grid-scene-metadata-button" data-open-scene-metadata="{{ scene.id }}" aria-label="Scene metadata for {{ scene.title }}">Metadata</button>
+              <div class="grid-chapter-actions">
+                <button type="button" data-chapter-edit>+ Chapter</button>
+                <button type="button" data-grid-move="-1" aria-label="Move {{ scene.title }} earlier">↑</button>
+                <button type="button" data-grid-move="1" aria-label="Move {{ scene.title }} later">↓</button>
+              </div>
+            </th>
             <td class="grid-scene-summary"><textarea name="scene_summary_{{ scene.id }}" rows="2" aria-label="Description for {{ scene.title }}">{{ scene.summary }}</textarea></td>
             {% for column in project.storyboard_columns %}
             <td><textarea name="cell_{{ scene.id }}_{{ column.id }}" rows="2" aria-label="{{ column.title }} for {{ scene.title }}">{{ project.storyboard_value(scene.id, column.id) }}</textarea></td>
@@ -89,4 +96,5 @@
   {% endif %}
 </main>
 {% include "scene_metadata_dialog.html" %}
+{% include "_chapters.html" %}
 {% endblock %}
