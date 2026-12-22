@@ -1,8 +1,9 @@
 import * as T from "./three.bundle.js";
 
 const tau=Math.PI*2;
-const red=[1,.07,.12], gold=[1,.63,.14], jade=[.12,.85,.56], ice=[.32,.89,1];
-const ink=[.018,.014,.056], violet=[.71,.25,1], pearl=[.94,.86,.65];
+const red=[.64,.19,.14], gold=[1.05,.71,.32], jade=[.11,.43,.44], ice=[.26,.55,.77];
+const ink=[.043,.063,.12], violet=[.38,.28,.56], pearl=[.88,.82,.69];
+const ember=[1.8,.89,.31];
 
 // Surface of revolution with the axis on Y. The profile is a list of
 // [height,radius] pairs, bottom to top. Six sides give a pencil its facets.
@@ -44,12 +45,12 @@ export function nemesis(mode,gem) {
     parent.add(node);
     return node;
   }
-  function eye(parent,x,y,z,r) {
+  function lens(parent,x,y,z,r) {
     const node=group(parent);
     node.position.set(x,y,z);
-    part(node,globe,pearl,0,0,0,r,r*.67,r*.48);
-    part(node,globe,ink,0,0,r*.4,r*.38,r*.53,r*.2);
-    part(node,globe,ice,-r*.11,r*.24,r*.59,r*.087);
+    part(node,globe,ink,0,0,0,r,r*.62,r*.38);
+    part(node,halo,ice,0,0,r*.33,r*.67,r*.51);
+    part(node,crystal,ember,0,0,r*.4,r*.084,r*.49,r*.078);
     return node;
   }
   function critic() {
@@ -58,8 +59,8 @@ export function nemesis(mode,gem) {
     part(pencil,lathe([[-.69,.044],[-.35,.16]],6),pearl,0,0,0,1);
     part(pencil,lathe([[-.81,0],[-.69,.044]],6),ink,0,0,0,1);
     part(pencil,lathe([[.69,.17],[.8,.17]],16),gold,0,0,0,1);
-    part(pencil,globe,[1,.34,.58],0,.8,0,.157,.195);
-    for (const side of [-1,1]) eye(pencil,side*.085,.22,.148,.096).rotation.z=side*.45;
+    part(pencil,lathe([[.8,.15],[.96,.15],[.99,0]],12),ink,0,0,0,1);
+    part(pencil,crystal,ember,0,.21,.14,.026,.35,.042);
     const orbit=part(body,halo,red,0,0,0,.8,.66,.8);
     const pilot=part(body,crystal,ice,0,0,0,.093);
     return (t,s)=>{
@@ -98,61 +99,76 @@ export function nemesis(mode,gem) {
     };
   }
   function hydra() {
+    const skull=lathe([[-.31,0],[-.16,.29],[.09,.26],[.39,.115],[.44,0]],8);
+    skull.rotateX(Math.PI/2);
+    const plate=lathe([[-.11,.064],[.034,.134],[.052,.128],[.09,.063]],8);
     const wyrms=[-1,0,1].map((side,i)=>{
       const neck=group(),head=group(neck),tint=[jade,ice,violet][i];
-      // One batch for the fifteen equally sized scales of each neck.
-      const scales=new T.InstancedMesh(new T.SphereGeometry(.129,10,7),gem(tint),15);
+      // A stack of overlapping armour plates in a single batch.
+      const scales=new T.InstancedMesh(plate,gem(tint),15);
       scales.frustumCulled=false;
       neck.add(scales);
       const matrix=new T.Matrix4();
-      part(head,globe,tint,0,0,0,.315,.244,.35);
+      part(head,skull,tint,0,0,0,1.14,.71,1.22);
       for(const sign of [-1,1]) {
-        eye(head,sign*.138,.055,.287,.116).rotation.z=sign*.42;
-        part(head,crystal,gold,sign*.2,.229,0,.063,.18).rotation.z=-sign*.46;
-        part(head,crystal,pearl,sign*.128,-.178,.241,.046,.116);
+        const slit=part(head,crystal,ember,sign*.154,.045,.375,.125,.024,.038);
+        slit.rotation.set(0,sign*.66,sign*.38);
+        part(head,crystal,gold,sign*.204,.208,-.12,.051,.27,.084).rotation.set(-.64,0,-sign*.52);
+        part(head,crystal,ink,sign*.16,-.093,.14,.146,.062,.27).rotation.y=-sign*.6;
       }
       return (t,visible)=>{
         neck.visible=visible;
         const x=side*.78+Math.sin(t*1.73+i*2)*.084;
         const y=side ? .48 : .84;
         head.position.set(x,y,.12);
-        head.rotation.y=Math.sin(t+i)*.34;
+        head.rotation.set(.23,side*.58+Math.sin(t+i)*.28,side*.13);
         if (!visible) return;
         for (let j=0;j<scales.count;j++) {
           const k=j/scales.count;
-          scales.setMatrixAt(j,matrix.makeTranslation(x*k+.135*Math.sin(k*6.28+t*2+i)*Math.sin(k*Math.PI),
-            -.86+k*(y+.86),.14*Math.cos(t+k*5+i)));
+          const r=1.16-.39*k;
+          matrix.makeScale(r,1,r).setPosition(x*k+.135*Math.sin(k*6.28+t*2+i)*Math.sin(k*Math.PI),
+            -.86+k*(y+.86),.14*Math.cos(t+k*5+i));
+          scales.setMatrixAt(j,matrix);
         }
         scales.instanceMatrix.needsUpdate=true;
       };
     });
-    part(body,globe,jade,0,-.82,0,.45,.26);
+    part(body,crystal,ink,0,-.79,0,.55,.36,.35);
+    part(body,crystal,gold,0,-.8,.31,.094,.17,.11);
     return (t,s)=>wyrms.forEach((draw,i)=>draw(t,s.intact[i]));
   }
   function eater() {
+    // Two counter-rotating rows of cutting vanes draw each shard in.
     const jaws=[-1,1].map(side=>{
       const jaw=group();
-      part(jaw,globe,red,0,side*.26,0,.78,.36,.59);
-      for (let i=-3;i<=3;i++) {
-        part(jaw,crystal,pearl,i*.19,-side*(.055-.016*i*i),.31,.1,.208);
+      part(jaw,halo,side<0 ? red : gold,0,0,0,1);
+      for (let i=0;i<8;i++) {
+        const a=tau*i/8;
+        const blade=part(jaw,crystal,side<0 ? violet : ice,.74*Math.sin(a),.74*Math.cos(a),0,.21,.5,.13);
+        blade.rotation.set(.26*side,0,-a+side*.53);
       }
-      if (side>0) for (const dir of [-1,1]) eye(jaw,dir*.32,.45,.445,.228).rotation.z=dir*.42;
       return jaw;
     });
+    part(body,globe,ink,0,0,-.24,.68,.68,.31);
+    part(body,halo,ember,0,0,.02,.33);
     const morsels=Array.from({length:3},()=>part(body,crystal,gold,0,0,0,.096));
     return (t,s)=>{
-      jaws[0].position.y=-.22-.088*Math.sin(t*6);
-      jaws[1].position.y=.22+.068*Math.sin(t*6);
+      jaws.forEach((jaw,i)=>{
+        jaw.rotation.z=t*(i ? -.31 : .28);
+        jaw.scale.setScalar(i ? .83+.06*Math.sin(t*4) : 1);
+      });
       morsels.forEach((item,i)=>{
         item.visible=i>=s.phase;
-        item.position.set(.92*Math.cos(t+i*2.1),.052*Math.sin(t*2),.6*Math.sin(t+i*2.1));
+        const k=(t*.34+i/3)%1, a=t*2+i*2.1;
+        item.position.set((1-k)*1.2*Math.cos(a),(1-k)*1.2*Math.sin(a),.24);
+        item.scale.setScalar(.121*Math.sin(k*Math.PI));
         item.rotation.set(t,2*t,i);
       });
     };
   }
   function deity() {
     const sun=part(body,globe,gold,0,.15,0,.46);
-    const iris=eye(body,0,.17,.41,.36);
+    const iris=lens(body,0,.17,.41,.36);
     const wings=[];
     for (const side of [-1,1]) for(let i=0;i<3;i++) {
       const wing=group();
@@ -195,7 +211,7 @@ export function nemesis(mode,gem) {
     const frame=group();
     part(frame,halo,gold,0,0,-.08,.91,1.13);
     const panes=Array.from({length:16},(_,i)=>part(frame,crystal,i%2 ? ice : pearl,0,0,0,.158,.47,.085));
-    const pupil=eye(body,0,0,.26,.45);
+    const pupil=lens(body,0,0,.26,.45);
     return (t,s)=>{
       frame.rotation.y=.32*Math.sin(t);
       frame.rotation.z=s.progress*.28;

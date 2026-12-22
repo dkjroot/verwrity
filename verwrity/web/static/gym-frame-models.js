@@ -167,23 +167,39 @@ export function whale(shared) {
   }};
 }
 
+// The clock's miniature stays red to match the text of the Frame.
 function carriage(shared,engine) {
-  const group=new T.Group(),unit=part(group,shared);
-  unit.box(iron,0,.025,0,.4,.075,.15);
-  unit.box(red,engine ? -.103 : 0,.16,0,engine ? .18 : .385,.23,.16);
-  unit.box(black,engine ? -.103 : 0,.294,0,engine ? .21 : .415,.042,.193);
-  if (engine) {
-    unit.box(red,.09,.11,0,.2,.12,.14);
-    unit.tube(iron,.12,.208,0,.038,.056,.121);
-    unit.box(light,.19,.12,0,.035,.057,.09);
-  }
+  const group=new T.Group(), unit=part(group,shared);
+  const enamel=[.71,.108,.083];
+  const end=engine ? .078 : .199;
+  // A rolled roof over a band of lit windows. On the locomotive the
+  // roof curves down towards a brass lamp over the front bogie.
+  const sections=[[-.2,.203,.081],[end,.203,.081]];
+  if (engine) sections.push([.146,.171,.079],[.212,.104,.056]);
+  const profile=[[0,1],[.75,.97],[1,.79],[1,.34],[1,.24],[.95,0]];
+  const colours=[iron,enamel,enamel,gold,enamel];
   for (const side of [-1,1]) {
-    for (const x of engine ? [-.10] : [-.115,0,.115]) unit.box(light,x,.19,side*.081,.076,.094,.014);
+    const at=([x,h,r],j)=>[x,.039+h*profile[j][1],side*r*profile[j][0]];
+    for (let i=1;i<sections.length;i++) {
+      const a=sections[i-1], b=sections[i];
+      for (let j=0;j<colours.length;j++) {
+        unit.face(colours[j],at(a,j),at(b,j),at(b,j+1),at(a,j+1));
+      }
+    }
+    for (const section of [sections[0],sections.at(-1)]) {
+      const [x]=section;
+      for(let j=0;j<profile.length-1;j++) unit.face(enamel,[x,.039,0],at(section,j),at(section,j+1));
+    }
+    for (const x of engine ? [-.113,-.024] : [-.124,0,.124]) {
+      unit.box(light,x,.159,side*.082,.067,.057,.008);
+    }
     for (const x of [-.116,.116]) {
-      unit.tube(iron,x,0,side*.083,.06,.06,.044,"z",10);
-      unit.tube(gold,x,0,side*.11,.026,.026,.012,"z",8);
+      unit.tube(iron,x,0,side*.083,.054,.054,.037,"z",8);
+      unit.tube(gold,x,0,side*.104,.021,.021,.01,"z",6);
     }
   }
+  unit.box(iron,0,.026,0,.4,.046,.15);
+  if (engine) unit.box(light,.215,.097,0,.016,.039,.081);
   unit.finish();
   return group;
 }

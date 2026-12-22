@@ -1,4 +1,5 @@
 import * as T from "./three.bundle.js";
+import { starlight } from "./gym-starlight.js";
 import { atmosphereVisuals } from "./gym-atmosphere.js";
 import { vortexModel } from "./gym-atmosphere-vortex.js";
 
@@ -60,12 +61,8 @@ function jewels(limit) {
       }`,
     fragmentShader:`
       varying vec3 colour, n, eye;
-      void main(){
-        vec3 normal=normalize(n);
-        float rim=1.-max(0.,dot(normal,normalize(eye)));
-        float light=max(0.,dot(normal,normalize(vec3(-.5,.6,.5))));
-        gl_FragColor=vec4(colour*(.18+light)+pow(rim,2.)*(colour+.45),1.);
-      }`,
+      ${starlight}
+      void main(){ gl_FragColor=vec4(starlight(colour,n,eye),1.); }`,
   }),limit);
   body.frustumCulled=false;
   const item = new T.Object3D(), colour = new T.Color();
@@ -86,14 +83,14 @@ function jewels(limit) {
 
 function garden() {
   const {body,place,finish}=jewels(490);
-  const greens = [[.11,.68,.51],[.21,.89,.38],[.11,.73,.89]];
-  const pinks = [[1,.26,.59],[1,.57,.23],[.54,.43,1]];
+  const greens = [[.12,.47,.44],[.18,.57,.52],[.21,.54,.68]];
+  const petals = [[.65,.56,.91],[.95,.68,.39],[.41,.8,1]];
   return {body,draw(s,t,dt,still){
     body.count=0;
     const trees = Math.min(5,s.paragraphs);
     const flowers = Math.min(30,s.sentences);
     // The first seed is visible before the first word.
-    place(0,-1.22,0,.11,[.72,1,.68]);
+    place(0,-1.22,0,.11,[.36,.79,.94],.18);
     for (let i=0;i<trees;i++) {
       const side = i%2 ? -1 : 1;
       const base = Math.ceil(i/2)*side*.5;
@@ -102,7 +99,7 @@ function garden() {
       const z = -i*.13;
       for (let j=0;j<28;j++) {
         const h=j/28;
-        place(spread(h),-1.24+h*height,z,.042-h*.022,[.16,.61,.37],.095);
+        place(spread(h),-1.24+h*height,z,.042-h*.022,[.12,.44,.43],.095);
         if (j%3===2) {
           const dir=j%2 ? 1 : -1;
           place(spread(h)+dir*.11,-1.17+h*height,z,.055,greens[(j+i)%3],.185,-dir*1.04);
@@ -115,10 +112,10 @@ function garden() {
         const size = .094+.013*Math.sin(t*2+k);
         for (let petal=0;petal<6;petal++) {
           const angle=petal*tau/6+k+.13*Math.sin(t);
-          place(x+Math.cos(angle)*size,y+Math.sin(angle)*size,z+.07,size*.48,
-            pinks[k%3],size*.96,angle-Math.PI/2);
+          place(x+Math.cos(angle)*size,y+Math.sin(angle)*size,z+.07,size*.27,
+            petals[k%3],size*1.52,angle-Math.PI/2+.25);
         }
-        place(x,y,z+.13,.06,[1.4,1.2,.46]);
+        place(x,y,z+.13,.038,[1.34,1.15,.83]);
       }
     }
     finish();
@@ -127,7 +124,7 @@ function garden() {
 
 function orbit() {
   const {body,place,finish}=jewels(100);
-  const colours = [[.21,.86,1],[1,.38,.23],[.97,.6,.23],[.34,1,.5],[.74,.42,1],[.98,.92,.87]];
+  const colours = [[.29,.65,.88],[.77,.35,.23],[.81,.62,.39],[.23,.59,.56],[.47,.38,.68],[.91,.86,.8]];
   return {body,draw(s,t){
     body.count=0;
     const count = Math.min(6,s.paragraphs);

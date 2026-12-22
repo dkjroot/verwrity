@@ -60,13 +60,13 @@ export function hangar(root,scene) {
   const orb=new T.IcosahedronGeometry(1,1);
   const fleet=new T.Group();
   scene.add(fleet);
-  const paint=enamel([1,1,1]), brass=enamel([1,.58,.14]), glass=enamel([.035,.64,.93]);
-  const steel=enamel([.18,.22,.38]), snow=enamel([.95,.98,1]), violet=enamel([.7,.28,.93]);
+  const paint=enamel([1,1,1]), brass=enamel([.86,.57,.29]), glass=enamel([.055,.39,.63]);
+  const steel=enamel([.12,.18,.29]), snow=enamel([.82,.87,.95]), violet=enamel([.46,.35,.67]);
   const amber=new T.MeshBasicMaterial({color:0xffd381});
   const neon=new T.MeshBasicMaterial({color:0x86faff});
   const engine=new T.MeshBasicMaterial({color:0x2d8aff,transparent:true,opacity:.62,
     depthWrite:false,blending:T.AdditiveBlending});
-  const colours=[[.95,.93,.86],[1,.32,.12],[.035,.68,.98],[1,.38,.59],[.08,.89,.51]];
+  const colours=[[.89,.88,.84],[.83,.38,.22],[.12,.53,.78],[.86,.46,.58],[.11,.59,.44]];
   const option=()=>{ const group=new T.Group(); fleet.add(group); return group; };
   const craft=[option(),option(),option(),option()];
   const hats=[option(),option(),option(),option(),option()];
@@ -147,8 +147,8 @@ export function hangar(root,scene) {
     ell(whale,glass,-.36,.05,k*.087,.16,.04,.1).rotation.y=k*.55;
     ell(rabbit,snow,-.05,.27,k*.1,.055,.21,.074).rotation.x=k*.26;
     for (const pet of [whale,rabbit,squid]) {
-      ell(pet,steel,.138,.024,k*.184,.049);
-      ell(pet,snow,.152,.04,k*.226,.014);
+      ell(pet,steel,.138,.024,k*.184,.046,.025,.041);
+      ell(pet,neon,.149,.032,k*.218,.021,.008,.009);
     }
     for (const x of [-.1,.015,.13]) ell(squid,violet,x,-.3,k*.113,.039,.2,.047);
     ell(fins[0],glass,-.09,-.05,k*.23,.17,.046,.14).rotation.y=k*.55;

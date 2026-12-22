@@ -1,10 +1,10 @@
 import * as T from "./three.bundle.js";
 import { regionVisuals } from "./gym-regions.js";
+import { starlight } from "./gym-starlight.js";
 
-// Each scene shares one instanced mesh. No canvas text or writing is
-// sampled. Only the current step, fork choices and word count are needed.
-function shapes(detail, limit) {
-  const body = new T.InstancedMesh(new T.IcosahedronGeometry(1,detail),new T.ShaderMaterial({
+// Only the current step, fork choices and word count reach the models.
+function shapes() {
+  const body = new T.InstancedMesh(new T.IcosahedronGeometry(1,0),new T.ShaderMaterial({
     vertexShader:`
       varying vec3 light;
       void main() {
@@ -21,7 +21,7 @@ function shapes(detail, limit) {
       varying vec3 light;
       void main() { gl_FragColor=vec4(light,1.); }
     `,
-  }),limit);
+  }),440);
   body.frustumCulled = false;
   const item = new T.Object3D(), matrix=new T.Matrix4(), color = new T.Color();
   function place(x,y,z,r,g,b,size,stretch=1,angle=0) {
@@ -55,33 +55,72 @@ function fracture(place,t,stage) {
   }
 }
 
-// A coiled creature lengthens from its tail. Each bend follows a chosen
-// fork and keeps its new direction while the writer finishes the piece.
-function serpent(place,t,length,turn) {
-  const count = 12+Math.round(156*(1-Math.exp(-length/72)));
-  const sign = turn&1 ? -1 : 1;
-  const tilt = turn&2 ? -.32 : .32;
-  for (let i=0;i<count;i++) {
-    const u = i/count;
-    const a = i*.075*sign+t*.52;
-    const r = 1.06+.12*Math.sin(a*2+t);
-    const x = r*Math.cos(a);
-    const y = Math.sin(a)*.46+x*tilt+.79-u*1.58;
-    const z = Math.sin(a)*.73;
-    const scale = .04+.072*Math.sin(u*2.2)+.009*Math.sin(i*2);
-    const crest = i%5===0;
-    const blue = turn&4 ? .94 : .52;
-    // A round scale doesn't need a separate rotation or an object
-    // transform. Keep the distinctive gold crest on every fifth bead.
-    place(x,y,z,crest ? .98 : .10,.67+.18*Math.cos(a*2),blue,scale);
-    if (i===count-1) {
-      place(x,y,z,.20,.83,blue,.177,1.16);
-      for (const side of [-1,1]) {
-        place(x+side*.084,y+.038,z+.145,1.4,1.1,.46,.047);
-        place(x+side*.084,y+.038,z+.187,.03,.01,.05,.017);
-      }
-    }
+// A single tapered spine with a raised dorsal ridge. Grow the sweep of
+// the coil instead of rebuilding individual scales as the word count rises.
+function serpent() {
+  const sides=12, rings=100, positions=[], indices=[];
+  for (let i=0;i<=rings;i++) for (let j=0;j<sides;j++) {
+    const angle=j*2*Math.PI/sides, p=i*sides+j, q=i*sides+(j+1)%sides;
+    positions.push(Math.sin(angle),Math.cos(angle),i);
+    if (i<rings) indices.push(p,p+sides,q,q,p+sides,q+sides);
   }
+  const geometry=new T.BufferGeometry();
+  geometry.setAttribute("position",new T.Float32BufferAttribute(positions,3));
+  geometry.setIndex(indices);
+  const uniforms={time:{value:0},sweep:{value:0},tilt:{value:0},tint:{value:new T.Vector3()}};
+  const body=new T.Mesh(geometry,new T.ShaderMaterial({
+    uniforms,
+    vertexShader:`
+      uniform float time,sweep,tilt;
+      uniform vec3 tint;
+      varying vec3 light;
+      ${starlight}
+      void main(){
+        float row=position.z, u=min(row/96.,1.);
+        float angle=u*sweep+time*.52, a=sin(angle), b=cos(angle);
+        float wave=2.*angle+time;
+        float radius=1.06+.12*sin(wave);
+        float x=radius*b, dx=.24*cos(wave)*b-radius*a;
+        vec3 p=vec3(x,a*.46+x*tilt+.79-u*1.58,a*.73);
+        vec3 forward=normalize(vec3(dx,.46*b+dx*tilt-1.58/sweep,.73*b)*sign(sweep));
+        vec3 side=normalize(cross(vec3(0.,1.,0.),forward));
+        vec3 up=cross(forward,side);
+        vec3 n=side*position.x+up*position.y;
+        float width=.008+.106*sin(2.21*u);
+        float height=width;
+        vec3 colour=tint*(.66+.34*position.y);
+        bool ridge=position.y>.99;
+        if (row>96.) {
+          // Flared cheek plates taper to a narrow muzzle.
+          float k=row-96.;
+          p+=forward*(k*.106);
+          width=k==1. ? .22 : k==2. ? .175 : k==3. ? .10 : .002;
+          height=width*.62;
+          if(k==1. && abs(position.x)>.8) p-=forward*.14;
+          if(k==2. && abs(position.y-.5)<.02) colour=vec3(2.,.98,.31);
+        } else if (ridge && mod(row,5.)==0.) {
+          height*=1.68;
+          p-=forward*width*.68;
+          colour=vec3(.95,.67,.34);
+        }
+        p+=side*position.x*width+up*position.y*height;
+        vec4 v=modelViewMatrix*vec4(p,1.);
+        light=starlight(colour,normalMatrix*n,-v.xyz);
+        if (ridge) light+=vec3(.19,.41,.5);
+        if (row==98. && abs(position.y-.5)<.02) light+=vec3(1.,.55,.14);
+        gl_Position=projectionMatrix*v;
+      }`,
+    fragmentShader:`
+      varying vec3 light;
+      void main(){ gl_FragColor=vec4(light,1.); }`,
+  }));
+  body.frustumCulled=false;
+  return {body,draw(t,length,turn) {
+    uniforms.time.value=t;
+    uniforms.sweep.value=(turn&1 ? -1 : 1)*(.9+11.7*(1-Math.exp(-length/72)));
+    uniforms.tilt.value=turn&2 ? -.32 : .32;
+    uniforms.tint.value.set(.13,.51,turn&4 ? .84 : .59);
+  }};
 }
 
 export function regionEffects(root,scene,camera,canvas) {
@@ -93,7 +132,7 @@ export function regionEffects(root,scene,camera,canvas) {
     if (!state || inFlight) { last = null; return; }
     const ruins = state.mode===46;
     if (!models.has(state.mode)) {
-      const model = ruins ? shapes(0,440) : shapes(1,180);
+      const model = ruins ? shapes() : serpent();
       models.set(state.mode,model);
       scene.add(model.body);
     }
@@ -111,15 +150,15 @@ export function regionEffects(root,scene,camera,canvas) {
     elapsed+=dt;
     const ease=dt ? 1-Math.exp(-dt*6) : 1;
     body.visible = true;
-    body.count = 0;
     if (ruins) {
+      body.count = 0;
       stage+=(state.stage-stage)*ease;
       fracture(place,elapsed,stage);
+      body.instanceMatrix.needsUpdate=true;
+      body.instanceColor.needsUpdate=true;
     } else {
       length+=(state.length-length)*ease;
-      serpent(place,elapsed,length,state.turn);
+      active.draw(elapsed,length,state.turn);
     }
-    body.instanceMatrix.needsUpdate=true;
-    body.instanceColor.needsUpdate=true;
   };
 }

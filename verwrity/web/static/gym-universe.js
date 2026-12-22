@@ -122,6 +122,12 @@ function sparks(scene, camera, canvas,root) {
   };
 }
 
+// These exercises have their own focal object instead of a permanent globe.
+function standalone(mode) {
+  return (mode>=18 && mode<=31) || mode===33 || mode===34 ||
+    (mode>=36 && mode<=51) || mode>=55;
+}
+
 export function universe(root,canvas,context) {
   const renderer=new T.WebGLRenderer({canvas,context,antialias:false,alpha:false});
   const scene=new T.Scene();
@@ -136,9 +142,15 @@ export function universe(root,canvas,context) {
     scene.add(body.group);
   }
   const arcadeDraw=arcadeEffects(root,scene,camera,canvas);
-  const bossDraw=bossEffects(root,scene,camera,canvas);
-  const atmosphereDraw=atmosphereEffects(root,scene,camera,canvas);
-  const regionDraw=regionEffects(root,scene,camera,canvas);
+  // Move the exercise as one object. The individual renderers keep their
+  // normal projection, materials and instancing throughout the handoff.
+  const stage=new T.Group();
+  scene.add(stage);
+  let stageMode, departureScale=1;
+  const focus=new T.Vector3();
+  const bossDraw=bossEffects(root,stage,camera,canvas);
+  const atmosphereDraw=atmosphereEffects(root,stage,camera,canvas);
+  const regionDraw=regionEffects(root,stage,camera,canvas);
   const discoveries=new T.InstancedMesh(new T.IcosahedronGeometry(.038,1),
     new T.MeshBasicMaterial({color:0xffdc90}),2048);
   const star=new T.Object3D();
@@ -172,9 +184,9 @@ export function universe(root,canvas,context) {
   path.add(beacons);
   const drawFleet=hangar(root,scene);
   const drawHearts=hearts(root,scene,camera);
-  const drawChain=chainSky(root,scene);
+  const drawChain=chainSky(root,stage);
   const biomeDraw=biomes(root,scene,camera);
-  const quickDraw=quickEffects(root,scene,camera,canvas);
+  const quickDraw=quickEffects(root,stage,camera,canvas);
 
   // The controls and their text remain native. Connect the map's worlds in
   // space, or project the answer stars in front of them during a quick game.
@@ -248,7 +260,7 @@ export function universe(root,canvas,context) {
     if (renderer.getPixelRatio()!==scale) renderer.setPixelRatio(scale);
     if (canvas.width!==Math.floor(w*scale) || canvas.height!==Math.floor(h*scale)) renderer.setSize(w,h,false);
   }
-  function draw({elapsed,mode,flight,pulse,yaw,pitch,still,approach,dt,interval=0,home=0}) {
+  function draw({elapsed,mode,flight,pulse,yaw,pitch,still,approach,dt,interval=0,home=0,reveal=1}) {
     if (!w || !h || context.isContextLost()) return;
     if (!still) adapt(Math.min(.1,interval/1000));
     const overlay = root.dataset.overlay;
@@ -286,6 +298,7 @@ export function universe(root,canvas,context) {
     dust.position.x=travel;
     dust.geometry.setDrawRange(0,quality<=.75 ? 4600 : 11000);
     if (previousFlight && previousFlight!==flight) origin=(origin+span)%54;
+    if (flight && flight!==previousFlight) departureScale=stage.scale.x;
     previousFlight=flight;
     uniforms.travel.value=origin+travel;
     uniforms.scenery.value=Number(root.dataset.sky||0);
@@ -299,16 +312,16 @@ export function universe(root,canvas,context) {
 
     }
     const travelling = flight || approach || home || overlay;
-    // In play, leave the stage to its own model. Keep destination
-    // planets for the star map, arrival and departure.
-    const replacesPlanet=!travelling && (mode>=18 && mode<=31 || mode===33 || mode===34 ||
-      mode>=36 && mode<=51 || mode>=55);
+    const solo=standalone(mode);
+    const departing=flight && standalone(flight.from);
+    const retreat=solo ? reveal : 0;
     if (mode==null) map.forEach(item=>load(item.id));
-    else if (!replacesPlanet) load(mode);
-    if (flight) load(flight.from);
+    else if (retreat<1) load(mode);
+    if (flight && !departing) load(flight.from);
     worlds.forEach(({group,update},id)=>{
-      group.visible=mode==null ? map.some(item=>item.id===id) : id===mode || id===flight?.from;
-      if (overlay==="galaxy" || overlay==="hearts" || replacesPlanet) group.visible=false;
+      group.visible=mode==null ? map.some(item=>item.id===id) :
+        (id===mode && retreat<1) || (id===flight?.from && !departing);
+      if (overlay==="galaxy" || overlay==="hearts") group.visible=false;
       if (!group.visible) return;
       update(elapsed,Number(root.dataset.turn || 0),still,quality);
       if (mode==null) {
@@ -321,6 +334,14 @@ export function universe(root,canvas,context) {
         group.scale.setScalar(!approach ? targetSize :
           targetSize*approach.progress+approach.rect.width*.5*height/h*(1-approach.progress));
         group.position.set(flight && id===mode ? span : 0,0,0);
+        if (id===mode && retreat>0) {
+          // Pull away above the model, then let the last speck shrink
+          // out of view. The globe, halo and moons share this transform.
+          group.position.x+=size*retreat*3.8;
+          group.position.y=size*retreat*2.7;
+          group.position.z=-18*retreat*retreat;
+          group.scale.multiplyScalar(1-retreat*retreat);
+        }
       }
     });
     if (approach || flight || (overlay && mode != null) || (overlay && w<701)) chain.visible=false;
@@ -335,16 +356,37 @@ export function universe(root,canvas,context) {
     }
     const port=mode!=null && !overlay && !home && !approach ? {
       radius:compact ? Math.min(.46,w/h*.65) : Math.min(1,w/h*.69),
-      free:!!free, solo:replacesPlanet || mode===54, chain:mode===55, aspect:w/h,
+      free:!!free, solo:solo || mode===54, chain:mode===55, aspect:w/h,
     } : null;
     drawFleet(elapsed,flight,overlay,compact,travel,bank,still,port);
     drawHearts(elapsed,overlay,w,h,still);
-    drawChain(elapsed,mode===55 && !travelling,compact,still);
     arcadeDraw(elapsed,travelling,still);
-    bossDraw(elapsed,travelling,still);
-    atmosphereDraw(elapsed,travelling,still);
-    regionDraw(elapsed,travelling,still);
-    quickDraw(elapsed,travelling,still);
+    const leaving=departing && stageMode===flight.from && t<.27;
+    const hidden=solo ? !reveal || overlay || home : travelling;
+    // Retain the last pose for the first part of departure. The old
+    // exercise has already been cleared, so don't read its state again.
+    if (!leaving) {
+      drawChain(elapsed,mode===55 && !hidden,compact,still);
+      bossDraw(elapsed,hidden,still);
+      atmosphereDraw(elapsed,hidden,still);
+      regionDraw(elapsed,hidden,still);
+      quickDraw(elapsed,hidden,still);
+      stageMode=hidden ? null : mode;
+    }
+    const zoom=leaving ? departureScale*(1-t/.27)**2 : solo ? reveal : 1;
+    stage.visible=!!leaving || !hidden;
+    stage.scale.setScalar(zoom);
+    stage.position.set(0,0,0);
+    if (stage.visible && zoom<1) {
+      // The helix is in world space. Other models sit on the same
+      // projected plane near the camera, regardless of viewport size.
+      if (stageMode===55) stage.position.x=leaving ? 0 : travel;
+      else {
+        focus.set(0,0,.91).unproject(camera);
+        stage.position.set(leaving ? 0 : travel,0,leaving ? radius-(distance-focus.z) : focus.z);
+        stage.position.multiplyScalar(1-zoom);
+      }
+    }
     biomeDraw(elapsed,overlay && overlay!=="galaxy" ? -1 : uniforms.scenery.value,still,w,h,flight);
     paintSky(camera,quality,canvas.width,canvas.height,mode,!!(flight || approach || home || still));
     renderer.render(scene,camera);

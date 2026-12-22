@@ -4,7 +4,7 @@ export function starfield(root) {
   const canvas = root.querySelector("canvas");
   const play = root.querySelector("[data-play]");
   let scene, loading, frame, last, flight, mode, live, still;
-  let landing, approach;
+  let landing, approach, revealStart=-Infinity;
   // Count real animation frames, excluding synchronous redraws, hidden
   // time and paused panels. No history or reporting outside this page.
   const rate=root.querySelector("[data-fps]");
@@ -38,6 +38,9 @@ export function starfield(root) {
     mx=e.clientX/innerWidth-.5; my=e.clientY/innerHeight-.5;
   });
   function land() {
+    // Typing can finish the camera move early. Let the model keep coming
+    // into view without holding up the caret or restarting on each key.
+    revealStart=Math.min(revealStart,elapsed);
     approach = null;
     flight = null;
     delete root.dataset.flying;
@@ -85,7 +88,8 @@ export function starfield(root) {
         play.style.opacity=Math.max(0,(k-.4)/.6);
       }
     }
-    scene?.draw({elapsed,mode,flight,pulse,yaw,pitch,still,approach,dt,interval});
+    const k=Math.min(1,Math.max(0,(elapsed-revealStart)/.83));
+    scene?.draw({elapsed,mode,flight,pulse,yaw,pitch,still,approach,dt,interval,reveal:k*k*(3-2*k)});
     if (live && !still && root.dataset.renderer==="three") frame=requestAnimationFrame(paint);
   }
   // Only the 3D canvas follows the player out of the modal. No text is
@@ -152,12 +156,14 @@ export function starfield(root) {
     approach(rect) {
       if (still || !scene || !rect?.width || root.dataset.renderer!=="three") return;
       approach={rect,start:elapsed,progress:0};
+      revealStart=elapsed+.43;
       play.style.opacity=0;
       pulse=.52;
     },
     fly(from,to) {
       if (still || !scene || root.dataset.renderer!=="three") return;
       flight={from,start:elapsed,progress:0};
+      revealStart=elapsed+1.53;
       root.dataset.flying=to;
       play.style.opacity=0;
       pulse=.75;
@@ -174,13 +180,14 @@ export function starfield(root) {
       resetRate();
       if (live) load();
       if (still || !root.open) {
-        land(); pulse=0; yaw=pitch=0; scene?.clear();
+        land(); revealStart=-Infinity; pulse=0; yaw=pitch=0; scene?.clear();
       }
       refresh();
     },
     set(nextMode) {
       wake();
       land();
+      revealStart=-Infinity;
       mode=nextMode;
     },
     burst(x,y,n,target) {

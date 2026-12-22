@@ -129,9 +129,17 @@ function city() {
     fragmentShader:`
       varying vec3 p,tint;
       void main(){
-        float windows=step(abs(p.y),.52)*step(.45,sin((p.x+p.z)*10.));
-        vec3 glass=tint*(.38+.4*p.y+.21*p.z);
-        gl_FragColor=vec4(glass+windows*vec3(1.,.71,.24),1.);
+        // The platform and every storey still share a single batch.
+        if (tint.r<.05) {
+          vec2 lane=abs(fract(p.xz*4.5)-.5);
+          float line=1.-smoothstep(.008,.029,min(lane.x,lane.y));
+          gl_FragColor=vec4(tint+vec3(.09,.24,.31)*line,1.);
+        } else {
+          float glass=step(abs(p.y),.54)*step(.45,sin((p.x+p.z)*10.));
+          vec3 facade=tint*(.46+.24*p.y+.28*p.z);
+          vec3 windowLight=mix(vec3(.29,.69,.89),vec3(1.,.74,.39),step(.19,tint.r));
+          gl_FragColor=vec4(facade+windowLight*glass,1.);
+        }
       }`,
   }),800);
   body.frustumCulled=false;
@@ -143,7 +151,7 @@ function city() {
       const width=9, heights=Array(width*width).fill(0);
       body.count=1+Math.min(799,s.words);
       body.setMatrixAt(0,matrix.makeScale(1.17,.025,1.17).setPosition(0,-.84,0));
-      body.setColorAt(0,colour.setRGB(.09,.24,.41));
+      body.setColorAt(0,colour.setRGB(.029,.068,.126));
       for(let i=1;i<body.count;i++) {
         const street=Math.min(width,1+Math.floor(Math.sqrt(i)/3));
         const id=(i*37+Math.floor(i/11)*13)%(street*width);
@@ -151,7 +159,7 @@ function city() {
         const rank=heights[id]++;
         body.setMatrixAt(i,matrix.makeScale(.109,.055,.108).setPosition(
           (x-4)*.26,-.75+rank*.113,(4-z)*.26));
-        body.setColorAt(i,colour.setRGB(.26+.061*(id%9),.44,.9));
+        body.setColorAt(i,colour.setRGB(.11+.013*((rank*7+id)%9),.29,.39+.04*(id%4)));
       }
       body.instanceMatrix.needsUpdate=true;
       body.instanceColor.needsUpdate=true;
@@ -182,9 +190,9 @@ function tide(jewels) {
       const side=i%2 ? -1 : 1;
       const x=.77*Math.sin(t*.56+i*2.4);
       const face= Math.cos(t*.56+i*2.4)>0 ? 1 : -1;
-      const tint=i%2 ? [1,.42,.18] : [.09,.79,.82];
+      const tint=i%2 ? [.8,.54,.32] : [.19,.59,.67];
       place(x,y,side*.28,.115,tint,.26,Math.PI/2);
-      place(x+face*.14,y+.025,side*.28+.09,.03,[.01,.02,.05]);
+      place(x+face*.14,y+.025,side*.28+.09,.015,[1.6,1.1,.57]);
       for(const fin of [-1,1]) place(x-face*.26,y+fin*.055,side*.28,.045,tint,.11,fin*face*.8);
     }
     for(let i=0;i<Math.min(80,s.sentences*4);i++) {

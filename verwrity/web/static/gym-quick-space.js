@@ -1,11 +1,13 @@
 import * as T from "./three.bundle.js";
+import { starlight } from "./gym-starlight.js";
+import { express } from "./gym-express.js";
 
 const tau=Math.PI*2;
 const {sin,cos}=Math;
-const gold=[1.28,.66,.12], ice=[.28,1.1,1.4], pink=[1.26,.21,.48], plum=[.51,.19,.88];
-const leaf=[.16,1.12,.52], ink=[.016,.024,.079], silver=[.6,.68,.92], white=[1.65,1.54,1.25];
-const pearl=[1.15,.93,.68];
-const hues=[gold,ice,pink,leaf,plum,silver];
+const gold=[1.14,.78,.39], ice=[.38,.81,1.09], copper=[.83,.39,.28], plum=[.34,.29,.53];
+const teal=[.16,.57,.61], ink=[.035,.066,.125], silver=[.51,.64,.79], white=[1.38,1.36,1.17];
+const pearl=[.94,.88,.74];
+const hues=[gold,ice,copper,teal,plum,silver];
 const clamp=x=>Math.max(0,Math.min(1,x));
 const ease=x=>x*x*(3-2*x);
 
@@ -43,13 +45,8 @@ function pieces() {
       }`,
     fragmentShader:`
       varying vec3 n,eye,tint;
-      void main(){
-        vec3 normal=normalize(n), view=normalize(eye), key=normalize(vec3(-.62,.73,.55));
-        float rim=pow(1.-max(0.,dot(view,normal)),2.);
-        float shine=pow(max(0.,dot(normal,normalize(key+view))),24.);
-        float lit=.23+.85*max(0.,dot(normal,key));
-        gl_FragColor=vec4(tint*(lit+rim*.72)+rim*vec3(.1,.12,.24)+shine*.68,1.);
-      }`,
+      ${starlight}
+      void main(){ gl_FragColor=vec4(starlight(tint,n,eye),1.); }`,
   });
   function shape(geometry,capacity) {
     const mesh=new T.InstancedMesh(geometry,material,capacity);
@@ -69,11 +66,12 @@ function pieces() {
   const ball=shape(new T.IcosahedronGeometry(1,2),72);
   const box=shape(block(),180);
   const ring=shape(new T.RingGeometry(.944,1,72),18);
+  const instances=body.children.slice();
   function begin() {
-    for (const mesh of body.children) mesh.count=0;
+    for (const mesh of instances) mesh.count=0;
   }
   function end() {
-    for (const mesh of body.children) {
+    for (const mesh of instances) {
       mesh.visible=mesh.count>0;
       if (mesh.visible) mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=true;
     }
@@ -174,8 +172,14 @@ function seed({ball,gem},{t,length}) {
   }
 }
 
-function ripple({ring},{t,matches,since}) {
-  if (!matches) return;
+function ripple({ring,gem},{t,matches,since}) {
+  if (!matches) {
+    // Keep a quiet beacon in view between forbidden-word pulses.
+    gem(0,0,0,ice,.14,.32,.16,t*.19,.2,t*.55);
+    ring(0,0,0,teal,.78,.78,1,t*.18,1.16);
+    ring(0,0,0,silver,.94,.94,1,-t*.13,-1.03);
+    return;
+  }
   const fade=clamp(since/1.28);
   for (let i=0;i<5;i++) {
     const p=clamp(fade*1.42-i*.101);
@@ -186,7 +190,7 @@ function ripple({ring},{t,matches,since}) {
   }
   for (let i=0;i<matches;i++) {
     const r=.84+.12*i+.025*cos(t*3);
-    ring(0,0,.12,pink,r,r,1,.11*i,-.22);
+    ring(0,0,.12,copper,r,r,1,.11*i,-.22);
   }
 }
 
@@ -236,22 +240,20 @@ function glyph({box,ball},{t,lit,length}) {
 }
 
 function trophy({ball,box,ring,gem},{t,lit,filled}) {
-  const brass=filled===3 ? gold : [.62,.47,.13];
-  const x=.08*sin(t*2);
+  // A suspended shard and an open laurel. The three lights in the
+  // plinth follow the answers in Terrible Ideas.
+  const brass=filled===3 ? gold : [.65,.45,.25];
   box(0,-.97,0,ink,.65,.16,.25);
-  box(0,-.94,.28,brass,.51,.08,.032);
-  ball(0,-.55,0,brass,.14,.43,.14);
-  for(const side of [-1,1]) ring(side*.64,.28,0,brass,.38,.44,.38);
-  ball(x,.29,0,brass,.74,.69,.55);
-  ring(x,.84,.06,brass,.78,.32,1);
+  box(0,-.86,.25,brass,.59,.018,.032);
+  gem(0,-.63,0,brass,.22,.43,.18);
   for(const side of [-1,1]) {
-    ball(x+side*.28,.44,.47,white,.17);
-    ball(x+side*.22,.42,.61,ink,.074);
-    gem(x+side*.33,.64,.51,ink,.194,.039,.04,-side*.32);
+    ring(side*.53,.24,-.18,brass,.33,.48,1,-side*.44);
+    gem(side*.34,.04,0,brass,.15,.74,.17,-side*.69);
   }
-  ball(x,.087,.51,ink,.32,.119,.044);
-  ball(x+.12,.005,.58,pink,.13,.217+.044*sin(t*5),.08,.31);
-  lit.forEach((on,i)=>{ if(on) gem((i-1)*.32,-.94,.35,hues[i+1],.094); });
+  const spin=t*.64;
+  ring(0,.55,0,gold,.73,.72,.73,.24,1.29,spin);
+  gem(0,.56+.055*sin(2*t),0,ice,.27,.59,.27,.12,.18,spin);
+  lit.forEach((on,i)=>ball((i-1)*.32,-.97,.27,on ? gold : plum,.048));
 }
 
 function seal({ring,gem,box},{t,lit}) {
@@ -279,7 +281,7 @@ function headset({box,ball,gem},{t,length,filled}) {
     ball(side*1.29,-.026,.16,ice,.211,.39,.22);
   }
   box(.9,-.62,.43,silver,.55,.05,.054,.65);
-  ball(.46,-.94,.45,pink,.184,.088,.09);
+  ball(.46,-.94,.45,copper,.184,.088,.09);
   for(let i=-7;i<=7;i++) {
     const height=.043+(.065+.22*(length>0))*Math.abs(sin(i*1.12+t*5+length));
     box(i*.125,0,.83,hues[filled],.039,height,.059);
@@ -302,31 +304,13 @@ function candles({ball,box,gem},{t,lit}) {
   });
 }
 
-function train({box,ball,gem},{t,stage,lit}) {
-  const turn=-.31;
-  for(let i=-8;i<=8;i++) {
-    const x=i*.18;
-    box(x,-.61+x*turn,0,silver,.044,.094,.16,-.31);
+function train(art,state) {
+  if (!art.express) {
+    art.express=express();
+    art.body.add(art.express.body);
   }
-  box(0,-.61,0,ink,1.61,.04,.061,-.31);
-  for(let i=0;i<3;i++) {
-    const x=(i-1)*.94, y=x*turn;
-    box(x,y,-.04,i===0?pink:plum,.46,.39,.22,-.31);
-    for(let j=0;j<3;j++) {
-      const xx=x+(j-1)*.264;
-      box(xx+.064,xx*turn+.11,.21,lit[i*3+j]?gold:ink,.108,.134,.05,-.31);
-    }
-    for(const side of [-1,1]) {
-      const xx=x+side*.257-.069;
-      ball(xx,xx*turn-.45,.21,silver,.132);
-      gem(xx,xx*turn-.45,.32,ink,.101,.026,.03,stage*4+t*.81);
-    }
-  }
-  box(-1.03,.79,0,ink,.112,.22,.13,-.31);
-  for(let i=0;i<17;i++) {
-    const u=(i*.618+t*.38+stage*.11)%1;
-    ball(-1.02+1.81*u,.97+.21*sin(u*Math.PI),0,silver,.12*(1-u));
-  }
+  art.express.body.visible=true;
+  art.express.draw(state);
 }
 
 function senses({gem,ball,ring},{t,length}) {
@@ -367,7 +351,7 @@ function radio({box,ball,gem,ring},{t,length}) {
     box(x,y+.21*x,0,silver,.075,.078,.34,.21+x*.5,tilt);
   }
   box(-.066,.245,.11,ice,.034,.34,.048,.24);
-  ball(-.16,.54,.11,length ? gold : pink,.117);
+  ball(-.16,.54,.11,length ? gold : copper,.117);
   const signal=1-Math.exp(-length/11);
   for(let i=0;i<4;i++){
     const k=(t*.54+i/4)%1;
@@ -398,18 +382,17 @@ function translator({box,gem,ring},{t,length}) {
   }
 }
 
-function discovery({ball,gem,box},{t,stage,length}) {
+function discovery({ball,gem,ring},{t,stage,length}) {
+  // A dark lens opens inside a rotating iris of overlapping vanes.
   const uncover=clamp((stage+Math.min(1,length/23))/3);
-  const open=.07+.58*uncover;
-  const look=.17*sin(t*1.2);
-  ball(0,0,0,white,1.16,open,.32);
-  ball(look,0,.27,leaf,.39,open*.76,.14);
-  ball(look,0,.39,ink,.133,open*.74,.063);
-  gem(look+.12,.29*open,.46,white,.078);
-  for(const side of [-1,1]) for(let i=-9;i<=9;i++) {
-    const x=i*.121;
-    const y=side*(open*Math.sqrt(1-(x/1.15)**2)+.12);
-    box(x,y,.12,plum,.078,.14,.164,-side*x*.56);
+  const open=.06+.55*uncover;
+  ball(0,0,0,ink,1.07,1.07,.25);
+  ring(0,0,.21,silver,1.06,1.06,1);
+  ring(0,0,.28,gold,open,open,1);
+  gem(0,0,.32,ice,open*.53,open*.53,.09,t*.32);
+  for(let i=0;i<16;i++) {
+    const a=tau*i/16+t*.13, r=.56+.43*open;
+    gem(r*cos(a),r*sin(a),.29,i%2 ? plum : teal,.61-open*.43,.19,.064,a+.48+open*.36);
   }
 }
 
@@ -417,7 +400,7 @@ function partners({ball,gem,ring},{t,lit,stage}) {
   const tilt=.38*sin(t*.34);
   for(const side of [-1,1]) {
     const a=t*.34+(side===1 ? Math.PI : 0);
-    const tint=side===1 ? pink : ice;
+    const tint=side===1 ? copper : ice;
     const pulse=.37+.074*side*cos(stage*Math.PI);
     const x=cos(a)*1.01,y=sin(a)*.74+x*tilt;
     ball(x,y,sin(a)*.41,tint,pulse);
@@ -463,7 +446,7 @@ function genres({box,gem},{t,length}) {
     const x=side*(.92-.48*close);
     const tilt=side*(.37-.21*close);
     const y=.17*sin(t*.79)*side*(1-close);
-    const colour=side<0?ice:pink;
+    const colour=side<0?ice:copper;
     box(x,y,.11,colour,.416,.63,.201,tilt,0,side*.33);
     box(x,y,.29,pearl,.373,.59,.14,tilt,0,side*.31);
     for(let j=-3;j<=3;j++) {
@@ -534,6 +517,7 @@ export function quickEffects(root,scene,camera,canvas) {
     edge.set(2*x-1+2*size/w,1-2*y,.91).unproject(camera);
     body.scale.setScalar(body.position.distanceTo(edge));
     body.visible=true;
+    if (art.express) art.express.body.visible=false;
     art.begin();
     models[mode](art,state);
     art.end();

@@ -1,4 +1,5 @@
 import * as T from "./three.bundle.js";
+import { starlight } from "./gym-starlight.js";
 import { bossVisuals } from "./gym-boss.js";
 import { nemesis } from "./gym-boss-nemesis.js";
 
@@ -79,44 +80,43 @@ function gem(colour) {
     fragmentShader:`
       uniform vec3 tint;
       varying vec3 n, view;
-      void main(){
-        vec3 normal=normalize(n), eye=normalize(view);
-        vec3 key=normalize(vec3(-.7,.65,.6));
-        float rim=pow(1.-max(0.,dot(normal,eye)),3.);
-        float shine=pow(max(0.,dot(normal,normalize(key+eye))),22.);
-        vec3 colour=tint*(.22+max(0.,dot(key,normal)))+vec3(.43,.78,1.)*rim+shine;
-        gl_FragColor=vec4(colour,1.);
-      }`,
+      ${starlight}
+      void main(){ gl_FragColor=vec4(starlight(tint,n,view),1.); }`,
   });
 }
 
 function kraken() {
   const body = new T.Group();
-  const skin = gem([.79,.21,.75]);
-  const head = new T.Mesh(new T.SphereGeometry(1,40,32),skin);
-  head.scale.set(.6,.73,.54);
+  const skin = gem([.26,.22,.46]);
+  const mantle=new T.SphereGeometry(1,16,10);
+  const shell=mantle.attributes.position;
+  for (let i=0;i<shell.count;i++) {
+    const h=shell.getY(i);
+    const r=1-.55*Math.max(0,h);
+    shell.setXYZ(i,shell.getX(i)*r,h+.23*h*h,shell.getZ(i)*r);
+  }
+  mantle.computeVertexNormals();
+  const head = new T.Mesh(mantle,skin);
+  head.scale.set(.55,.76,.54);
   head.position.y = .3;
   body.add(head);
-  const globe = new T.SphereGeometry(1,24,16);
+  const shard=new T.IcosahedronGeometry(1,0);
+  const fire=new T.MeshBasicMaterial({color:0xffc689});
   for (const side of [-1,1]) {
-    const eye = new T.Mesh(globe,new T.MeshBasicMaterial({color:0xffcb60}));
-    eye.position.set(side*.42,-.18,.86);
-    eye.scale.set(.34,.16,.19);
-    eye.rotation.z = side*.38;
-    const pupil = new T.Mesh(globe,new T.MeshBasicMaterial({color:0x240533}));
-    pupil.position.set(-.4*side,0,.85);
-    pupil.scale.set(.19,.88,.43);
-    eye.add(pupil);
-    head.add(eye);
+    const ridge=new T.Mesh(shard,skin);
+    ridge.position.set(side*.37,.11,.81);
+    ridge.scale.set(.28,.71,.24);
+    ridge.rotation.z=-side*.32;
+    const slit=new T.Mesh(shard,fire);
+    slit.position.set(side*.39,-.19,.965);
+    slit.scale.set(.31,.045,.071);
+    slit.rotation.set(0,side*.38,side*.39);
+    head.add(ridge,slit);
   }
   const segments = 40;
   const arms = [0,1,2].map(()=>{
-    const arm = new T.InstancedMesh(new T.SphereGeometry(1,10,8),new T.MeshBasicMaterial(),segments);
+    const arm = new T.InstancedMesh(new T.SphereGeometry(1,10,7),gem([.2,.33,.53]),segments);
     arm.frustumCulled = false;
-    for (let j=0;j<segments;j++) {
-      const k=j/segments;
-      arm.setColorAt(j,new T.Color(.55-.5*k,.025+.36*k,.49+.46*k));
-    }
     body.add(arm);
     return arm;
   });
