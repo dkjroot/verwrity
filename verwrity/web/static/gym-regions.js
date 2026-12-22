@@ -157,28 +157,39 @@ export function regionText(round) {
   const {mode,prompts,context,answers} = round;
   if (!isRegion(mode) || !answers.some(s=>s.trim())) return "";
   const prefix = context ? context+"\n\n" : "";
-  if (mode === 20) return [round.seed,...answers].filter(Boolean).join(" → ");
+  if (mode === 20) {
+    const chain=[round.seed,...answers.slice(0,6)].filter(Boolean).join(" → ");
+    return chain+(answers[6]?.trim() ? "\n\n"+answers[6] : "");
+  }
   if (mode === 25) return prefix+answers.join("\n");
   if (mode === 42) return prefix+prompts.map((name,i)=>name+": "+answers[i]).join("\n");
   if (mode === 46 || mode === 47) {
     const cues = prompts.filter((_,i)=>answers[i].trim());
     return prefix+answers.filter(Boolean).join(" ")+"\n\n"+cues.join("\n");
   }
-  if ([21,22,23,24,28].includes(mode)) return prefix+prompts[0]+"\n\n"+answers.join("\n");
+  if (mode===22) {
+    // A writer may leave halfway through a new level. Preserve deliberate
+    // gaps and line endings, without appending unused levels to the prose.
+    const last=answers.findLastIndex(line=>line.trim());
+    return prompts[0]+"\n\n"+answers.slice(0,last+1).join("\n");
+  }
+  if ([21,23,24,28].includes(mode)) return prefix+prompts[0]+"\n\n"+answers.join("\n");
   return prefix+prompts.map((label,i)=>label+"\n"+answers[i]).join("\n\n");
 }
 
 // These counters are local, ephemeral game rules. They don't grade an
 // answer, veto a pass or affect whether the writer can keep the piece.
-function tally(round, value) {
+function tally(round, value, status) {
   if (round.mode === 24) {
+    status.dataset.matches="0";
     if (round.quiet) return "";
     const tokens = new Set(value.toLowerCase().match(/[\p{L}\p{M}\p{N}_]+/gu));
     const used = round.words.filter(word=>tokens.has(word));
+    status.dataset.matches=used.length;
     return used.length ? "Used · "+used.join(", ") : "";
   }
   if (round.mode === 38 && round.index === 9) return "";
-  const target = round.mode === 38 ? 9 : (round.mode === 25 ? diamond : budgets)[round.index];
+  const target = round.mode === 38 ? 9 : round.mode===25 ? round.shape[round.index] : budgets[round.index];
   const count = value.match(/\S+/gu)?.length || 0;
   return count+" / "+wordLimit(target);
 }
@@ -208,9 +219,12 @@ export function regionUI({gym,input,prompt}) {
     action.hidden = true;
     action.onclick = null;
     delete gym.dataset.regionGame;
+    delete gym.dataset.depth;
+    delete gym.dataset.pattern;
+    delete status.dataset.matches;
   }
   function update() {
-    if (current && [24,25,26,38].includes(current.mode)) status.textContent = tally(current,input.value);
+    if (current && [24,25,26,38].includes(current.mode)) status.textContent = tally(current,input.value,status);
     if (current?.mode === 47) {
       const state = regionVisuals.get(gym);
       state.length = state.before+(input.value.match(/\S+/gu)?.length || 0);
@@ -283,7 +297,32 @@ export function regionUI({gym,input,prompt}) {
     if (mode === 20) {
       const seed = answers.slice(0,index).reverse().find(answer=>answer.trim()) || round.seed;
       context.dir = "auto";
-      context.textContent = seed;
+      context.textContent = index===6 ? round.seed+" → "+seed : seed;
+      if (index===5 && answers.length===6) {
+        action.hidden=false;
+        action.textContent="Alt+0 Connect the first and last word";
+        action.onclick=()=>{
+          round.prompts.push("Write a scene using both words.");
+          answers.push("");
+          round.index++;
+          prompt();
+        };
+      }
+    }
+    if (mode===22) {
+      gym.dataset.depth=index;
+      if (index===answers.length-1) {
+        action.hidden=false;
+        action.textContent="Alt+0 Go ten deeper";
+        action.onclick=()=>{
+          answers.push(...list("",10));
+          round.prompts.push(...list(round.seed,10));
+          round.index++;
+          round.context="Another ten";
+          prompt();
+        };
+      }
+      context.textContent=index<10 ? "Think of ten" : "Another ten · Level "+(Math.floor(index/10)+1);
     }
     if (mode === 21 || mode === 24) {
       action.hidden = false;
@@ -331,9 +370,25 @@ export function regionUI({gym,input,prompt}) {
       previous.hidden = !source.trim();
     }
     if (mode === 25) {
+      const shapes=[
+        ["Diamond",diamond,[0,-20,-38,-20,0,20,38,20],[-48,-24,0,24,48,24,0,-24]],
+        ["Hourglass",[4,3,2,1,1,2,3,4],[-36,0,36,12,-12,-36,0,36],[-46,-46,-46,-12,12,46,46,46]],
+        ["Wave",[1,2,3,2,1,2,3,2],[-44,-32,-20,-8,6,18,30,42],[28,-8,-36,-8,28,-8,-36,-8]],
+      ];
+      const which=round.pattern || 0;
+      gym.dataset.pattern=which;
+      const [,counts,x,y]=shapes[which];
+      round.shape=counts;
+      action.hidden=false;
+      action.textContent="Alt+0 Try "+shapes[(which+1)%shapes.length][0];
+      action.onclick=()=>{
+        round.pattern=(which+1)%shapes.length;
+        round.prompts=shapes[round.pattern][1].map(n=>"Write "+wordLimit(n));
+        prompt();
+      };
       for (const [i,star] of [...get("progress").children].entries()) {
-        star.style.left = (50+[0,-20,-38,-20,0,20,38,20][i])+"%";
-        star.style.top = (50+[-48,-24,0,24,48,24,0,-24][i])+"%";
+        star.style.left = (50+x[i])+"%";
+        star.style.top = (50+y[i])+"%";
       }
     }
     update();

@@ -1,7 +1,10 @@
 import { catalogue } from "./gym-catalogue.js";
+import { homewardCue } from "./gym-homeward.js";
+import "./gym-origins.js";
+import "./gym-moments.js";
 import { plotGames, plotText } from "./gym-plot.js";
 import { expeditionText } from "./gym-expeditions.js";
-import { bossNames } from "./gym-boss.js";
+import { bossNames, nemesisNames } from "./gym-boss.js";
 import { atmosphereNames, vortexNames } from "./gym-atmosphere.js";
 import { regionGames, regionText, libraryGames, storyGames } from "./gym-regions.js";
 import { workshopNames, workshopText } from "./gym-workshop.js";
@@ -35,11 +38,12 @@ export function deckFor(mode) {
   if (mode === 1 || mode === SECOND) return "character";
   if ([2,8,9,32,33,34,35,48,49,50,51].includes(mode)) return "drift";
 }
-export const freeWriting = mode => deckFor(mode)==="drift" || [10,18,19,53,55].includes(mode);
+export const bossModes = [18,19,...nemesisNames.map((_,i)=>56+i)];
+export const freeWriting = mode => deckFor(mode)==="drift" || [10,53,55].includes(mode) || bossModes.includes(mode);
 export const games = ["Five Words","Character in a Flash","Into the Void",
   "Second character","Before we met","Three beats","Six lines","The first inch",
   "The Pursuit","Escape Velocity","Meteor Shower",...plotGames,...bossNames,...regionGames,
-  ...atmosphereNames,...libraryGames,...storyGames,...vortexNames,...workshopNames];
+  ...atmosphereNames,...libraryGames,...storyGames,...vortexNames,...workshopNames,...nemesisNames];
 export const SECOND = 3, BACKSTORY = 4, SCENE = 5, DIALOGUE = 6, ACTION = 7;
 
 export function deal(mode, classic = false) {
@@ -55,26 +59,11 @@ export function deal(mode, classic = false) {
 export function storyRound(mode, names, homeward = true) {
   const lead = names[0]?.trim() || (mode === DIALOGUE ? "The visitor" : "Viewpoint character");
   const other = names[1]?.trim() || "The host";
-  let context = lead, prompts;
-  switch (mode) {
-    case BACKSTORY:
-      prompts = ["What did they promise never to do?", "Who heard the promise?", "Why might they break it today?"];
-      break;
-    case SCENE:
-      prompts = ["What do they want in this scene?", "What gets in the way?", "What changes by the end?"];
-      break;
-    case ACTION:
-      prompts = ["First physical action in the next scene"];
-      break;
-    case DIALOGUE: {
-      const pair = lead.toLowerCase() === other.toLowerCase() ? [lead+" (visitor)",other+" (host)"] : [lead,other];
-      prompts = Array.from({length:6},(_,i)=>pair[i%2]);
-      context = homeward
-        ? pair[0]+" needs a favour. "+pair[1]+" will refuse. Neither can name the favour."
-        : pair[0]+" came to apologise. "+pair[1]+" has no idea why.";
-      break;
-    }
-  }
+  const pair = lead.toLowerCase() === other.toLowerCase() ? [lead+" (visitor)",other+" (host)"] : [lead,other];
+  const cue=homewardCue(mode,homeward,pair);
+  if (!cue) return null;
+  const prompts=mode===DIALOGUE ? Array.from({length:6},(_,i)=>pair[i%2]) : cue;
+  const context=mode===DIALOGUE ? cue : lead;
   return {mode, context, prompts, homeward, answers:prompts.map(()=>""), index:0, id:crypto.randomUUID()};
 }
 

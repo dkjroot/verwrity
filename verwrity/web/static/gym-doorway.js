@@ -1,8 +1,32 @@
 import * as T from "./three.bundle.js";
+import { whale, clock } from "./gym-frame-models.js";
+
+// Keep the last miniature visible during departure and on the map.
+// Only visiting another Frame builds a different model.
+export function doorway(shared,root) {
+  const group=new T.Group();
+  const builders={island,whale,clock};
+  const models=new Map();
+  let current;
+  return {group,update(t,turn,still) {
+    const target=root?.dataset.frame || current || "island";
+    if (current!==target) {
+      if (current) models.get(current).group.visible=false;
+      if (!models.has(target)) {
+        const model=builders[target](shared);
+        models.set(target,model);
+        group.add(model.group);
+      }
+      current=target;
+      models.get(current).group.visible=true;
+    }
+    models.get(current).update(still ? 0 : t);
+  }};
+}
 
 // A little stage in place of the usual globe. The steps lead away from
 // the viewer. The horizon is open behind the door, even on the map.
-export function doorway(shared) {
+function island(shared) {
   const group=new T.Group();
   const rock=new T.IcosahedronGeometry(1,0);
   const cube=new T.BufferGeometry();

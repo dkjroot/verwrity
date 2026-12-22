@@ -1,0 +1,44 @@
+#gym[data-overlay="expeditions"] [data-trip-list] {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-template-rows:repeat(5,auto);
+  grid-auto-flow:column;
+  column-gap:clamp(1.2rem,5vw,7rem);
+  margin-block:3vh;
+}
+#gym[data-overlay="expeditions"] [data-trip-list] button {
+  font-size:clamp(1.12rem,1.77vw,2rem);
+  gap:.75rem;
+  align-self:center;
+  padding-block:clamp(6px,1.2vh,16px);
+}
+#gym[data-overlay="expeditions"] [data-trip-list] small { margin-inline-start:auto; }
+#gym[data-overlay="expeditions"] [data-panel] [data-trip-hint] {
+  font:italic clamp(1.1rem,1.55vw,1.75rem)/1.35 Georgia,serif;
+  color:var(--ice);
+  text-wrap:balance;
+}
+#gym[data-overlay="expeditions"] [data-panel] [aria-keyshortcuts="Alt+u"] {
+  font:500 1rem system-ui;
+  color:var(--ice);
+}
+#gym [data-play] .g-helm [data-path] {
+  flex-basis:100%;
+  text-align:start;
+  justify-content:flex-start;
+  color:var(--accent);
+  line-height:1.5;
+}
+#gym .g-rule:has([data-trip-meter]:not([hidden])) { flex-wrap:wrap; }
+#gym [data-trip-meter] { color:white; letter-spacing:.08em; font-variant-numeric:tabular-nums; }
+
+@media (max-width:940px) {
+  #gym[data-overlay="expeditions"] [data-trip-list] {
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:none;
+    grid-auto-flow:row;
+    margin-block:1.2vh;
+  }
+  #gym[data-overlay="expeditions"] [data-trip-list] button { padding-block:7px; }
+  #gym[data-overlay="expeditions"] [data-panel] [data-trip-hint] { min-height:2.7em; }
+}

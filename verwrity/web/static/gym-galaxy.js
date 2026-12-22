@@ -1,5 +1,8 @@
 import { button } from "./gym-history.js";
-import { games } from "./gym-decks.js";
+import { games, bossModes } from "./gym-decks.js";
+import { heartAtlas } from "./gym-hearts.js";
+import { crowns } from "./gym-boss.js";
+import { scores } from "./gym-audio.js";
 
 const regions = [
   ["Spark Fields",0,1,2],
@@ -16,23 +19,49 @@ const regions = [
   ["Story Forge",44,45,46,47],
   ["The Vortex",48,49,50,51],
   ["Emergency Workshop",52,53,54,55],
+  ["Boss battles · The gauntlet",56,57,58,59],
+  ["Boss battles · Final frontier",60,61,62],
 ];
 const destinations = regions.flatMap(([, ...ids])=>ids);
-export const modes = destinations.filter(id=>id!==18 && id!==19);
+export const modes = destinations.filter(id=>!bossModes.includes(id));
+
 
 const localKey = "verwrity.gym.sky.1";
-const skies = ["Deep space","Aurora","Fireflies"];
+const skies = ["Deep space","Aurora","Fireflies","The Abyss","Rain on glass","Solar eclipse"];
 const trails = ["Planet colours","Stardust","Embers","Sea glass"];
+
+const fittings = {
+  sky:["Sky",skies], trail:["Caret trail",trails],
+  ship:["Ship",["Swift","Manta","Bumblebee","Paper plane"]],
+  paint:["Paint",["Moonstone","Copper","Kingfisher","Candyfloss","Emerald"]],
+  hat:["Hat",["None","Top hat","Wizard hat","Propeller cap","Royal crown"]],
+  pet:["Companion",["None","Baby space whale","Moon rabbit","Flying saucer","Tiny squid"]],
+};
+
+function awards({counts,crowns}) {
+  const medals=[];
+  if (Object.keys(counts).length) medals.push("One small step");
+  if (counts[15]) medals.push("The plot thickens");
+  if (counts[6] && counts[1]) medals.push("A word in private");
+  if (counts[31] && counts[29]) medals.push("Civil servant");
+  if (counts[33]>=5) medals.push("Green fingers");
+  if (counts[8] && counts[9] && counts[10]) medals.push("Asteroid pilot");
+  if (counts[48] && counts[49] && counts[50] && counts[51]) medals.push("Storm chaser");
+  if (Object.values(counts).some(n=>n>=10)) medals.push("Local resident");
+  if (modes.every(id=>counts[id])) medals.push("Around the galaxy");
+  if (crowns.length===bossModes.length) medals.push("Nine lives");
+  return medals;
+}
 
 // Only aggregate discoveries, game preferences and decoration. No dates,
 // round IDs, manuscript references, typed words, moods or scores.
 function empty() {
-  return {counts:{}, favourites:[], crowns:[], sky:0, trail:0};
+  return {counts:{}, favourites:[], crowns:[], sky:0, trail:0, ship:0, paint:0, hat:0, pet:0};
 }
-export function galaxy(gym,space,sound,choose,popup,dismiss) {
+export function galaxy(gym,space,sound,choose,popup,dismiss,shelf) {
   const get = key => gym.querySelector("[data-"+key+"]");
   const map = get("map"), planets = map.querySelector(".g-worlds");
-  let data=empty(), page=0, temporary=false, music=false;
+  let data=empty(), page=0, temporary=false, music=0;
   function read() {
     if (temporary) return;
     try {
@@ -44,14 +73,14 @@ export function galaxy(gym,space,sound,choose,popup,dismiss) {
         if (Number.isSafeInteger(n) && n>0) data.counts[id]=n;
       }
       data.favourites = destinations.filter(id=>Array.isArray(stored.favourites) && stored.favourites.includes(id));
-      data.crowns = [18,19].filter(id=>Array.isArray(stored.crowns) && stored.crowns.includes(id));
-      if (Object.hasOwn(skies,stored.sky) && Number.isInteger(stored.sky)) data.sky=stored.sky;
-      if (Object.hasOwn(trails,stored.trail) && Number.isInteger(stored.trail)) data.trail=stored.trail;
+      data.crowns = bossModes.filter(id=>Array.isArray(stored.crowns) && stored.crowns.includes(id));
+      for (const [key,[,values]] of Object.entries(fittings)) {
+        if (Number.isInteger(stored[key]) && Object.hasOwn(values,stored[key])) data[key]=stored[key];
+      }
     } catch { temporary=true; }
   }
   function apply() {
-    gym.dataset.sky=data.sky;
-    gym.dataset.trail=data.trail;
+    for (const key of Object.keys(fittings)) gym.dataset[key]=data[key];
     gym.dataset.stars=Object.values(data.counts).reduce((sum,n)=>sum+n,0);
     space.updateStill();
   }
@@ -130,7 +159,9 @@ export function galaxy(gym,space,sound,choose,popup,dismiss) {
       if (event.repeat) return;
       const now=performance.now();
       const normal=s=>s.normalize("NFD").replace(/[^a-zA-Z]/g,"").toLowerCase();
-      const find=q=>destinations.find(id=>[games[id],games[id].replace(/^The /,"")].some(title=>normal(title).startsWith(q)));
+      const find=q=>destinations.find(id=>normal(games[id].replace(/^The /,"")).startsWith(q)) ??
+        destinations.find(id=>normal(games[id]).startsWith(q)) ??
+        destinations.find(id=>games[id].split(" ").some((_,i,words)=>normal(words.slice(i).join(" ")).startsWith(q)));
       const letter=normal(event.key);
       if (!letter) return;
       const q=(now-lastKey<1500 ? prefix : "")+letter;
@@ -153,7 +184,12 @@ export function galaxy(gym,space,sound,choose,popup,dismiss) {
     if (!event.repeat) action.click();
   });
 
-  function cabinet() {
+  function cabinet(focus="sky") {
+    read();
+    gym.dataset.overlay="galaxy";
+    get("drawer").scrollTop=0;
+    get("drawer").querySelector("h2").textContent="My galaxy";
+    apply();
     const panel=get("panel");
     panel.replaceChildren();
     const note=document.createElement("p");
@@ -162,49 +198,85 @@ export function galaxy(gym,space,sound,choose,popup,dismiss) {
     panel.append(note);
     if (data.crowns.length) {
       const trophies=document.createElement("p");
-      trophies.textContent=data.crowns.map(id=>id===18 ? "♛ Paper crown" : "♛ Coral crown").join(" · ");
+      trophies.textContent=data.crowns.map(id=>"♛ "+crowns[id]+" crown").join(" · ");
       panel.append(trophies);
     }
-    const cycle=(label,key,list)=>{
-      button(panel,label+" · "+list[data[key]],()=>{
+    const cycle=key=>{
+      const [label,list]=fittings[key];
+      const option=button(panel,"",()=>change(1));
+      option.dataset.fitting=key;
+      option.onkeydown=event=>{
+        if (event.key!=="ArrowLeft" && event.key!=="ArrowRight") return;
+        event.preventDefault();
+        change(event.key==="ArrowLeft" ? -1 : 1);
+      };
+      function change(delta) {
         read();
-        data[key]=(data[key]+1)%list.length;
+        data[key]=(data[key]+delta+list.length)%list.length;
         store();
-        cabinet();
-        panel.querySelectorAll("button")[key==="sky" ? 0 : 1].focus();
-      });
+        option.textContent=label+" · "+list[data[key]];
+        sound.play(data[key]);
+      }
+      option.textContent=label+" · "+list[data[key]];
     };
-    cycle("Sky","sky",skies);
-    cycle("Caret trail","trail",trails);
-    const tune=button(panel,"",()=>{
-      music=!music;
+    cycle("sky");
+    cycle("trail");
+    const tune=button(panel,"Music · "+scores[music],()=>track(1));
+    function track(delta) {
+      music=(music+delta+scores.length)%scores.length;
       sound.music(music);
-      tune.textContent="Music · "+(music ? "On" : "Off");
+      tune.textContent="Music · "+scores[music];
+    }
+    tune.onkeydown=event=>{
+      if (event.key==="ArrowLeft" || event.key==="ArrowRight") {
+        event.preventDefault();
+        track(event.key==="ArrowLeft" ? -1 : 1);
+      }
+    };
+    const stars=button(panel,"♥ Loved stars",()=>{
+      gym.dataset.overlay="hearts";
+      get("drawer").querySelector("h2").textContent="Loved stars";
+      heartAtlas(panel,shelf,space,()=>cabinet("hearts"));
     });
-    tune.textContent="Music · "+(music ? "On" : "Off");
+    stars.dataset.fitting="hearts";
+    const hangar=document.createElement("p");
+    hangar.textContent="Your ship   ·   ↑ ↓ Choose   ·   ← → Change";
+    panel.append(hangar);
+    for (const key of ["ship","paint","hat","pet"]) cycle(key);
+    const medals=awards(data);
+    if (medals.length) {
+      const line=document.createElement("p");
+      line.className="g-medals";
+      line.textContent="✦ "+medals.join("   ✦   ");
+      panel.append(line);
+    }
     const favs=document.createElement("p");
     favs.textContent="Your favourites · Press Alt+F during a game to add or remove it";
     panel.append(favs);
     for (const mode of data.favourites) button(panel,"★ "+games[mode],()=>{ dismiss(); choose(mode); });
-    button(panel,"♥ Read loved pieces",()=>{
-      dismiss();
-      get("history").click();
-      get("panel").querySelector(".g-tabs button:last-of-type")?.click();
-    });
+
     button(panel,"Reset galaxy",async()=>{
-      if (await window.verwrityDialog.confirm("Reset stars, crowns, favourites, sky and trail on this device? Recent, Loved and prompt history will stay.",{title:"Reset galaxy",acceptLabel:"Reset galaxy"})) {
+      if (await window.verwrityDialog.confirm("Reset stars, medals, crowns, favourites, ship, sky and trail on this device? Recent, Loved and prompt history will stay.",{title:"Reset galaxy",acceptLabel:"Reset galaxy"})) {
         data=empty();
         store();
-        render();
+        if (!map.hidden) render();
         cabinet();
-        panel.querySelector("button").focus();
       }
     });
+    panel.querySelector('[data-fitting="'+focus+'"]').focus();
+    space.updateStill();
   }
-  get("galaxy").onclick=()=>{
+  function open() {
     popup("My galaxy","galaxy");
     cabinet();
-    get("panel").querySelector("button").focus();
-  };
+  }
+  get("galaxy").onclick=open;
+  gym.addEventListener("keydown",event=>{
+    if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.defaultPrevented ||
+        event.isComposing || event.getModifierState("AltGraph") || event.key.toLowerCase()!=="z") return;
+    if (get("drawer").open && !["galaxy","hearts"].includes(gym.dataset.overlay)) return;
+    event.preventDefault();
+    if (!event.repeat) get("drawer").open ? dismiss() : open();
+  });
   return {render,complete,selection};
 }

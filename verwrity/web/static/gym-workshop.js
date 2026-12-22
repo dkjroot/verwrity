@@ -1,5 +1,6 @@
 import { catalogue, pack } from "./gym-catalogue.js";
-import { button } from "./gym-history.js";
+import { chainReaction } from "./gym-chain.js";
+import { frameCue } from "./gym-frame.js";
 
 export const workshopNames=["Break Something","Awful First Draft","Step into the Frame","Chain Reaction"];
 export const workshopDeck=mode=>["break","draft","frame","drift"][mode-52];
@@ -95,12 +96,15 @@ catalogue.add(
   ]),
 );
 
-const island="A staircase floats in space. At the top, a glowing door stands on an island of rock.";
 export function workshopDeal(mode) {
+  if (mode===54) {
+    const cue=frameCue();
+    return cue && {mode,id:crypto.randomUUID(),index:0,...cue,answers:cue.prompts.map(()=>"")};
+  }
   const card=catalogue.take(workshopDeck(mode));
   if (!card) return null;
   const prompts=[...card.steps];
-  const context=mode===54 ? island : mode===52 ? "Use your own scene or invent one." : "";
+  const context=mode===52 ? "Use your own scene or invent one." : "";
   return {mode,id:crypto.randomUUID(),index:0,context,prompts,answers:prompts.map(()=>""),duration:mode===53 ? 300 : mode===55 ? 90 : 0};
 }
 
@@ -112,33 +116,11 @@ export function workshopText(round) {
   return [context,...answers.map((answer,i)=>prompts[i]+"\n"+answer)].filter(Boolean).join("\n\n");
 }
 
-export function workshop(gym,input,start,shelf) {
-  const link=button(gym.querySelector(".g-helm"),"",()=>{});
-  link.hidden=true;
-  link.dataset.linkPhrase="";
-  link.setAttribute("aria-keyshortcuts","Alt+y");
-  function clear() {
-    link.hidden=true;
-    link.onclick=null;
-  }
+export function workshop(gym,input,start,shelf,space,sound) {
+  const chain=chainReaction(gym,input,start,space,sound);
   function draw(round) {
-    clear();
-    if (round.mode===55) {
-      link.hidden=false;
-      link.textContent="Alt+Y Start from selection";
-      link.onclick=()=>{
-        const phrase=input.value.slice(input.selectionStart,input.selectionEnd).trim();
-        if (!phrase) {
-          link.textContent="Select a phrase first · Alt+Y";
-          input.focus();
-          return;
-        }
-        const next={mode:55,link:round.id,number:(round.number || 1)+1,id:crypto.randomUUID(),
-          index:0,prompts:["Write from your chosen phrase."],context:phrase,answers:[""],duration:90};
-        start(55,true,next);
-      };
-      gym.querySelector("[data-mode]").textContent="Chain Reaction · "+(round.number || 1);
-    }
+    chain.draw(round);
+    if (round.frame) gym.dataset.frame=round.frame;
     if ([52,54].includes(round.mode) && round.index) {
       const previous=gym.querySelector("[data-previous-line]");
       previous.textContent=round.answers[round.index-1];
@@ -152,5 +134,9 @@ export function workshop(gym,input,start,shelf) {
     cue.hidden=true;
     cue.textContent="";
   }
-  return {draw,clear,restore};
+  function clear() {
+    chain.clear();
+    delete gym.dataset.frame;
+  }
+  return {draw,clear,restore,timeUp:chain.timeUp,resetClock:chain.resetClock};
 }

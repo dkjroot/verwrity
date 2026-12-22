@@ -1,4 +1,5 @@
 import { button } from "./gym-history.js";
+import { branchingJourneys } from "./gym-expeditions-routes.js";
 
 // A journey carries its route and printed cues only. Every stage gets a
 // fresh ID, answers and heart. A previous stage may already be discarded.
@@ -9,6 +10,7 @@ const chase=question=>({mode:8,question,seconds:90});
 const journeys=[
   {
     name:"The Wreck of the Persephone",
+    teaser:"A distress call brings you to a ship with no crew.",
     stages:[
       free("The crew’s final distress call. Write nine words."),
       list("Five things you notice at the airlock."),
@@ -27,6 +29,7 @@ const journeys=[
   },
   {
     name:"The understudy",
+    teaser:"The star has vanished. The audience is already seated.",
     stages:[
       list("Five things missing from the dressing room."),
       talk("The leading actor has vanished. Decide who goes on.","Director","Understudy"),
@@ -40,6 +43,7 @@ const journeys=[
   },
   {
     name:"The village fête",
+    teaser:"The raffle is about to start. All roads out of town are closed.",
     stages:[
       free("Describe a perfectly ordinary summer fête."),
       list("Five odd things for sale at the cake stall."),
@@ -56,6 +60,7 @@ const journeys=[
   },
   {
     name:"The wedding guest",
+    teaser:"Someone left off the guest list wants to make a toast.",
     stages:[
       free("An uninvited guest stands up to make a toast. Write the opening line."),
       talk("Neither speaker wants the other guests to hear this conversation.","Guest","Best friend"),
@@ -69,6 +74,7 @@ const journeys=[
   },
   {
     name:"Six-minute warm-up",
+    teaser:"Five short exercises, from a handful of snow to a duel.",
     stages:[
       list("Five words to describe a handful of snow.",5,30),
       free("Start with ‘thaw’. Write the first word that comes to mind, then the next.",60),
@@ -77,24 +83,32 @@ const journeys=[
       {mode:9,question:"Write whatever comes next.",seconds:120},
     ],
   },
+  ...branchingJourneys({free,list,talk,chase}),
 ];
 
 export function stageOf(id,index,path=0,untimed=false) {
   const trip=journeys[id];
-  const stage=trip.stages[index];
-  if (!stage) return null;
+  const stop=trip.stages[index];
+  if (!stop) return null;
+  const variant=Array.isArray(stop) ? stop[path] : null;
+  const stage=variant ? variant.stage : stop;
   const {mode,pair,count,seconds}=stage;
   const chosen=trip.paths?.[path];
   const carry=chosen && index>trip.fork;
   const change=carry && index===trip.fork+1;
   const question=change && chosen.question || stage.question;
-  const context=[carry && chosen.relic+" · "+chosen.effect, pair && question].filter(Boolean).join(" — ");
+  const relic=variant || (carry && chosen);
+  const base=[relic && relic.relic+" · "+relic.effect, pair && question].filter(Boolean).join(" — ");
+  const context=stage.twists ? base+" · "+stage.twists[0] : base;
   const prompts=pair ? Array.from({length:6},(_,i)=>pair[i%2]) : [question];
   const last=index===trip.stages.length-1;
+  const following=trip.stages[index+1];
+  const choices=Array.isArray(following) ? following : index===trip.fork ? trip.paths : null;
   return {mode,prompts,context,id:crypto.randomUUID(),index:0,answers:Array(count || prompts.length).fill(""),
-    untimed:untimed || !!(carry && chosen.quiet),duration:seconds,journey:{
-      name:trip.name,id,index,path,untimed,last,total:trip.stages.length,
-      choices:index===trip.fork ? trip.paths : null,
+    untimed:untimed || !!stage.quiet || !!(carry && chosen.quiet),duration:seconds,journey:{
+      name:trip.name,id,index,untimed,last,total:trip.stages.length,
+      choices,path:Array.isArray(following) ? 0 : path,
+      budget:stage.budget,twists:stage.twists,base,twist:0,
     }};
 }
 
@@ -113,6 +127,14 @@ export function expeditionText(round) {
 export function expeditions(gym, start, popup, dismiss, sound) {
   const get = key=>gym.querySelector("[data-"+key+"]");
   const panel=get("panel"), input=gym.querySelector("textarea");
+  const meter=document.createElement("span");
+  meter.dataset.tripMeter="";
+  gym.querySelector(".g-rule").append(meter);
+  let budget;
+  function updateMeter() {
+    if (budget) meter.textContent=(input.value.match(/\S+/gu)?.length || 0)+" / "+budget+" words";
+  }
+  input.addEventListener("input",updateMeter);
   const action=button(gym.querySelector(".g-helm"),"",()=>{});
   action.dataset.path="";
   action.hidden=true;
@@ -121,14 +143,25 @@ export function expeditions(gym, start, popup, dismiss, sound) {
     popup("Expeditions","expeditions");
     let untimed=false;
     const routes=document.createElement("div");
+    const hint=document.createElement("p");
+    hint.dataset.tripHint="";
+    const grid=document.createElement("div");
+    grid.dataset.tripList="";
+    routes.append(hint,grid);
     panel.append(routes);
     const options=journeys.map((trip,i)=>{
-      const launch=button(routes,(i+1)+" · "+trip.name,()=>{
+      const key=String((i+1)%10);
+      const launch=button(grid,key+" · "+trip.name,()=>{
         dismiss();
+        if (get("drawer").open) return;
         const next=stageOf(i,0,0,untimed);
         start(next.mode,false,next);
       });
-      launch.setAttribute("aria-keyshortcuts",i+1);
+      const preview=()=>{ hint.textContent=trip.teaser; };
+      launch.addEventListener("focus",preview);
+      launch.addEventListener("pointerenter",preview);
+      launch.setAttribute("aria-keyshortcuts",key);
+      launch.setAttribute("aria-description",trip.teaser);
       const length=document.createElement("small");
       length.textContent=trip.stages.length+" stages";
       launch.append(length);
@@ -139,12 +172,22 @@ export function expeditions(gym, start, popup, dismiss, sound) {
       pace.textContent=untimed ? "Alt+U · Untimed" : "Alt+U · Timers on";
       pace.setAttribute("aria-pressed",untimed);
     });
+    pace.setAttribute("aria-keyshortcuts","Alt+u");
+    pace.setAttribute("aria-pressed","false");
     const help=document.createElement("p");
-    help.textContent="Ctrl+Enter moves on. Alt+T leaves the expedition. The last stop takes you back to your novel.";
+    help.textContent="Alt+X changes route at a fork. Ctrl+Enter moves on. Alt+T opens the map. The last stop takes you back to your novel.";
     routes.append(help);
     routes.addEventListener("keydown",e=>{
-      if (e.isComposing || e.ctrlKey || e.metaKey || e.shiftKey) return;
-      const target=e.altKey ? e.key.toLowerCase()==="u" && pace : options[Number(e.key)-1];
+      if (e.isComposing || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (!e.altKey && ["ArrowLeft","ArrowRight"].includes(e.key) && grid.contains(e.target) &&
+          options[0].offsetLeft!==options[5].offsetLeft) {
+        e.preventDefault();
+        const i=options.indexOf(document.activeElement);
+        if (i>=0 && !e.repeat) options[(i+5)%options.length].focus();
+        return;
+      }
+      const target=e.altKey ? e.key.toLowerCase()==="u" && pace :
+        /^[0-9]$/.test(e.key) && options[e.key==="0" ? 9 : Number(e.key)-1];
       if (!target) return;
       e.preventDefault();
       if (!e.repeat) target.click();
@@ -153,23 +196,50 @@ export function expeditions(gym, start, popup, dismiss, sound) {
   };
   function draw(round) {
     const j=round.journey;
-    action.hidden=!j?.choices;
+    action.hidden=!j?.choices && !j?.twists;
+    meter.hidden=!j?.budget;
     if (!j) return;
+    budget=j.budget;
+    updateMeter();
     get("mode").textContent=j.name+" · "+(j.index+1)+" of "+j.total;
     get("forward").textContent=j.last ? "Back to novel" : "Next stage";
+    if (j.twists) {
+      function roll() {
+        action.textContent="Alt+X Change complication · "+(j.twist+1)+" / "+j.twists.length;
+        action.title=j.twists[j.twist];
+        round.context=j.base+" · "+j.twists[j.twist];
+        get("context").textContent=round.context;
+      }
+      action.onclick=()=>{
+        j.twist=(j.twist+1)%j.twists.length;
+        sound.play(j.twist);
+        roll();
+        input.focus({preventScroll:true});
+      };
+      roll();
+      return;
+    }
     if (!j.choices) return;
     function label() {
       const current=j.choices[j.path];
-      action.textContent="Alt+X Change route · "+current.name+" · "+current.relic+" · "+current.effect;
+      action.textContent="Alt+X Change route "+(j.path+1)+"/"+j.choices.length+" · "+current.name+" · "+current.relic+" · "+current.effect;
       action.title=current.effect;
     }
     action.onclick=()=>{
-      j.path=1-j.path;
+      j.path=(j.path+1)%j.choices.length;
       sound.play(j.path);
       label();
       input.focus({preventScroll:true});
     };
     label();
   }
-  return {draw,clear(){action.onclick=null; action.hidden=true;}};
+  function clear() {
+    action.onclick=null;
+    action.hidden=true;
+    budget=null;
+    meter.hidden=true;
+    meter.textContent="";
+  }
+  clear();
+  return {draw,clear};
 }

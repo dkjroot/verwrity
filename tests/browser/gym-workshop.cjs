@@ -28,7 +28,7 @@ try{
 
 
   const start=async i=>{
-    await keys("Alt+t","ArrowLeft",String(i));
+    await keys("Alt+t","ArrowLeft","ArrowLeft","ArrowLeft",String(i));
     assert.equal(await gym.getAttribute("data-mode-id"),String(51+i));
     assert(await input.evaluate(n=>n===document.activeElement));
   };
@@ -52,7 +52,7 @@ try{
   await press("Enter");
   assert.equal(await gym.getAttribute("data-mode-id"),"54");
   await p.waitForTimeout(950);
-  assert.match(await get("context").textContent(),/island/);
+  assert.match(await get("context").textContent(),/island|whale|clock/);
   await answer("Rough stone");
   await answer("A whisper");
   await answer("A pulse");

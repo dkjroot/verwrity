@@ -17,7 +17,8 @@ export function starfield(root) {
     play.style.removeProperty("transform");
   }
   function paint(now) {
-    const dt = last ? Math.min(.1,(now-last)/1000) : 0;
+    // A frame timestamp can predate a synchronous refresh in that frame.
+    const dt = last ? Math.max(0,Math.min(.1,(now-last)/1000)) : 0;
     last=now;
     elapsed+=dt;
     pulse*=Math.exp(-dt*3.8);
@@ -135,69 +136,6 @@ export function starfield(root) {
       if (still) return;
       pulse=Math.min(.95,pulse+(n>6 ? .72 : .16));
       scene?.burst(elapsed,mode,x,y,n,target);
-    },
-  };
-}
-
-export function chimes() {
-  let audio, pad, timer, phrase=0, music=false, playing=false;
-  function score() {
-    if (!audio || !music || !playing) {
-      clearInterval(timer);
-      timer=null;
-      pad?.disconnect();
-      pad=null;
-      return;
-    }
-    if (timer) return;
-    pad=audio.createGain();
-    pad.connect(audio.destination);
-    function chord() {
-      const root=[146.83,110,130.81,98][phrase++ % 4];
-      [1,1.5,2,2.25].forEach((ratio,i)=>{
-        const wave=audio.createOscillator(), gain=audio.createGain();
-        wave.frequency.value=root*ratio;
-        const t=audio.currentTime+.42*i;
-        gain.gain.setValueAtTime(0,t);
-        gain.gain.linearRampToValueAtTime(.013,t+1.8);
-        gain.gain.linearRampToValueAtTime(0,t+7);
-        wave.connect(gain).connect(pad);
-        wave.start(t); wave.stop(t+7);
-      });
-    }
-    chord();
-    timer=setInterval(chord,5900);
-  }
-  function note(index, delay) {
-    const wave = audio.createOscillator(), gain = audio.createGain();
-    const t = audio.currentTime + delay;
-    wave.frequency.value = [293.66,369.99,440,554.37,659.25][index%5];
-    gain.gain.setValueAtTime(0,t);
-    gain.gain.linearRampToValueAtTime(.048,t+.016);
-    gain.gain.exponentialRampToValueAtTime(.0001,t+.85);
-    wave.connect(gain).connect(audio.destination);
-    wave.start(t); wave.stop(t+.9);
-  }
-  return {
-    music(on) { music=on; score(); },
-    active(on) { playing=on; score(); },
-    toggle(on) {
-      if (!on) {
-        audio?.close();
-        audio = null;
-      } else if (!audio) {
-        // Audio is optional even when enabled by default. A browser that
-        // blocks Web Audio must never block the first prompt.
-        try { audio = new AudioContext(); }
-        catch { return false; }
-      }
-      score();
-      return !!audio;
-    },
-    play(step, completed = false) {
-      if (!audio) return;
-      if (completed) [0,2,3,4].forEach((n,i) => note(n,i*.09));
-      else note(step,0);
     },
   };
 }

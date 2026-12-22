@@ -65,6 +65,33 @@ export function nebula(uniforms) {
       float curtain=pow(noise3(vec3(d.x*90.,q.z*2.,time*.1)),2.);
       sky=sky*.64+mix(vec3(.03,.9,.61),vec3(.56,.3,.93),smoothstep(.0,.3,y))*
           exp(-abs(y)*6.)*smoothstep(-.024,.01,y)*(.28+curtain);
+    } else if (scenery>4.5) {
+      vec2 arc=d.xy-vec2(-.11,.12);
+      float angle=atan(arc.y,arc.x);
+      float edge=length(arc)-.235;
+      float flare=noise3(vec3(cos(angle)*22.,sin(angle)*22.,time*.13));
+      sky*=.63;
+      sky+=vec3(1.,.49,.19)*exp(-abs(edge)*(15.-10.*flare))*(.36+flare);
+      sky=mix(vec3(.009,.012,.039),sky,smoothstep(-.005,.004,edge));
+      sky+=vec3(1.,.77,.43)*exp(-abs(edge)*190.);
+    } else if (scenery>3.5) {
+      sky=sky*.49+vec3(.04,.11,.23)*gas;
+      for(int i=0;i<2;i++) {
+        float layer=float(i);
+        vec2 cell=d.xy*vec2(56.,8.)*(1.+layer*.6);
+        cell.y+=time*(.64+.34*layer);
+        float seed=hash(vec3(floor(cell),layer));
+        vec2 drop=fract(cell)-vec2(.25+seed*.5,.27);
+        drop.x+=.08*sin(seed*50.+drop.y*7.);
+        float bead=length(drop*vec2(1.,6.));
+        float run=exp(-abs(drop.x)*36.)*smoothstep(.0,.03,drop.y)*(1.-smoothstep(.06,.64,drop.y));
+        sky+=vec3(.26,.54,.78)*step(.59,seed)*(exp(-abs(bead-.135)*26.)*.44+.18*run);
+      }
+    } else if (scenery>2.5) {
+      float wave=d.x+.31*d.y+sin(d.y*4.+time*.26)*.023;
+      float rays=pow(noise3(vec3(wave*36.,q.z,time*.06)),2.);
+      vec3 sea=mix(vec3(.0,.022,.09),vec3(.01,.49,.57),smoothstep(-.26,.53,d.y));
+      sky=sky*.19+sea*(.44+gas*.46+rays*.82);
     } else if (scenery>1.5) {
       sky=sky*.42+vec3(.0,.22,.14)*gas*gas;
     }
@@ -85,7 +112,9 @@ export const palette = [[1,.39,.075],[.69,.39,1],[.08,.79,1],
   [.61,.82,.3],[.1,.37,.65],[1,.27,.49],[.39,.73,1],
   [.19,.74,1],[.95,.58,.22],[.98,.26,.13],[.15,.88,.39],
   [.27,.11,.62],[.56,.11,.07],[.07,.3,.58],[.09,.54,.62],
-  [1,.37,.26],[.99,.68,.52],[.48,.28,.78],[1,.69,.2]];
+  [1,.37,.26],[.99,.68,.52],[.48,.28,.78],[1,.69,.2],
+  [.96,.11,.18],[1,.57,.08],[.19,.92,.47],[.71,.22,.99],
+  [.19,.69,1],[.19,.24,.71],[.96,.75,.3]];
 
 const planet = `
   vec3 normal=normalize(n);
@@ -192,10 +221,10 @@ function binary(shared, triple, root) {
 }
 
 export function world(id, shared, root) {
-  if (id===54) return doorway(shared);
+  if (id===54) return doorway(shared,root);
   if ([6,11,14].includes(id)) return binary(shared,id===14,root);
   const uniforms = {...shared, tint:{value:new T.Vector3(...palette[id])}};
-  const defines = id === 0 ? {SUN:1} : [2,8,18,19,22,33,35,48,49,50,51].includes(id) ? {VOID:1} : {};
+  const defines = id === 0 ? {SUN:1} : id>=56 || [2,8,18,19,22,33,35,48,49,50,51].includes(id) ? {VOID:1} : {};
   const group = new T.Group();
   const globe = new T.Mesh(new T.SphereGeometry(1,80,48),material(uniforms,planet,{defines}));
   globe.rotation.z = -.24;

@@ -1,5 +1,7 @@
 import { games, BACKSTORY, SCENE, DIALOGUE, ACTION, storyRound } from "./gym-decks.js";
 import { button } from "./gym-history.js";
+import { catalogue } from "./gym-catalogue.js";
+import { homewardDeck } from "./gym-homeward.js";
 
 // Nothing is fetched until the writer explicitly asks to see names. Keep
 // inputs and suggestions inside this particular drawer, never in the book.
@@ -21,7 +23,13 @@ export function bridgePicker(panel, project, launch, straightBack) {
   const hints = ["Backstory","Scene outline","Dialogue","Opening action"];
   const choices = types.map((mode,i) => {
     const choice = button(routes,games[mode],() => {
-      launch(storyRound(mode,fields.map(field => field.value)));
+      const round=storyRound(mode,fields.map(field => field.value));
+      if (round) return launch(round);
+      replay.replaceChildren("You’ve seen every prompt in "+games[mode]+". ");
+      button(replay,"Replay this pack",()=>{
+        catalogue.restart(homewardDeck(mode));
+        choice.click();
+      }).focus();
     });
     choice.dataset.bridgeGame = mode;
     choice.setAttribute("aria-keyshortcuts",String(i+1));
@@ -33,6 +41,7 @@ export function bridgePicker(panel, project, launch, straightBack) {
     return choice;
   });
   note("Press 1–4 to start, or add names first · Alt+N");
+  const replay=note("");
   for (const role of ["Main character","Second speaker"]) {
     const label = document.createElement("label");
     label.textContent = role;

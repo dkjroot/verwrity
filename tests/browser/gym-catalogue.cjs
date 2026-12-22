@@ -13,6 +13,7 @@ async function loadCards() {
       'import "./gym-boss.js";',
       'import "./gym-regions-cards.js";',
       'import "./gym-workshop.js";',
+      'import "./gym-homeward.js";',
     ].join("\n")},
     bundle:true, format:"esm", write:false
   });
@@ -37,9 +38,10 @@ function checkGameShuffle(shuffleBag) {
 function validate(cards) {
   const slots = {five:1, character:2, bonus:1, drift:1, meteors:1,
     plot11:5, plot12:4, plot13:5, "plot14.person":1, "plot14.place":1, "plot14.problem":1,
-    plot15:2, plot16:1, plot17:1, kraken:1,
+    plot15:2, plot16:1, plot17:1, kraken:1, hydra:1, exposition:1, plothole:1,
     region36:2, region37:2, region38:1, region39:1, region40:2, region41:1, region42:3, region43:5,
-    region44:1, region45:2, region46:1, region47:1, break:3, draft:1, frame:3};
+    region44:1, region45:2, region46:1, region47:1, break:3, draft:1, frame:3,
+    home4:3, home5:3, home6:1, meet6:1, home7:1};
   for (let mode=20;mode<=31;mode++) slots["region"+mode] = mode === 24 ? 6 : 1;
   const inventory = new Map(), lines = new Map(), fields = new Set(), terms = [];
   const normalize = text => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
@@ -53,7 +55,11 @@ function validate(cards) {
       assert(!/[\n\r{}<>]|\s{2,}/.test(text),id+" markup or extra spaces");
     }
     if (deck === "five") assert.match(steps[0],/^Five .+\.$/);
-    if (deck === "kraken") {
+    if (deck === "home6" || deck === "meet6") {
+      const tokens = steps[0].match(/@[a-z]+/gi) || [];
+      assert.deepEqual(tokens.sort(),["@first","@second"],id+" speaker placeholders");
+    }
+    if (deck === "kraken" || deck === "hydra") {
       const targets = steps[0].split("|");
       assert.equal(targets.length,7,id+" three target phrases");
       for (const index of [1,3,5]) assert(targets[index].trim(),id+" empty target");
@@ -78,14 +84,19 @@ function validate(cards) {
   for (const deck of Object.keys(slots)) assert(inventory.has(deck),"No cards for "+deck);
   // Review probable overlaps without treating stock game instructions as
   // repeated premises. A verbose run prints the closest pairs for a reader.
-  const close = [];
-  for (let i=0;i<terms.length;i++) {
-    const a = terms[i];
-    for (const b of terms.slice(i+1)) {
-      let common = 0;
-      for (const word of a.words) if (b.words.has(word)) common++;
+  // A posting list per word avoids checking every pair of unrelated cards.
+  const close = [], index = new Map();
+  for (const a of terms) {
+    const shared = new Map();
+    for (const word of a.words) {
+      if (!index.has(word)) index.set(word,[]);
+      const entries = index.get(word);
+      for (const b of entries) shared.set(b,(shared.get(b)||0)+1);
+      entries.push(a);
+    }
+    for (const [b,common] of shared) {
       const similarity = common/(a.words.size+b.words.size-common);
-      if (similarity >= .45) close.push([similarity,a.id,b.id]);
+      if (similarity >= .45) close.push([similarity,b.id,a.id]);
     }
   }
   close.sort((a,b)=>b[0]-a[0]);
@@ -159,6 +170,11 @@ function memoryStorage() {
   ]);
   assert.notEqual(example.take("tiny").subject,example.take("tiny").subject);
   assert.equal(example.available("tiny"),2);
+  const starter = tab(memoryStorage(),pack("entry","intro","voice","lines","warm",1,["One","Two","Three"]));
+  assert.equal(starter.take("entry","intro-2").id,"intro-2");
+  assert.notEqual(starter.take("entry","intro-2").id,"intro-2");
+  assert(starter.take("entry","unknown"));
+  assert.equal(starter.take("entry","intro-2"),null);
 
   // Three years at four cards a day, choosing replay only after a deck ends.
   seed = 1234;

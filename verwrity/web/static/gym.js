@@ -1,15 +1,17 @@
 import { catalogue } from "./gym-catalogue.js";
 import { expeditions, nextStage } from "./gym-expeditions.js";
-import { bosses, bossDeal } from "./gym-boss.js";
+import { bosses, bossDeal, bossDeck } from "./gym-boss.js";
+import { homewardDeck } from "./gym-homeward.js";
 import { atmosphere } from "./gym-atmosphere.js";
 import { workshop, workshopDeal, workshopDeck } from "./gym-workshop.js";
 import { isRegion, regionUI, regionDeal, restartRegion } from "./gym-regions.js";
 import { arcade } from "./gym-arcade.js";
 import { plotUI, plotDeal, plotNext, restartPlot } from "./gym-plot.js";
 import { galaxy, modes } from "./gym-galaxy.js";
-import { deal, deckFor, freeWriting, shuffleBag, snapshot, anotherQuestion, games, storyRound, SECOND, DIALOGUE } from "./gym-decks.js";
+import { bossModes, deal, deckFor, freeWriting, shuffleBag, snapshot, anotherQuestion, games, storyRound, SECOND, DIALOGUE } from "./gym-decks.js";
 import { bridgePicker } from "./gym-bridge.js";
-import { starfield, chimes } from "./gym-space.js";
+import { starfield } from "./gym-space.js";
+import { chimes } from "./gym-audio.js";
 import { exerciseHistory, button } from "./gym-history.js";
 
 const gym = document.querySelector("#gym");
@@ -22,7 +24,7 @@ const space = starfield(gym), sound = chimes();
 const book = document.querySelector("[data-workspace]").dataset.projectId;
 const shelf = exerciseHistory(book, node => celebrate(node, 90));
 const stage = gym.querySelector(".g-stage");
-const sky = galaxy(gym,space,sound,choose,popup,dismiss);
+const sky = galaxy(gym,space,sound,choose,popup,dismiss,shelf);
 const gamesArcade = arcade(gym,space,sound,caret,()=>start(8,true));
 const boss = bosses(gym,space,sound);
 const scenic = atmosphere(gym,space,sound);
@@ -30,7 +32,7 @@ const effects=[gamesArcade,boss,scenic];
 const trips = expeditions(gym,start,popup,dismiss,sound);
 const plot = plotUI({gym,input,prompt});
 const regions = regionUI({gym,input,prompt});
-const workshopUI = workshop(gym,input,start,shelf);
+const workshopUI = workshop(gym,input,start,shelf,space,sound);
 let nextGame = shuffleBag(modes);
 let round, viewport, returnFocus, lastInput, panelFocus, reviewing = false;
 let reduced = false, sounding = true, classic = false;
@@ -43,12 +45,13 @@ function celebrate(node, n) {
 }
 
 function syncPlayback() {
-  const active = gym.open && !drawer.open && !document.hidden && document.hasFocus();
+  const live = gym.open && !document.hidden && document.hasFocus();
+  const active = live && !drawer.open;
   gym.toggleAttribute("data-still", reduced);
   get("motion").setAttribute("aria-pressed",!reduced);
-  space.run(gym.open && !document.hidden && document.hasFocus(),reduced);
+  space.run(live,reduced);
   for (const effect of effects) effect.run(active && !play.hidden,reduced);
-  sound.active(active);
+  sound.active(active || (live && ["galaxy","hearts"].includes(gym.dataset.overlay)));
   clearInterval(clock);
   if (remaining > 0 && active && !play.hidden) {
     tick = performance.now();
@@ -60,7 +63,8 @@ function syncPlayback() {
       if (!remaining) {
         get("sprint").textContent = "Restart sprint";
         clearInterval(clock);
-        sound.play(3);
+        if (round.mode===55) workshopUI.timeUp();
+        else sound.play(3);
       }
     },100);
   }
@@ -203,15 +207,20 @@ function prompt() {
   const steps = get("progress");
   steps.replaceChildren();
   steps.hidden = free;
-  if (!free) answers.forEach((answer,i) => {
+  // The Bottomless Pit can grow indefinitely. Keep one level on screen
+  // and use the global answer number for editing, display and saving.
+  const offset=mode===22 ? Math.floor(index/10)*10 : 0;
+  const visible=mode===22 ? 10 : answers.length;
+  if (!free) answers.slice(offset,offset+visible).forEach((_,slot) => {
+    const i=slot+offset;
     const step = button(steps,"",() => { round.index = i; prompt(); });
-    const fraction = answers.length === 1 ? .5 : i/(answers.length-1);
+    const fraction = visible === 1 ? .5 : slot/(visible-1);
     step.style.left = fraction * 100 + "%";
     const arc = mode === SECOND ? 1-Math.sin(fraction*Math.PI) : Math.sin(fraction*Math.PI);
     step.style.top = (dialogue ? i%2 : mode ? arc : [.36,.98,.28,.62,0][i]) * 100 + "%";
     step.append(document.createElement("span"));
     step.setAttribute("aria-pressed",i === index);
-    updateStar(i);
+    updateStar(i,step);
   });
   get("prev").hidden = free || index === 0;
   get("classic").hidden = mode !== 1;
@@ -242,8 +251,7 @@ function prompt() {
   space.updateStill();
 }
 
-function updateStar(i) {
-  const step = get("progress").children[i];
+function updateStar(i,step=get("progress").querySelector('[aria-pressed="true"]')) {
   const answer = round.answers[i].trim();
   step.classList.toggle("lit", !!answer);
   step.firstChild.dir = "auto";
@@ -262,10 +270,10 @@ function exhausted(title,restart) {
 }
 
 function prepare(mode) {
+  if (bossModes.includes(mode)) return bossDeal(mode);
   if (mode>=52) return workshopDeal(mode);
   if (isRegion(mode)) return regionDeal(mode);
   if (deckFor(mode)) return deal(mode,classic);
-  if (mode===18 || mode===19) return bossDeal(mode);
   if (mode>=11 && mode<=17) return plotDeal(mode);
   if (mode===10) return {mode,id:crypto.randomUUID(),prompts:["Use each word as it arrives."],answers:[""],index:0};
   throw new Error("Unknown Gym mode");
@@ -288,9 +296,9 @@ function start(mode, finished = false, prepared = null) {
   get("temporary").hidden = !catalogue.temporary;
   if (!next) {
     exhausted(games[mode],()=>{
-      if (mode>=52) catalogue.restart(workshopDeck(mode));
+      if (bossModes.includes(mode)) catalogue.restart(bossDeck(mode));
+      else if (mode>=52) catalogue.restart(workshopDeck(mode));
       else if (isRegion(mode)) restartRegion(mode);
-      else if (mode===18 || mode===19) catalogue.restart(mode===18 ? "drift" : "kraken");
       else if (mode>=11 && mode<=17) restartPlot(mode);
       else catalogue.restart(deckFor(mode));
       start(mode,finished);
@@ -303,14 +311,21 @@ function start(mode, finished = false, prepared = null) {
   leaveRound(finished);
   round = next;
   space.set(mode);
-  if (!round.untimed && round.duration && mode!==8) remaining=round.duration*1000;
+  if (!round.untimed && round.duration && mode!==8 && mode!==55) remaining=round.duration*1000;
   get("time").textContent = remaining ? round.duration+"s" : "";
   get("sprint").textContent = "60s sprint";
   if (mode===53 || mode===55) get("sprint").textContent="Stop timer";
+  if (mode===55) {
+    get("time").textContent=round.untimed ? "Untimed" : "90s from first word";
+    if (round.untimed) get("sprint").textContent="90s sprint";
+  }
   get("fade").setAttribute("aria-pressed",false);
   get("blank").textContent = "Blank page";
   renderWake();
-  if (from !== undefined && from !== mode) space.fly(from,games[mode]);
+  if (from !== undefined && from !== mode) {
+    space.fly(from,games[mode]);
+    if (!reduced) sound.fly();
+  }
   else if (approach) space.approach(approach);
   setView(play);
   for (const effect of effects) effect.start(round);
@@ -365,6 +380,12 @@ input.oninput = () => {
   space.land();
   const { index, answers, mode } = round;
   answers[index] = input.value;
+  if (mode===55 && !round.untimed && !round.started && input.value.trim()) {
+    round.started=true;
+    remaining=round.duration*1000;
+    get("time").textContent=round.duration+"s";
+    syncPlayback();
+  }
   if (!freeWriting(mode)) {
     updateStar(index);
     get("next").lastChild.textContent = input.value.trim() ? " Next" : " Pass";
@@ -374,11 +395,12 @@ input.oninput = () => {
     space.burst(x,y,5);
   }
   fadeLines();
+  if (reduced && isRegion(mode)) space.updateStill();
 };
 function sendStar() {
   const {mode,index,answers} = round;
   if (reduced || freeWriting(mode) || !answers[index].trim()) return;
-  const slot = get("progress").children[index].getBoundingClientRect();
+  const slot = get("progress").querySelector('[aria-pressed="true"]').getBoundingClientRect();
   const {x,y} = caret();
   space.burst(x,y,38,{x:slot.x+slot.width/2,y:slot.y+slot.height/2});
 }
@@ -432,9 +454,15 @@ get("blank").onclick = () => {
 };
 get("sprint").onclick = () => {
   const duration=round.duration || 60;
-  remaining = remaining ? 0 : duration*1000;
+  const waiting=round.mode===55 && !round.started && !round.untimed;
+  remaining = remaining || waiting ? 0 : duration*1000;
+  if (round.mode===55) {
+    round.started=true;
+    round.untimed=!remaining;
+    workshopUI.resetClock();
+  }
   get("sprint").textContent = remaining ? "Stop sprint" : duration+"s sprint";
-  get("time").textContent = remaining ? duration+"s" : "";
+  get("time").textContent = remaining ? duration+"s" : round.mode===55 ? "Untimed" : "";
   dismiss();
 };
 
@@ -493,7 +521,12 @@ function finish(skip = false) {
   }
   if (last && !skip && round.mode === SECOND) {
     const names = [shelf.characterName(round.partner),round.answers[0]];
-    start(DIALOGUE,true,storyRound(DIALOGUE,names,false));
+    const scene=storyRound(DIALOGUE,names,false);
+    if (!scene) return exhausted(games[DIALOGUE],()=>{
+      catalogue.restart(homewardDeck(DIALOGUE,false));
+      finish();
+    });
+    start(DIALOGUE,true,scene);
     return;
   }
   const linked=plotNext(round,skip);

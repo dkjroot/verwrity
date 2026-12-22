@@ -1,7 +1,14 @@
 import { catalogue, pack } from "./gym-catalogue.js";
 import { button } from "./gym-history.js";
+import "./gym-boss-cards.js";
+import { challenge } from "./gym-boss-rules.js";
 
 export const bossNames = ["The White Page","Cliché Kraken"];
+export const nemesisNames = ["The Inner Critic","The Great Procrastinator","The Adverb Hydra",
+  "The Word Eater","The God of Exposition","The Plot Hole","The Perfectionist"];
+export const crowns = {18:"Paper",19:"Coral",56:"Vermilion",57:"Hourglass",58:"Venom",
+  59:"Alphabet",60:"Echo",61:"Eclipse",62:"Crooked"};
+export const bossDeck = mode=>({19:"kraken",58:"hydra",60:"exposition",61:"plothole"})[mode] || "drift";
 export const bossVisuals = new WeakMap();
 
 // The marked phrases supply both visible targets and literal match rules.
@@ -64,21 +71,22 @@ catalogue.add(...pack("kraken","kraken4","adventure","journey","light",2,[
 ]));
 
 export function bossDeal(mode) {
-  const card = catalogue.take(mode === 18 ? "drift" : "kraken");
+  const card = catalogue.take(bossDeck(mode));
   if (!card) return null;
-  const parts = mode === 19 ? card.steps[0].split("|") : null;
-  const prompt = parts ? "Rewrite without the clichés.\n"+parts.join("") : card.steps[0];
+  const parts = [19,58].includes(mode) ? card.steps[0].split("|") : null;
+  const task = mode===58 ? "Rewrite without the adverbs." : "Rewrite without the clichés.";
+  const prompt = parts ? task+"\n"+parts.join("") : card.steps[0];
   return {mode, parts, prompts:[prompt], answers:[""], index:0, id:crypto.randomUUID()};
 }
 
 const tokens = text=>text.toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) || [];
 const phrase = text=>" "+tokens(text).join(" ")+" ";
 const segmenter = Intl.Segmenter && new Intl.Segmenter(undefined,{granularity:"word"});
-function countWords(text) {
+function countWords(text,limit=Infinity) {
   if (!segmenter) return tokens(text).length;
   let count = 0;
   for (const part of segmenter.segment(text)) {
-    if (part.isWordLike && ++count===50) break;
+    if (part.isWordLike && ++count===limit) break;
   }
   return count;
 }
@@ -99,7 +107,42 @@ export function bosses(gym,space,sound) {
   strike.dataset.strike = "";
   strike.setAttribute("aria-keyshortcuts","Alt+j");
 
-  let round, effect, targets, active, still;
+  const clock = button(gym.querySelector(".g-helm"),"",()=>{
+    if (!active || clock.hidden) return;
+    input.focus({preventScroll:true});
+    game.untimed=!game.untimed;
+    game.tick(0);
+    schedule();
+    refresh();
+  });
+  clock.hidden=true;
+  clock.dataset.bossTime="";
+  clock.setAttribute("aria-keyshortcuts","Alt+p");
+
+  let round, effect, targets, active, still, game, timer, composing=false;
+  function schedule() {
+    clearInterval(timer);
+    if (!game?.tick || !active || game.untimed || composing || round.trophy) return;
+    let last=performance.now();
+    timer=setInterval(()=>{
+      const now=performance.now();
+      if (!document.hidden && document.hasFocus() && !gym.querySelector("dialog[open]")) {
+        game.tick(Math.min(.5,(now-last)/1000));
+        refresh();
+      }
+      last=now;
+    },100);
+  }
+  function refresh() {
+    if (game.won) { victory(); return; }
+    if (instruction.textContent!==game.hint) instruction.textContent=game.hint;
+    if (gauge.textContent!==game.count) gauge.textContent=game.count;
+    if (game.tick) {
+      const label=game.untimed ? "Alt+P Timed" : "Alt+P Untimed";
+      if (clock.textContent!==label) clock.textContent=label;
+    }
+    space.updateStill();
+  }
   function burst(final) {
     sound.play(final ? 4 : 2,final);
     if (still) return;
@@ -107,19 +150,28 @@ export function bosses(gym,space,sound) {
     space.burst(innerWidth*(compact ? .5 : .84),innerHeight*(compact ? .21 : .43),final ? 240 : 45);
   }
   function victory() {
+    clearInterval(timer);
     round.trophy = true;
     effect.won = true;
-    strike.hidden = true;
+    clock.hidden = strike.hidden = true;
     status.dataset.victory = "";
-    instruction.textContent = round.mode === 18 ? "Page shattered · Paper crown earned" :
-      "Kraken defeated · Coral crown earned";
+    const result = round.mode===18 ? "Page shattered" : round.mode===19 ? "Kraken defeated" : "Victory";
+    instruction.textContent = result+" · "+crowns[round.mode]+" crown earned";
     gauge.textContent = "";
     burst(true);
     space.updateStill();
   }
   function write() {
-    if (!active || round?.mode !== 18 || round.trophy) return;
-    const count = countWords(input.value);
+    if (!active || !round || round.trophy) return;
+    if (game) {
+      const before=effect.phase;
+      game.edit(input.value);
+      if (!game.won && effect.phase>before) burst(false);
+      refresh();
+      return;
+    }
+    if (round.mode!==18) return;
+    const count = countWords(input.value,50);
     if (count <= effect.peak) return;
     const before = effect.peak;
     effect.peak = count;
@@ -130,12 +182,18 @@ export function bosses(gym,space,sound) {
       space.updateStill();
     }
   }
-  input.addEventListener("input",event=>{ if (!event.isComposing) write(); });
-  input.addEventListener("compositionend",write);
+  input.addEventListener("input",event=>{ if (!event.isComposing && !composing) write(); });
+  input.addEventListener("compositionstart",()=>{ composing=true; schedule(); });
+  input.addEventListener("compositionend",()=>{ composing=false; write(); schedule(); });
   function attack() {
     if (!active || strike.hidden) return;
     space.land();
     input.focus({preventScroll:true});
+    if (game) {
+      game.edit(input.value,true);
+      refresh();
+      return;
+    }
     const text = phrase(input.value);
     if (!text.trim()) {
       instruction.textContent = "Write your version first.";
@@ -146,6 +204,7 @@ export function bosses(gym,space,sound) {
       node.classList.toggle("g-cut",!effect.intact[i]);
     });
     const left = effect.intact.filter(Boolean).length;
+    effect.phase=3-left;
     if (!left) victory();
     else {
       instruction.textContent = "Replace the highlighted phrases and strike again.";
@@ -155,24 +214,26 @@ export function bosses(gym,space,sound) {
     }
   }
   gym.addEventListener("keydown",event=>{
-    if (strike.hidden || !active || !event.altKey || event.shiftKey || event.ctrlKey || event.metaKey ||
-        event.defaultPrevented || event.isComposing || event.getModifierState("AltGraph") ||
-        event.key.toLowerCase()!=="j") return;
+    if (!active || !event.altKey || event.shiftKey || event.ctrlKey || event.metaKey ||
+        event.defaultPrevented || event.isComposing || composing || event.getModifierState("AltGraph")) return;
+    const key=event.key.toLowerCase();
+    const action=key==="j" ? strike : key==="p" ? clock : null;
+    if (!action || action.hidden) return;
     event.preventDefault();
-    if (!event.repeat) attack();
+    if (!event.repeat) action.click();
   });
   return {
-    run(playing,reduced) { active = playing; still = reduced; },
+    run(playing,reduced) { active = playing; still = reduced; schedule(); },
     start(next) {
-      if (![18,19].includes(next.mode)) return;
+      if (!Object.hasOwn(crowns,next.mode)) return;
       round = next;
-      effect = {mode:round.mode,peak:0,intact:[true,true,true]};
+      effect = {mode:round.mode,peak:0,phase:0,progress:0,intact:[true,true,true]};
       bossVisuals.set(gym,effect);
       status.hidden = false;
       if (round.mode === 18) {
         instruction.textContent = "Write 50 words to shatter the page.";
         gauge.textContent = "0 / 50";
-      } else {
+      } else if (round.parts) {
         title.replaceChildren();
         targets = [];
         round.parts.forEach((part,index)=>{
@@ -183,16 +244,31 @@ export function bosses(gym,space,sound) {
             title.append(node);
           } else title.append(part);
         });
-        instruction.textContent = "Rewrite without the highlighted phrases.";
+        instruction.textContent = round.mode===58 ? "Rewrite without the highlighted adverbs." :
+          "Rewrite without the highlighted phrases.";
         gauge.textContent = "3 left";
+        strike.textContent = "Alt+J Strike";
         strike.hidden = false;
+      } else {
+        game=challenge(effect,countWords);
+        game.edit(input.value);
+        clock.hidden=!game.tick;
+        if (game.action) {
+          strike.textContent="Alt+J "+game.action;
+          strike.hidden=false;
+        }
+        refresh();
+        schedule();
       }
       input.setAttribute("aria-label",instruction.textContent+" "+title.textContent);
       space.updateStill();
     },
     clear() {
+      clearInterval(timer);
+      composing=false;
+      game=null;
       round = effect = targets = null;
-      status.hidden = strike.hidden = true;
+      status.hidden = strike.hidden = clock.hidden = true;
       delete status.dataset.victory;
       bossVisuals.delete(gym);
     },

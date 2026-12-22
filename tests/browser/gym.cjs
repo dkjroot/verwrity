@@ -63,7 +63,9 @@ const { chromium } = require("playwright");
     console.log("Cold start to focused input " + (Date.now()-started) + " ms");
     assert.equal(await get("sound").getAttribute("aria-pressed"),"true");
     assert.equal(await get("motion").getAttribute("aria-pressed"),"true");
-    assert.equal(await page.evaluate(() => window.gymNotes),1);
+    // A chime consists of a fundamental and a soft overtone.
+    const openingNotes=await page.evaluate(() => window.gymNotes);
+    assert.equal(openingNotes,2);
     await press("Alt+s");
     assert.equal(await get("sound").getAttribute("aria-pressed"),"false");
     await page.waitForFunction(() => document.querySelector("[data-save-status]").dataset.state === "saved");
@@ -77,7 +79,7 @@ const { chromium } = require("playwright");
       trip.push(await mode());
     }
     assert.equal(new Set(trip).size,3);
-    assert.equal(await page.evaluate(() => window.gymNotes),1);
+    assert.equal(await page.evaluate(() => window.gymNotes),openingNotes);
     await press("Alt+m");
     assert.equal(await get("motion").getAttribute("aria-pressed"),"false");
     await press("Alt+g");
@@ -87,7 +89,7 @@ const { chromium } = require("playwright");
     assert.equal(await get("motion").getAttribute("aria-pressed"),"false");
     await press("Alt+m");
     await press("Alt+s");
-    assert.equal(await page.evaluate(() => window.gymNotes),2);
+    assert.equal(await page.evaluate(() => window.gymNotes),openingNotes+2);
     await press("Escape");
     await activate(get("panel").getByText("Star map",{exact:true}));
     await activate(get("mood"));

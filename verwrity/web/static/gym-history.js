@@ -157,6 +157,7 @@ export function exerciseHistory(project, celebrate) {
     return recent.find(entry => entry.id === id)?.name || "";
   }
   return { remember, reset, show, controls, characterName,
+    async loved() { return (await request()).entries; },
     has(id) { return recent.some(entry=>entry.id===id); },
     get last() { return recent[0]; }, get busy() { return pending > 0; } };
 }

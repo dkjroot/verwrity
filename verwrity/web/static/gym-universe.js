@@ -1,3 +1,7 @@
+import { hangar, hearts } from "./gym-fleet.js";
+import { chainSky } from "./gym-chain-space.js";
+import { biomes } from "./gym-biomes.js";
+import { quickEffects } from "./gym-quick-space.js";
 import { arcadeEffects } from "./gym-arcade-space.js";
 import { bossEffects } from "./gym-boss-space.js";
 import { atmosphereEffects } from "./gym-atmosphere-space.js";
@@ -39,7 +43,8 @@ function stardust(uniforms) {
         tone=seed.y;
         tail=1.+speed*5.;
         gl_PointSize=min(96.,(1.2+pow(seed.x,7.)*6.)*near*tail*pixels*(1.+pulse*.55));
-        if(scenery>1.5 && seed.x>.91){
+        if(scenery>2.5 && scenery<4.5) light*=.39;
+        if(scenery>1.5 && scenery<2.5 && seed.x>.91){
           tone=1.7;
           light*=2.;
           gl_PointSize*=2.4;
@@ -162,9 +167,11 @@ export function universe(root,canvas,context) {
     new T.MeshBasicMaterial({color:0xffda97}),25);
   route.forEach((p,i)=>{ if (i%4===0) beacons.setMatrixAt(i/4,new T.Matrix4().makeTranslation(p.x,p.y,p.z)); });
   path.add(beacons);
-  const ship=new T.Mesh(new T.IcosahedronGeometry(.074,2),
-    new T.MeshBasicMaterial({color:0xfff7dc}));
-  path.add(ship);
+  const drawFleet=hangar(root,scene);
+  const drawHearts=hearts(root,scene,camera);
+  const drawChain=chainSky(root,scene);
+  const biomeDraw=biomes(root,scene,camera);
+  const quickDraw=quickEffects(root,scene,camera,canvas);
 
   // The controls and their text remain native. Connect the map's worlds in
   // space, or project the answer stars in front of them during a quick game.
@@ -251,7 +258,7 @@ export function universe(root,canvas,context) {
     camera.setViewOffset(w,h,(.5-aimX)*w*(1-bank),(.5-aimY)*h*(1-bank),w,h);
     camera.position.set(travel+yaw*.17-home*1.9,bank*.85+pitch*.12,distance-4.5*home*home);
     camera.rotation.z=bank*.16-home*.23;
-    if (mode==null) {
+    if (mode==null || overlay==="hearts") {
       camera.clearViewOffset();
       camera.position.set(0,0,radius);
     }
@@ -269,13 +276,16 @@ export function universe(root,canvas,context) {
     path.visible=!!flight;
     if (flight) {
       uniforms.tint.value.lerp(new T.Vector3(...palette[flight.from]),1-u);
-      ship.position.set(travel,-bank*.64,bank*4);
+
     }
     if (mode==null) map.forEach(item=>load(item.id));
     else load(mode);
     if (flight) load(flight.from);
+    const travelling = flight || approach || home || overlay;
+    const replacesPlanet=!travelling && [22,25,26,28,38,55].includes(mode);
     worlds.forEach(({group,update},id)=>{
       group.visible=mode==null ? map.some(item=>item.id===id) : id===mode || id===flight?.from;
+      if (overlay==="galaxy" || overlay==="hearts" || replacesPlanet) group.visible=false;
       if (!group.visible) return;
       update(elapsed,Number(root.dataset.turn || 0),still);
       if (mode==null) {
@@ -290,7 +300,6 @@ export function universe(root,canvas,context) {
         group.position.set(flight && id===mode ? span : 0,0,0);
       }
     });
-    const travelling = flight || approach || home || overlay;
     if (approach || flight || (overlay && mode != null) || (overlay && w<701)) chain.visible=false;
     else constellation(mode,map);
     if (still) trail.clear();
@@ -301,10 +310,15 @@ export function universe(root,canvas,context) {
       discoveries.rotation.set(.65,.1,elapsed*.11);
       discoveries.scale.setScalar(compact ? Math.min(.46,w/h*.65) : .94);
     }
+    drawFleet(elapsed,flight,overlay,compact,travel,bank,still);
+    drawHearts(elapsed,overlay,w,h,still);
+    drawChain(elapsed,mode===55 && !travelling,compact,still);
     arcadeDraw(elapsed,travelling,still);
     bossDraw(elapsed,travelling,still);
     atmosphereDraw(elapsed,travelling,still);
     regionDraw(elapsed,travelling,still);
+    quickDraw(elapsed,travelling,still);
+    biomeDraw(elapsed,overlay && overlay!=="galaxy" ? -1 : uniforms.scenery.value,still,w,h,flight);
     renderer.render(scene,camera);
   }
   return {draw,resize,burst:trail.burst,clear:trail.clear};

@@ -4,6 +4,8 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='gym-boss.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='gym-regions.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='gym-atmosphere.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='gym-expeditions.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='gym-galaxy.css') }}">
 <dialog id="gym" aria-label="Creativity Gym">
   <canvas aria-hidden="true"></canvas>
   <div class="g-stage">
@@ -28,7 +30,7 @@
           <div class="g-actions">
             <button data-random class="g-gold">▶ Just get me writing</button>
             <button data-mood>How are you feeling?</button>
-            <button data-galaxy>My galaxy</button>
+            <button data-galaxy aria-keyshortcuts="Alt+z">My galaxy · Alt+Z</button>
           </div>
         </div>
         <nav aria-label="Regions" class="g-sector">

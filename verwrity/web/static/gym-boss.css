@@ -1,6 +1,14 @@
 #gym[data-mode-id="18"] { --accent:#c9ecff; }
 #gym[data-mode-id="19"] { --accent:#ffc4e7; }
-#gym[data-mode-id="19"] [data-question] { font-size:clamp(1.4rem,2.3vw,3rem); line-height:1.25; }
+#gym[data-mode-id="56"] { --accent:#ff989f; }
+#gym[data-mode-id="57"] { --accent:#ffcd71; }
+#gym[data-mode-id="58"] { --accent:#77f3a8; }
+#gym[data-mode-id="59"] { --accent:#e7a3ff; }
+#gym[data-mode-id="60"] { --accent:#92ddff; }
+#gym[data-mode-id="61"] { --accent:#bac3ff; }
+#gym[data-mode-id="62"] { --accent:#ffdf99; }
+#gym:is([data-mode-id="19"],[data-mode-id="58"]) [data-question] { font-size:clamp(1.4rem,2.3vw,3rem); line-height:1.25; }
+#gym [data-play] .g-helm [data-boss-time] { color:var(--gold); }
 #gym [data-question] em {
   font-style:normal; color:var(--accent); text-decoration:underline;
   text-decoration-thickness:1px; text-underline-offset:.15em;

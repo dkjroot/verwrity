@@ -1,5 +1,11 @@
 import { openingPacks } from "./gym-catalogue-cards.js";
 import { expansionPacks } from "./gym-catalogue-expansion.js";
+import { workshopPacks } from "./gym-catalogue-workshop.js";
+import { collisionsPacks } from "./gym-catalogue-collisions.js";
+import { storyPacks } from "./gym-catalogue-story.js";
+import { plotPacks } from "./gym-catalogue-plot.js";
+import { libraryPacks } from "./gym-catalogue-library.js";
+import { sprintsPacks } from "./gym-catalogue-sprints.js";
 
 // Pack IDs + row numbers are permanent. Append new cards at the end of a
 // pack, or start a new pack. Never renumber to accommodate an insertion.
@@ -48,7 +54,7 @@ export function rotation(storage = () => window.localStorage, random = Math.rand
     return entries.filter(card => !seen.has(card.id));
   }
 
-  function take(deck) {
+  function take(deck, firstId, preferred) {
     const choices = remaining(deck);
     if (!choices.length) return null;
     const trail = recent.map(id => cards.get(id));
@@ -60,11 +66,18 @@ export function rotation(storage = () => window.localStorage, random = Math.rand
       const subset = pool.filter(condition);
       return subset.length ? subset : pool;
     };
-    let pool = prefer(choices, card => card.id !== recent[0]);
+    // Some games have several settings. Balance them within the unseen
+    // pool, while keeping exhaustion and explicit replay deck-wide.
+    let pool = preferred ? prefer(choices,card=>preferred(card,choices)) : choices;
+    pool = prefer(pool, card => card.id !== recent[0]);
     pool = prefer(pool, card => !recent.includes(card.id));
     pool = prefer(pool, card => !families.has(card.family));
     pool = prefer(pool, card => !subjects.has(card.subject));
-    const card = pool[Math.floor(random()*pool.length)];
+    // A bridge can introduce its rules with one specific authored card.
+    // Never override exclusions for a partly used pack or repeat on replay.
+    const starter = firstId && choices.length === decks.get(deck).length &&
+      firstId !== recent[0] && choices.find(entry => entry.id === firstId);
+    const card = starter || pool[Math.floor(random()*pool.length)];
     seen.add(card.id);
     recent = [card.id,...recent].slice(0,8);
     if (!temporary) {
@@ -91,6 +104,9 @@ export function rotation(storage = () => window.localStorage, random = Math.rand
 }
 
 export const catalogue = rotation();
-for (const register of [openingPacks, expansionPacks]) {
+for (const register of [
+  openingPacks, expansionPacks, workshopPacks, collisionsPacks,
+  storyPacks, plotPacks, libraryPacks, sprintsPacks
+]) {
   register((...args) => catalogue.add(...pack(...args)));
 }

@@ -105,7 +105,9 @@ Sound and motion both start on, even if your computer's set to reduce motion. **
 
 Each game you finish with a bit of writing lights a star, even if you bin the writing afterwards. **Alt+F** adds the game to your favourites or takes it off again. It's quite possible to love a game and think what you've just written is absolutely bloody awful.
 
-On the star map, Tab twice from **Just get me writing** and press Enter for **My galaxy**. Pick a sky, change the sparks from your pen, put some music on, revisit a favourite or see your crowns. **Reset galaxy** clears the stars, crowns, favourites and decorations. It leaves your writing and the list of prompts you've seen alone.
+Press **Alt+Z** from a game or the star map for **My galaxy**. Up and Down pick a setting, Left and Right change it. Try a different sky, change the sparks from your pen or stick a propeller cap on a spaceship. The ship and its travelling companion fly with you between games. You can put music on, revisit a favourite and see which medals and crowns you've earned.
+
+Open **Loved stars** to see your Writing Exercises. Each heart opens one piece. Use Left and Right to browse, Enter to read and Enter again to go back to the stars. Home jumps to the newest, End to the oldest. **Reset galaxy** clears the stars you've earned, medals, crowns, favourites and decorations. Your writing and the list of prompts you've seen stay put.
 
 This browser remembers game counts, favourites, decorations and which cards you've seen. It doesn't put your answers in browser storage. If storage's blocked you can still play, but the cards can come round again next time. If you run through a pack, you can choose to replay it. The character name and nationality fields are always the same. The rest of the questions change unless you've chosen Classic four.
 
@@ -118,26 +120,30 @@ This browser remembers game counts, favourites, decorations and which cards you'
 - In **Colliding Worlds**, lock the bits you like with **Alt+1**, **Alt+2** and **Alt+3**. **Alt+0** spins the others again. In **The Butterfly Effect**, **Alt+0** switches the suggested ending off or on.
 - In **The Fractal Tree** and **Evolution**, **Alt+Down** makes a branch from your answer. **Alt+0** takes you back up. You can keep the whole tree with one heart.
 - **Alt+0** also shrinks you to six inches tall in **Unusual Uses**, or hides the matches in **Forbidden Word**. In **The Last Train**, press it at the ninth stop to write a scene using the words you've collected. **Alt+1** to **Alt+9** put a word at the caret. **Alt+0** shows you the next set.
+- At the end of **Word Association**, press **Alt+0** to write a scene with the first and last words. In **The Bottomless Pit**, press it on your tenth answer for another ten. Repeat until you've had enough. In **Diamond Mine** it changes the shape of your poem.
 - In **Story Forge**, tap **Alt+0** at a fork in **The Sentence Serpent** to change what happens next. See how much trouble you can cause in twelve sentences in **The Escalator**.
 - In **The Vortex**, try building a city with your words, taking a shipwreck to the surface or keeping a volcano quiet. **One Breath** turns a sentence into a ribbon. If you type a full stop in an abbreviation, just carry on.
-- **Emergency Workshop** is one left turn from the first region. **Break Something** helps you unstick a scene. **Awful First Draft** gives you five minutes to make a mess. **Step into the Frame** takes you up a floating staircase. In **Chain Reaction**, write for 90 seconds, select a phrase and press **Alt+Y** to start the next round with that phrase in view. Each new heart saves just the new writing. Escape opens the timer controls. Nobody's going to confiscate the keyboard when the time's up.
+- In **Emergency Workshop**, **Break Something** helps you unstick a scene. **Awful First Draft** gives you five minutes to make a mess. **Step into the Frame** drops you into a scene and asks three questions about it.
+- In **Chain Reaction** your first word starts a 90-second clock. Keep an eye on the words in gold. Press **Alt+Y** to start a fresh piece from those words, now or when time's up. **Alt+J** offers a different phrase. Or hold Shift and use the arrow keys to select exactly the bit you want. Your previous piece goes into Recent. Each heart keeps just one piece. Carry on typing after the bell if you're on a roll, or press Escape to turn the timer off.
 - In **Boss battles**, try shattering **The White Page** with 50 words. Or rewrite a scene without its three clichés and press **Alt+J** to have a go at the **Cliché Kraken**. You can keep the writing whether you win or give up.
+- Try **The Inner Critic** for a race against a red pencil, or **The Great Procrastinator** for three five-word sprints. **Alt+P** turns the timer off or on. **The Adverb Hydra** wants three adverbs gone. **The Word Eater** wants three lines without certain letters. Press **Alt+J** to check either one.
+- Give **The God of Exposition** six lines of dialogue and **The Plot Hole** ten explanations. One per line. With **The Perfectionist**, bash out a first draft and press **Alt+J** to declare it done. We take your word for it.
 
 #### Fancy a trip?
 
-Press **Alt+E** and pick a number for an expedition. **Alt+U** switches the timers off before you leave. Try **The understudy** for a quick one or **The Wreck of the Persephone** for a longer trip. At a fork, **Alt+X** changes the route and what you take with you. The broken clock, for instance, stops the black hole chasing you on the way out.
+Press **Alt+E** and pick a number for an expedition. **Alt+U** switches the timers off before you leave. Try **The understudy** for a quick one or **The Wreck of the Persephone** for a longer trip. At a fork, **Alt+X** changes the route and what you take with you. The broken clock, for instance, stops the black hole chasing you on the way out. Try **6** for a night at the lighthouse, **7** for an art theft, **8** for a message from tomorrow, **9** for a dragon's retirement or **0** for the overnight bus. Watch for a second fork. You might end up telling quite a different story.
 
 Each stop gets its own heart. **Ctrl+Enter** moves you on a stage. On the last one it takes you back to your novel. **Alt+K** lets you read and keep that last bit first. If you're in the middle of a trip and want out, **Alt+T** goes to the map and **Alt+G** goes straight back to the desk. The six-minute warm-up gives you a nudge when each bit's up. You decide when to move on.
 
 #### Let two characters meet
 
-On the last question in **Character in a Flash**, press **Alt+C** instead of Enter. Make up a second character. Press Enter on their last answer and the two of them meet. One's come to apologise. The other hasn't a clue why. Write six lines of dialogue, one at a time, then you're back in the shuffle.
+On the last question in **Character in a Flash**, press **Alt+C** instead of Enter. Make up a second character. Press Enter on their last answer and the two of them meet. The first time, one's come to apologise. The other hasn't a clue why. Next time, they'll have a different problem. Write six lines of dialogue, one at a time, then you're back in the shuffle.
 
 Only the names come along. Skip a name if you like. Each character and the conversation get their own heart. You can keep the dialogue and forget both character sheets.
 
 #### One last exercise before you go back to the book
 
-Press **Alt+B** or **Ctrl+B** in the Gym and pick a number.
+Press **Alt+B** or **Ctrl+B** in the Gym and pick a number. Each has a pack of prompts. Here's what you get the first time.
 
 1. **Before we met** — a promise your character might break.
 2. **Three beats** — what they want, what gets in the way and what changes.

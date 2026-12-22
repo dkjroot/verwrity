@@ -1,0 +1,27 @@
+#gym[data-overlay="galaxy"] [data-panel] { max-width:55%; }
+#gym[data-overlay="galaxy"] [data-panel] button { font-size:clamp(1.13rem,2.9vh,2rem); padding-block:6px; }
+#gym[data-overlay="galaxy"] [data-panel] .g-medals { color:var(--gold); }
+#gym[data-overlay="galaxy"] [data-panel] [data-fitting="hearts"] { color:#ffa8c7; }
+#gym[data-overlay="hearts"] [data-drawer] { background:linear-gradient(#040820c9,transparent 36%,#040717cd 64%); }
+#gym .g-atlas { text-align:center; }
+#gym .g-atlas nav { display:flex; justify-content:center; height:clamp(112px,22vh,245px); margin-block:2vh; }
+#gym [data-drawer] .g-atlas [data-heart-star] {
+  width:min(12.5vw,174px); justify-content:center; align-items:flex-end; border-radius:0;
+  color:#ffd9eb; font-variant-numeric:tabular-nums;
+}
+#gym [data-drawer] .g-atlas [aria-current=true] { color:var(--ice); font-weight:700; }
+#gym .g-atlas h3 {
+  margin:10px 0; overflow-wrap:anywhere; color:#fff3f8;
+  font:400 clamp(1.25rem,3vw,2.6rem)/1.25 Georgia,serif;
+}
+#gym .g-atlas [data-reading] {
+  text-align:start; margin:12px auto; max-width:68ch; padding:12px; max-height:38vh;
+}
+#gym .g-atlas > div:last-child, #gym .g-atlas .g-actions {
+  display:flex; justify-content:center; gap:24px; margin:0;
+}
+@media (max-width:850px), (max-height:590px) {
+  #gym[data-overlay="galaxy"] [data-panel] { max-width:none; padding-top:23vh; }
+  #gym[data-overlay="galaxy"] [data-drawer] { background:linear-gradient(#020511aa,transparent 26%,#030616c4 42%); }
+  #gym[data-overlay="galaxy"] [data-drawer] h2 { font-size:1.75rem; }
+}

@@ -1,5 +1,6 @@
 import * as T from "./three.bundle.js";
 import { bossVisuals } from "./gym-boss.js";
+import { nemesis } from "./gym-boss-nemesis.js";
 
 // Triangles share their neighbours' edges until a fracture reaches them.
 // Each then contracts around its own centre and can tumble independently.
@@ -178,7 +179,7 @@ export function bossEffects(root,scene,camera,canvas) {
       previous = effect;
       wonAt = null;
       if (!actors.has(effect.mode)) {
-        const model = effect.mode === 18 ? page() : kraken();
+        const model = effect.mode === 18 ? page() : effect.mode===19 ? kraken() : nemesis(effect.mode,gem);
         actors.set(effect.mode,model);
         group.add(model.body);
       }
