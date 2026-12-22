@@ -124,7 +124,31 @@ export function expeditionText(round) {
       prompts[0]+"\n\n"+answers.join("\n")].filter(Boolean).join("\n\n");
 }
 
-export function expeditions(gym, start, popup, dismiss, sound) {
+// The preview uses only stage types and authored route choices. A fork
+// is marked on the stage where the player can change course.
+function chart(path,trip) {
+  path.replaceChildren();
+  const symbols={0:[0,20,25],2:[2,34,32,35],6:[6,11],8:[8],9:[9]};
+  const labels={0:"List",2:"Freewrite",6:"Dialogue",8:"Escape",9:"Sprint"};
+  for (const [i,stage] of trip.stages.entries()) {
+    const fork=Array.isArray(stage);
+    const stop=document.createElement("span");
+    const planet=document.createElement("i");
+    const index=fork ? 14+i : symbols[stage.mode].shift();
+    planet.dataset.planet=index;
+    const choice=i===trip.fork ? trip.paths : trip.stages[i+1];
+    const text=fork ? "Your route" : stage.budget ? stage.budget+" words" : labels[stage.mode];
+    stop.append(planet,text);
+    if (Array.isArray(choice)) {
+      const branches=document.createElement("small");
+      branches.textContent=choice.length+" routes";
+      stop.append(branches);
+    }
+    path.append(stop);
+  }
+}
+
+export function expeditions(gym, start, popup, dismiss, sound, space) {
   const get = key=>gym.querySelector("[data-"+key+"]");
   const panel=get("panel"), input=gym.querySelector("textarea");
   const meter=document.createElement("span");
@@ -147,6 +171,8 @@ export function expeditions(gym, start, popup, dismiss, sound) {
     hint.dataset.tripHint="";
     const grid=document.createElement("div");
     grid.dataset.tripList="";
+    const path=document.createElement("div");
+    path.className="g-trip-chart";
     routes.append(hint,grid);
     panel.append(routes);
     const options=journeys.map((trip,i)=>{
@@ -157,7 +183,11 @@ export function expeditions(gym, start, popup, dismiss, sound) {
         const next=stageOf(i,0,0,untimed);
         start(next.mode,false,next);
       });
-      const preview=()=>{ hint.textContent=trip.teaser; };
+      const preview=()=>{
+        hint.textContent=trip.teaser;
+        chart(path,trip);
+        space.updateStill();
+      };
       launch.addEventListener("focus",preview);
       launch.addEventListener("pointerenter",preview);
       launch.setAttribute("aria-keyshortcuts",key);
@@ -176,7 +206,7 @@ export function expeditions(gym, start, popup, dismiss, sound) {
     pace.setAttribute("aria-pressed","false");
     const help=document.createElement("p");
     help.textContent="Alt+X changes route at a fork. Ctrl+Enter moves on. Alt+T opens the map. The last stop takes you back to your novel.";
-    routes.append(help);
+    routes.append(help,path);
     routes.addEventListener("keydown",e=>{
       if (e.isComposing || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey) return;
       if (!e.altKey && ["ArrowLeft","ArrowRight"].includes(e.key) && grid.contains(e.target) &&

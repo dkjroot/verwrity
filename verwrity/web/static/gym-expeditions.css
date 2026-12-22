@@ -32,6 +32,21 @@
 #gym .g-rule:has([data-trip-meter]:not([hidden])) { flex-wrap:wrap; }
 #gym [data-trip-meter] { color:white; letter-spacing:.08em; font-variant-numeric:tabular-nums; }
 
+#gym[data-overlay="expeditions"] [data-drawer] {
+  background:linear-gradient(#04051cb0, #08092270 62%, transparent);
+}
+#gym .g-trip-chart {
+  display:flex; justify-content:space-evenly; margin-top:clamp(26px,6vh,80px);
+  font:500 .84rem/1.4 system-ui,sans-serif; letter-spacing:.06em;
+  color:#f5f6ff; text-shadow:0 1px 8px #040517;
+}
+#gym .g-trip-chart span { display:flex; flex-direction:column; align-items:center; gap:3px; }
+#gym .g-trip-chart span:nth-child(even) { margin-top:2vh; }
+#gym .g-trip-chart i { width:min(7vw,10vh); aspect-ratio:1; margin-bottom:1.1vh; }
+#gym .g-trip-chart small { color:var(--gold); }
+@media (max-width:940px), (max-height:710px) {
+  #gym .g-trip-chart { display:none; }
+}
 @media (max-width:940px) {
   #gym[data-overlay="expeditions"] [data-trip-list] {
     grid-template-columns:minmax(0,1fr);

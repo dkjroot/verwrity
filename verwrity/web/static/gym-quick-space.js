@@ -528,7 +528,7 @@ export function quickEffects(root,scene,camera,canvas) {
     const w=canvas.clientWidth,h=canvas.clientHeight;
     const compact=w<=850 || h<=590;
     const x=compact ? .5 : .765,y=compact ? .215 : .354;
-    const size=compact ? Math.min(w*.133,h*.074) : Math.min(w*.117,h*.164);
+    const size=compact ? Math.min(w*.133,h*.074) : Math.min(w*.117,h*(mode===25 ? .125 : .164));
     const {body}=art;
     body.position.set(2*x-1,1-2*y,.91).unproject(camera);
     edge.set(2*x-1+2*size/w,1-2*y,.91).unproject(camera);

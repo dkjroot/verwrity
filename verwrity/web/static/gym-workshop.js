@@ -133,6 +133,9 @@ export function workshop(gym,input,start,shelf,space,sound) {
     const cue=gym.querySelector("[data-context]");
     cue.hidden=true;
     cue.textContent="";
+    round.prompts[0]="Write whatever comes to mind.";
+    gym.querySelector("[data-question]").textContent=round.prompts[0];
+    input.setAttribute("aria-label",round.prompts[0]);
   }
   function clear() {
     chain.clear();

@@ -45,6 +45,7 @@ export function chainSky(root,scene) {
   thread.geometry.setAttribute("position",strand);
   thread.frustumCulled=false;
   group.add(thread);
+  const point=new T.Vector3();
   const spark=new T.Mesh(globe,ready);
   group.add(spark);
   let last=0, since=0, lit=false;
@@ -77,7 +78,7 @@ export function chainSky(root,scene) {
       for (let j=0;j<=segments;j++) {
         const k=j/segments;
         const arc=Math.sin(k*Math.PI)*(.034+.06*Number(full));
-        const point=before.clone().lerp(star.position,k);
+        point.copy(before).lerp(star.position,k);
         strand.setXYZ((i-1)*segments+j,point.x+arc*Math.sin(17*j+t*12),point.y,point.z);
       }
     });

@@ -234,11 +234,12 @@ export function universe(root,canvas,context) {
     if (!w || !h || context.isContextLost()) return;
     if (!still) adapt(dt);
     const overlay = root.dataset.overlay;
-    const map = (overlay === "bridge" || (!overlay && mode == null)) ? mapNodes().map((node,i)=>({
+    const chart=overlay==="bridge" || overlay==="expeditions";
+    const map = (chart || (!overlay && mode == null)) ? mapNodes().filter(node=>node.offsetWidth).map((node,i)=>({
       node,id:Number(node.dataset.planet ?? node.parentElement.dataset.game ?? i)
     })) : [];
     if (overlay) {
-      mode = overlay === "bridge" ? null : overlay === "history" ? 5 : 1;
+      mode = chart ? null : overlay === "history" ? 5 : 1;
       flight = null;
     }
     const t=flight?.progress || 0;

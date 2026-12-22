@@ -37,6 +37,15 @@ const { chromium } = require("playwright");
 
     await launch();
     assert.equal(await get("trip-list").locator("button").count(),10);
+    const planets=gym.locator(".g-trip-chart [data-planet]");
+    for (let row=0;row<10;row++) {
+      const ids=await planets.evaluateAll(nodes=>nodes.map(node=>Number(node.dataset.planet)));
+      assert(ids.every(Number.isInteger));
+      assert.equal(ids.length,new Set(ids).size);
+      assert(ids.length>=3 && ids.length<=6);
+      if (row<9) await keys("ArrowDown");
+    }
+    for (let row=0;row<9;row++) await keys("ArrowUp");
     await keys("ArrowRight","Enter");
     assert.match(await get("mode").textContent(),/The last lighthouse/);
     await write("private-beacon");

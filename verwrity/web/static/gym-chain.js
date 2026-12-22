@@ -7,7 +7,12 @@ function options(value) {
   if (!words.length) return [];
   const n=Math.min(5,Math.max(1,Math.ceil(words.length/2)));
   const middle=Math.max(0,Math.floor((words.length-n)/2));
-  return [...new Set([words.slice(-n),words.slice(0,n),words.slice(middle,middle+n)]
+  // Keep a short closing sentence intact. Avoid a stray word from
+  // the previous sentence when the last five words straddle a stop.
+  const tail=words.slice(-5);
+  const end=tail.slice(0,-1).findLastIndex(word=>/[.!?…。！？]["'”’»)]*$/u.test(word));
+  const closing=end<0 ? words.slice(-n) : tail.slice(end+1);
+  return [...new Set([closing,words.slice(0,n),words.slice(middle,middle+n)]
     .map(phrase=>phrase.join(" ")))];
 }
 
@@ -45,6 +50,7 @@ export function chainReaction(gym,input,start,space,sound) {
     if (!round) return;
     const custom=input.value.slice(input.selectionStart,input.selectionEnd).trim();
     phrase=custom || suggested[choice%suggested.length] || "";
+    if (expired) get("time").textContent=phrase ? "Link ready" : "Time’s up";
     change.hidden=!!custom || suggested.length<2;
     link.textContent="Alt+Y Next link";
     line.textContent=phrase ? (expired ? "Time’s up. Press Alt+Y to start a new piece from " :
@@ -89,7 +95,6 @@ export function chainReaction(gym,input,start,space,sound) {
     if (!round) return;
     expired=true;
     gym.dataset.chainFull="";
-    get("time").textContent="Link ready";
     update();
     const rect=hint.getBoundingClientRect();
     space.burst(rect.x+rect.width*.6,rect.y+rect.height*.5,165);

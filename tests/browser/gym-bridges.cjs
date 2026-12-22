@@ -104,7 +104,8 @@ const {chromium} = require("playwright");
     await press("Enter");
     await get("panel").getByText("♥ Loved").waitFor();
     assert(!saves[3].text.includes("unused"));
-    await press("Escape");
+    assert(await get("panel").getByText("Back to my novel").evaluate(el=>el===document.activeElement));
+    await press("Alt+g");
     await returned();
     assert(!requests.some(u=>u.endsWith("/gym/cast")));
 

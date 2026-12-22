@@ -344,7 +344,7 @@ catalogue.add(...pack("bonus","originbonus3","money","spending","ordinary",1,[
   "What they refuse to lend",
   "A luxury they give away",
   "Their opinion of gambling",
-  "What they'd do with a found banknote",
+  "Who still owes them a tenner",
 ]));
 
 catalogue.add(...pack("bonus","originbonus4","art","creativity","curious",1,[

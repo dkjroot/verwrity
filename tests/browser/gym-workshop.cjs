@@ -70,6 +70,7 @@ try{
   await get("panel").locator("details").first().getByRole("button",{name:"Discard",exact:true}).press("Enter");
   await press("Escape");
   assert.equal(await gym.locator("[data-context]").textContent(),"");
+  assert.equal(await get("question").textContent(),"Write whatever comes to mind.");
   assert.equal(await input.inputValue(),"my-next-link");
   await press("Control+Enter");
   await love();

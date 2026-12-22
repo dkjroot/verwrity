@@ -8,7 +8,7 @@ import { isRegion, regionUI, regionDeal, restartRegion } from "./gym-regions.js"
 import { arcade } from "./gym-arcade.js";
 import { plotUI, plotDeal, plotNext, restartPlot } from "./gym-plot.js";
 import { galaxy, modes } from "./gym-galaxy.js";
-import { bossModes, deal, deckFor, freeWriting, shuffleBag, snapshot, anotherQuestion, games, storyRound, SECOND, DIALOGUE } from "./gym-decks.js";
+import { bossModes, dailyShuffle, deal, deckFor, freeWriting, shuffleBag, snapshot, anotherQuestion, games, storyRound, SECOND, DIALOGUE } from "./gym-decks.js";
 import { bridgePicker } from "./gym-bridge.js";
 import { starfield } from "./gym-space.js";
 import { chimes } from "./gym-audio.js";
@@ -29,11 +29,12 @@ const gamesArcade = arcade(gym,space,sound,caret,()=>start(8,true));
 const boss = bosses(gym,space,sound);
 const scenic = atmosphere(gym,space,sound);
 const effects=[gamesArcade,boss,scenic];
-const trips = expeditions(gym,start,popup,dismiss,sound);
+const trips = expeditions(gym,start,popup,dismiss,sound,space);
 const plot = plotUI({gym,input,prompt});
 const regions = regionUI({gym,input,prompt});
 const workshopUI = workshop(gym,input,start,shelf,space,sound);
-let nextGame = shuffleBag(modes);
+const daily=dailyShuffle(modes);
+let nextGame = daily, moodTrip=false;
 let round, viewport, returnFocus, lastInput, panelFocus, reviewing = false;
 let reduced = false, sounding = true, classic = false;
 let remaining = 0, tick = 0, clock, bonusHeld = false;
@@ -114,7 +115,13 @@ function leaveRound(finished = false) {
   }
   clearRound();
 }
+function clearMood() {
+  if (!moodTrip) return;
+  nextGame=daily;
+  moodTrip=false;
+}
 function home() {
+  clearMood();
   leaveRound();
   space.set(null);
   sky.render();
@@ -122,6 +129,7 @@ function home() {
   get("random").focus();
 }
 function exit(clear = false, finished = false) {
+  clearMood();
   if (clear) { clearRound(); shelf.reset(); }
   else leaveRound(finished);
   gym.close();
@@ -332,8 +340,9 @@ function start(mode, finished = false, prepared = null) {
   get("temporary").hidden = !catalogue.temporary;
   sound.play(mode, finished);
 }
-function choose(mode) {
-  nextGame = shuffleBag(modes,mode);
+function choose(mode,pool=[]) {
+  moodTrip=pool.length>0;
+  nextGame = shuffleBag(modes,mode,pool);
   start(mode);
 }
 get("random").onclick = () => randomRound();
@@ -475,10 +484,10 @@ function renderWake() {
   get("wake").hidden = !item;
   if (!item) return;
   get("reread").textContent = "Last stop · " + item.game;
-  shelf.controls(reward,item,() => {
-    if (item.busy || !round || drawer.open) return;
-    if (item === shelf.last) renderWake();
-    if (document.activeElement === document.body) focusWriting();
+  shelf.controls(reward,item,moveFocus => {
+    if (!round || drawer.open) return;
+    if (moveFocus) focusWriting();
+    if (!item.busy && item === shelf.last) renderWake();
   },true);
 }
 function readRound(item) {
@@ -491,11 +500,11 @@ function readRound(item) {
   panel.append(text);
   const controls = document.createElement("div");
   panel.append(controls);
-  shelf.controls(controls,item);
-  if (reviewing) {
-    const back = button(panel,"Back to my novel",dismiss);
-    (controls.querySelector(".g-heart") || back).focus();
-  }
+  const back=reviewing ? button(panel,"Back to my novel",dismiss) : get("dismiss");
+  shelf.controls(controls,item,moveFocus=>{
+    if (moveFocus) back.focus({preventScroll:true});
+  });
+  if (reviewing) (controls.querySelector(".g-heart") || back).focus();
 }
 get("reread").onclick = () => readRound(shelf.last);
 get("meet").onclick = () => {
@@ -598,17 +607,26 @@ get("dismiss").onclick = dismiss;
 get("mood").onclick = () => {
   popup("How are you feeling?");
   const moods = [
-    ["I can’t be arsed",0,23],["I fancy meeting someone",1,12,11],
-    ["I need a bit of peace and quiet",2,33,34],["I’ve got absolutely no ideas",14,16],
-    ["I keep editing every bloody sentence",8,2],["Give me a challenge",10,15,17],
+    ["I can’t be arsed",0,23,20],["I fancy meeting someone",1,43,12,11],
+    ["I need a bit of peace and quiet",2,33,34],["I’ve got absolutely no ideas",14,16,44,20],
+    ["I keep editing every bloody sentence",8,2,48],["Give me a challenge",10,15,17,24],
     ["I want to write a whole story",13,46,47],
-    ["Everything I write is rubbish",28,53],["Entertain me",29,30,31],
-    ["I’m stuck on a scene",52],
+    ["Everything I write is rubbish",28,53,21],["Entertain me",29,30,31],
+    ["I’m stuck on a scene",52,39,12],
   ];
+  const hint=document.createElement("p");
+  hint.textContent="Start with a few games to suit you, then back to random. Alt+T leaves the route.";
+  panel.append(hint);
   for (const [label,...pool] of moods) {
-    button(panel,label,()=>{ dismiss(); choose(pool[Math.floor(Math.random()*pool.length)]); });
+    button(panel,label,()=>{
+      dismiss();
+      if (drawer.open) return;
+      const first=pool.filter(id=>id!==round?.mode);
+      choose(first[Math.floor(Math.random()*first.length)],pool);
+    });
   }
-  button(panel,"I’m stuck on my novel",() => { dismiss(); openBridge(); });
+  panel.querySelector("button").focus();
+  button(panel,"I’m stuck on my novel",() => { dismiss(); if (!drawer.open) openBridge(); });
 };
 get("history").onclick = () => {
   if (shelf.busy) return;
@@ -669,11 +687,24 @@ gym.addEventListener("keydown", event => {
 gym.addEventListener("keydown", event => {
   event.stopPropagation();
   if (event.isComposing || event.defaultPrevented) return;
+  // After rapid modal changes Chromium can dispatch a non-cancelable
+  // dialog cancel. Handle Escape before that default action can close
+  // the Gym underneath the options we just opened.
+  if (event.key === "Escape") {
+    event.preventDefault();
+    if (!event.repeat) escape();
+    return;
+  }
   if (event.key === "Tab") space.land();
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") event.preventDefault();
   const key = event.key.toLowerCase();
   const bridgeKey = event.ctrlKey && key === "b" && !event.shiftKey && !event.metaKey && !event.altKey;
   if (!altShortcut(event) && !bridgeKey) return;
+  if (key==="q" && !drawer.open) {
+    event.preventDefault();
+    if (!event.repeat) get("mood").click();
+    return;
+  }
   if (!Object.hasOwn(controls,key)) return;
   if (drawer.open && get("options").hidden) {
     if (key === "l") {

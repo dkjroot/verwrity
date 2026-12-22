@@ -253,7 +253,10 @@ export function galaxy(gym,space,sound,choose,popup,dismiss,shelf) {
     const favs=document.createElement("p");
     favs.textContent="Your favourites · Press Alt+F during a game to add or remove it";
     panel.append(favs);
-    for (const mode of data.favourites) button(panel,"★ "+games[mode],()=>{ dismiss(); choose(mode); });
+    for (const mode of data.favourites) button(panel,"★ "+games[mode],()=>{
+      dismiss();
+      if (!get("drawer").open) choose(mode);
+    });
 
     button(panel,"Reset galaxy",async()=>{
       if (await window.verwrityDialog.confirm("Reset stars, medals, crowns, favourites, ship, sky and trail on this device? Recent, Loved and prompt history will stay.",{title:"Reset galaxy",acceptLabel:"Reset galaxy"})) {

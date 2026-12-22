@@ -289,7 +289,7 @@ add("home7","c","action","scene entrances","tense",1,[
   "Describe how they enter without being heard.",
   "Write their first action when the way ahead is blocked.",
   "Show them trying to catch someone’s attention.",
-  "Start with them stopping in the wrong place.",
+  "Have them step over a chalk line.",
   "Describe how they get out of someone’s way.",
   "Show them moving towards a sound.",
   "Begin with a sudden change of direction.",

@@ -2,6 +2,10 @@ import { catalogue } from "./gym-catalogue.js";
 import { homewardCue } from "./gym-homeward.js";
 import "./gym-origins.js";
 import "./gym-moments.js";
+import "./gym-practice.js";
+import "./gym-visions.js";
+import "./gym-improvisation.js";
+import "./gym-drift.js";
 import { plotGames, plotText } from "./gym-plot.js";
 import { expeditionText } from "./gym-expeditions.js";
 import { bossNames, nemesisNames } from "./gym-boss.js";
@@ -9,15 +13,40 @@ import { atmosphereNames, vortexNames } from "./gym-atmosphere.js";
 import { regionGames, regionText, libraryGames, storyGames } from "./gym-regions.js";
 import { workshopNames, workshopText } from "./gym-workshop.js";
 
-export function shuffleBag(items, first) {
+// Only the default shuffle resumes across desk visits. Deliberate map
+// choices and mood trips are page-local, with no record of the mood.
+export function dailyShuffle(items, storage=()=>window.localStorage, random=Math.random) {
+  return shuffleBag(items,undefined,[],random,storage);
+}
+
+export function shuffleBag(items, first, priority=[], random=Math.random, storage=null) {
   if (first !== undefined && (!items.includes(first) || items.length < 2)) first = undefined;
+  const key="verwrity.gym.shuffle.1";
   let bag = [], last;
   return () => {
+    // Read on each draw so alternating tabs can share the same trip.
+    // Ignore unknown games, duplicate entries and broken local data.
+    if (storage) {
+      try {
+        const saved=JSON.parse(storage().getItem(key));
+        if (Array.isArray(saved) && saved.length && saved.length<=items.length &&
+            new Set(saved).size===saved.length && saved.every(id=>items.includes(id))) {
+          last=saved.pop();
+          bag=saved;
+        }
+      } catch { storage=null; }
+    }
     if (!bag.length) {
       bag = [...items];
       for (let i = bag.length - 1; i > 0; --i) {
-        const j = Math.floor(Math.random() * (i + 1));
+        const j = Math.floor(random() * (i + 1));
         [bag[i], bag[j]] = [bag[j], bag[i]];
+      }
+      // One visit can start with a few games to suit a chosen mood. The
+      // rest of the bag is still shuffled, with no game dealt twice.
+      if (priority.length) {
+        bag.sort((a,b)=>Number(priority.includes(a))-Number(priority.includes(b)));
+        priority=[];
       }
       // A deliberate map choice counts as the first stop of a fresh trip.
       if (first !== undefined) {
@@ -28,6 +57,10 @@ export function shuffleBag(items, first) {
       }
     }
     last = bag.pop();
+    if (storage) {
+      try { storage().setItem(key,JSON.stringify([...bag,last])); }
+      catch { storage=null; }
+    }
     return last;
   };
 }

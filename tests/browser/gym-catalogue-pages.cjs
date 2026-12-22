@@ -17,12 +17,14 @@ const { chromium } = require("playwright");
       await page.goto(url);
       return page;
     };
+    const openings=[];
     async function gym(page) {
       await page.bringToFront();
       await page.waitForFunction(()=>window.verwrityEditor);
       await page.evaluate(()=>document.querySelector("#start-dialog")?.close());
       await page.keyboard.press("Alt+g");
       await page.locator("#gym textarea").waitFor();
+      openings.push(await page.locator("#gym").getAttribute("data-mode-id"));
       await page.keyboard.press("Alt+m");
       await page.keyboard.press("Alt+t");
       await page.keyboard.press("1");
@@ -34,6 +36,7 @@ const { chromium } = require("playwright");
     await first.reload();
     questions.push(await gym(first));
     assert.equal(new Set(questions).size,3);
+    assert.equal(new Set(openings).size,3,"Random starts share one shuffle through reloads");
     const drawAll = page=>page.evaluate(async()=>{
       const {catalogue} = await import("/static/gym-catalogue.js");
       const drawn = [];

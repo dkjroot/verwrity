@@ -58,8 +58,12 @@ export function exerciseHistory(project, celebrate) {
         entry.busy = true;
         entry.failed = "";
         pending++;
+        // A keyboard activation replaces the focused heart immediately.
+        // Keep shortcuts working during the save and never pull focus
+        // away from the writer when the server replies.
+        const moveFocus=document.activeElement===love;
         controls(parent,entry,updated,compact);
-        updated();
+        updated(moveFocus);
         try {
           const response = await request(entry);
           if (response.id !== entry.id) throw new Error("Couldn’t confirm the save.");
@@ -133,12 +137,13 @@ export function exerciseHistory(project, celebrate) {
         forget(entry);
         show(panel);
       });
-      function update() {
+      function update(moveFocus) {
         summary.replaceChildren();
         add(summary,"span",(entry.saved ? "♥ " : "") + caption);
         add(summary,"b",entry.cue).dir = "auto";
         discard.disabled = !!entry.busy;
         discard.textContent = entry.saved ? "Remove from Recent" : "Discard";
+        if (moveFocus) summary.focus({preventScroll:true});
       }
       controls(buttons,entry,update);
       update();

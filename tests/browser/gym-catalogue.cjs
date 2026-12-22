@@ -8,7 +8,10 @@ async function loadCards() {
   const {outputFiles} = buildSync({
     stdin:{resolveDir:"verwrity/web/static",contents:[
       'export * from "./gym-catalogue.js";',
-      'export { shuffleBag } from "./gym-decks.js";',
+      'export { dailyShuffle,shuffleBag,deckFor } from "./gym-decks.js";',
+      'export { modes } from "./gym-galaxy.js";',
+      'export { isRegion,regionDeck } from "./gym-regions.js";',
+      'export { workshopDeck } from "./gym-workshop.js";',
       'import "./gym-arcade-words.js";',
       'import "./gym-boss.js";',
       'import "./gym-regions-cards.js";',
@@ -29,6 +32,10 @@ function checkGameShuffle(shuffleBag) {
     last = turns[2];
     assert.deepEqual(turns.sort(),[0,1,2]);
   }
+  const route=shuffleBag([0,1,2,3,4,5],3,[2,3,4]);
+  assert.deepEqual([route(),route()].sort(),[2,4]);
+  assert.deepEqual([route(),route(),route()].sort(),[0,1,5]);
+  assert.deepEqual(Array.from({length:6},()=>route()).sort(),[0,1,2,3,4,5]);
   for (const first of [0,1,2]) {
     const next = shuffleBag([0,1,2],first);
     assert.deepEqual([first,next(),next()].sort(),[0,1,2]);
@@ -109,6 +116,45 @@ function validate(cards) {
   return inventory;
 }
 
+// Model 4 complete rounds a day on the default shuffle, starting from an
+// empty profile. Include all eight meteors and all three collision slots.
+// Deliberate map choices, rerolls, extra questions and optional bosses have
+// different consumption patterns and are outside this projection.
+function tour(modules,cards) {
+  const {modes,rotation,deckFor,isRegion,regionDeck,workshopDeck,dailyShuffle}=modules;
+  const storage=memoryStorage();
+  let seed=654321;
+  const random=()=>(seed=(1664525*seed+1013904223)>>>0)/4294967296;
+  const state=rotation(()=>storage,random);
+  state.add(...cards);
+  let next;
+  const seen=new Set(), counts=new Map();
+  let round=0;
+  function use(deck) {
+    const card=state.take(deck);
+    assert(card,"Pack "+deck+" ran out at round "+(round+1));
+    assert(!seen.has(card.id),"Repeated "+card.id+" at round "+(round+1));
+    seen.add(card.id);
+  }
+  for (;round<365*3*4;round++) {
+    if (round%4===0) next=dailyShuffle(modes,()=>storage,random);
+    const mode=next();
+    counts.set(mode,(counts.get(mode)||0)+1);
+    if (mode===10) {
+      for(let i=0;i<8;i++) use("meteors");
+    } else if (mode===14) {
+      for (const slot of ["person","place","problem"]) use("plot14."+slot);
+    } else if (mode>=11 && mode<=17) use("plot"+mode);
+    else if (isRegion(mode)) use(regionDeck(mode));
+    else if (mode>=52) use(workshopDeck(mode));
+    else use(deckFor(mode));
+  }
+  assert.equal(counts.size,49);
+  assert.equal(Math.min(...counts.values()),89);
+  assert.equal(Math.max(...counts.values()),90);
+  console.log("PASS: "+round+" shuffled games across "+counts.size+" worlds, "+seen.size+" distinct cards without replay.");
+}
+
 function memoryStorage() {
   const data = new Map();
   return { data, getItem:key=>data.get(key) ?? null, setItem:(key,value)=>data.set(key,value),
@@ -116,9 +162,22 @@ function memoryStorage() {
 }
 
 (async () => {
-  const {catalogue,rotation,shuffleBag,pack} = await loadCards();
+  const modules=await loadCards();
+  const {catalogue,rotation,shuffleBag,pack} = modules;
   checkGameShuffle(shuffleBag);
+  const save=memoryStorage(), daily=()=>modules.dailyShuffle([0,1,2],()=>save,()=>.25);
+  const a=daily(), b=daily();
+  assert.deepEqual([a(),b(),a()].sort(),[0,1,2]);
+  const key="verwrity.gym.shuffle.1";
+  for (const broken of ["[42,42,1]","[1,1]","[null,1]","invalid JSON"]) {
+    save.setItem(key,broken);
+    const next=daily();
+    assert.deepEqual([next(),next(),next()].sort(),[0,1,2]);
+  }
+  const denied=modules.dailyShuffle([0,1,2],()=>{ throw new Error("Blocked"); });
+  assert.deepEqual([denied(),denied(),denied()].sort(),[0,1,2]);
   const cards = catalogue.inventory(), inventory = validate(cards);
+  tour(modules,cards);
   let seed = 32;
   const random = () => (seed = (1664525*seed+1013904223)>>>0)/4294967296;
   const tab = (storage,entries=cards) => {

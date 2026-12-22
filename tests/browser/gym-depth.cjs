@@ -38,6 +38,18 @@ const assert=require("node:assert/strict");
       await keys("Alt+l");
       await get("reward").getByText("♥ Loved").waitFor();
     };
+    await write("private-mood");
+    await keys("Alt+q","Enter");
+    const trio=[];
+    for (let i=0;i<3;i++) {
+      trio.push(Number(await gym.getAttribute("data-mode-id")));
+      await keys("Control+Enter");
+    }
+    assert.deepEqual(trio.sort((a,b)=>a-b),[0,20,23]);
+    assert(!trio.includes(Number(await gym.getAttribute("data-mode-id"))));
+    await keys("Alt+h");
+    assert((await get("panel").textContent()).includes("private-mood"));
+    await keys("Escape");
     await travel("association");
     for (let n=0;n<6;n++) {
       await write("chain-"+n);

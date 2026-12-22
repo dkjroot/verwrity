@@ -91,6 +91,18 @@ const { chromium } = require("playwright");
     await press("Alt+s");
     assert.equal(await page.evaluate(() => window.gymNotes),openingNotes+2);
     await press("Escape");
+    // A held Escape should leave options open, never close the Gym
+    // underneath them after a rapid exit/re-entry.
+    const heldEscape = () => page.evaluate(() => !document.activeElement.dispatchEvent(
+      new KeyboardEvent("keydown",{key:"Escape",bubbles:true,cancelable:true,repeat:true})
+    ));
+    assert(await heldEscape());
+    assert(await gym.evaluate(el => el.open && el.querySelector("[data-drawer]").open));
+    await press("Escape");
+    assert(await writing.evaluate(el => document.activeElement===el));
+    assert(await heldEscape());
+    assert(await gym.evaluate(el => el.open && !el.querySelector("[data-drawer]").open));
+    await press("Escape");
     await activate(get("panel").getByText("Star map",{exact:true}));
     await activate(get("mood"));
     await activate(get("panel").locator("button").nth(0));
@@ -180,8 +192,11 @@ const { chromium } = require("playwright");
       await route.continue();
     });
     await first.locator(".g-heart").click();
-    await first.getByText("♡ Retry").click();
+    await first.getByText("♡ Retry").waitFor();
+    assert(await first.locator("summary").evaluate(el=>el===document.activeElement));
+    await activate(first.getByText("♡ Retry"));
     await first.getByText("♥ Loved",{exact:true}).waitFor();
+    assert(await first.locator("summary").evaluate(el=>el===document.activeElement));
     await page.keyboard.press("Escape");
     await writing.waitFor();
     assert(await writing.evaluate(el => el === document.activeElement));
