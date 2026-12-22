@@ -70,6 +70,8 @@ Hover over the other icons to see what each one shows or hides. Your normal and 
 
 Use **+** in the Storyboard panel (left) to add a scene with a title and short description. Click a scene name to work on it. The arrows move it earlier or later in the manuscript. Removing a scene with **×** keeps it under **Historical**, so you can revisit or restore it (or permanently delete it).
 
+If you want to group a few scenes together, click **Chapters** beside Scenes, name the chapter and pick its first and last scenes. A chapter can have just one scene. Click the name above the bracket to change it later. You can do this on the sticky notes and in the grid too.
+
 To work on planning the whole story, choose **Go to Storyboard**. The sticky notes run left to right, then top to bottom. Drag a note by its handle or use its arrows to change reading order. Edit descriptions and choose scene colours to suit your own writing system. Finish with **Save and return to writing**.
 
 ![The Sticky notes storyboard for the fictional example, with scene descriptions, word counts and ordering controls.](screenshots/03-storyboard.png)
@@ -88,7 +90,7 @@ For example, create Mara's page and write: “She knows who sent the letter. She
 
 You can add alternative titles, for example if a character is called “Mara Vale” in one passage and “Mara” in another, both links will lead to the same page. You can also add comma-separated tags such as `character` or `location`. You can use **Search wiki** to find pages, and you can also click wiki links in your manuscript text (when you have them showing).
 
-Inside a wiki page you can write `[[Ivo]]` to link to Ivo's page, or `[[Ivo|the keeper]]` to display “the keeper”. A missing link can help you create the missing page. Backlinks show other pages that refer to the current one. The wiki supports forms for creation of common page types, for example **Insert form → Character profile** appends useful writing prompts for creating your character. Inserting a form doesn't replace existing content in the wiki page.
+Inside a wiki page you can write `[[Ivo]]` to link to Ivo's page, or `[[Ivo|the keeper]]` to display “the keeper”. A missing link can help you create the missing page. Backlinks show other pages that refer to the current one. Open **Character card** on Ivo's page. Give him a portrait if you have one, pick his colours, or jot down something only Ivo would say. Click any of the notes to explore it. You can ignore most of the questions if you like! **Save card** puts your answers on his wiki page. If you're already editing the page, choose **Apply to wiki draft** and then **Save page**. You'll find him again under **Character cards**.
 
 ![Scene metadata showing the fictional scene's title, description and optional author-context fields.](screenshots/02-scene-metadata.png)
 

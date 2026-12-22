@@ -1,0 +1,29 @@
+.scene-list-heading, .grid-chapter-actions { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.scene-list-heading button, .chapter-heading button, .grid-chapter-actions button, .story-note [data-chapter-edit] {
+  background: transparent; border: 0; color: var(--accent); cursor: pointer; font: 600 .8rem system-ui;
+  padding: 4px 6px; border-radius: 5px; text-align: left; overflow-wrap: anywhere;
+}
+.scene-list-heading button:hover, .chapter-heading button:hover, .grid-chapter-actions button:hover { background: var(--hover); }
+.storyboard .scene-row.in-chapter { position: relative; margin-left: 14px; }
+.storyboard .scene-row.in-chapter::after {
+  content: ""; position: absolute; pointer-events: none; left: -12px; top: -7px; bottom: -7px;
+  width: 8px; border-left: 2px solid var(--accent);
+}
+.storyboard .scene-row.chapter-first::after { top: 1px; border-top: 2px solid var(--accent); border-top-left-radius: 8px; }
+.storyboard .scene-row.chapter-last::after { bottom: 1px; border-bottom: 2px solid var(--accent); border-bottom-left-radius: 8px; }
+.storyboard .chapter-heading { list-style: none; margin-top: 12px; }
+.chapter-heading button { font: bold 1rem var(--display); }
+.scene-controls button[data-chapter-edit] { width: auto; font-size: .78rem; padding-inline: 6px; }
+.story-note [data-chapter-edit] { color: inherit; align-self: flex-start; margin: 0 0 8px; max-width: 100%; }
+.story-note [data-chapter-edit]:hover, .story-note [data-chapter-edit].in-chapter { background: #0001; text-decoration: underline; text-underline-offset: 3px; }
+.grid-chapter-actions { margin-top: 5px; }
+.grid-chapter-actions [data-chapter-edit] { flex: 1; }
+.grid-chapter-actions button:disabled { opacity: .35; cursor: default; }
+#chapter-dialog label, #chapter-dialog [data-chapter-range]:not([hidden]) { display: grid; gap: 6px; min-width: 0; }
+#chapter-dialog [data-chapter-range] { gap: 12px; }
+#chapter-dialog :is(select, input) { width: 100%; min-width: 0; }
+#chapter-heading { overflow-wrap: anywhere; max-height: 4em; overflow: auto; }
+#chapter-dialog p { overflow-wrap: anywhere; font-size: .9rem; }
+#chapter-dialog [type=submit] { background: var(--accent); color: var(--page); }
+.workspace[data-typewriter-mode="true"] .chapter-heading button { pointer-events: none; }
+.workspace[data-typewriter-mode="true"] [data-chapter-active] { display: none; }

@@ -3,6 +3,7 @@ import { post } from "./wiki-ai.js";
 import { visibleAnnotations, wikiAIControls, wikiAIReview } from "./wiki-ai.js";
 import { attachWikiAuthorship } from "./wiki-authorship.js";
 import { wikiInstruction } from "./wiki-instruction.js";
+import { cardButton, characterList, openCard } from "./character-card.js";
 import { wikiNavigation } from "./wiki-navigation.js";
 
 const panel = document.querySelector("[data-wiki-panel]");
@@ -11,66 +12,8 @@ if (panel) {
   const editor = panel.querySelector("[data-wiki-page-editor]");
   const list = panel.querySelector("[data-wiki-page-list]");
   const search = panel.querySelector("[data-wiki-search]");
-  const wikiTemplates = {
-    character: {
-      label: "Character profile",
-      body: [
-        "## Identity",
-        "- Name: ",
-        "- Other names, titles, or aliases: ",
-        "- Age (and age during the story): ",
-        "- Pronouns: ",
-        "- Species or kind: ",
-        "- Occupation, role, or status: ",
-        "",
-        "## Background",
-        "- Birthplace: ",
-        "- Where they grew up: ",
-        "- Family and upbringing: ",
-        "- Education, training, or formative communities: ",
-        "- Defining incident: What happened, and what did they take it to mean? ",
-        "",
-        "## Appearance",
-        "- Build, bearing, and movement: ",
-        "- Face, hair, eyes, or other distinguishing features: ",
-        "- Clothing and objects they carry: ",
-        "- What do they choose to show or conceal? ",
-        "",
-        "## Voice and manner",
-        "- Sound, rhythm, vocabulary, accent, or register: ",
-        "- What do they avoid saying? What do they say too often? ",
-        "- Gestures, habits, or tells: ",
-        "",
-        "## Inner life",
-        "- What do they want right now? ",
-        "- What deeper need or fear sits underneath that want? ",
-        "- What do they value most, and what would they refuse to trade away? ",
-        "- What contradiction makes them difficult to sum up? ",
-        "",
-        "## Theory of control",
-        "- What do they believe keeps them safe, loved, respected, or in control? ",
-        "- What experience taught them this rule? ",
-        "- What are they afraid would happen if they stopped following it? ",
-        "- When an unexpected change arrives, what is their automatic response? ",
-        "- When does that strategy help them, and what does it cost them or others? ",
-        "",
-        "## Relationships and knowledge",
-        "- Who matters most to them, and why? ",
-        "- What do they need from others but struggle to ask for? ",
-        "- What do they know, suspect, misunderstand, or keep secret? ",
-        "- How might their view of themselves differ from how others see them? ",
-        "",
-        "## Story role and change",
-        "- What role do they play in the story, and what are they trying to achieve? ",
-        "- What pressure tests their usual way of coping? ",
-        "- What choices reveal who they are? ",
-        "- Do they change, resist change, or change in an unexpected direction? ",
-        "- What action or moment would let a reader see that change (or refusal) for themselves?",
-      ].join("\n"),
-    },
-  };
   const pages = [...panel.querySelectorAll("template[data-wiki-page]")].map((template) => ({
-    id: template.dataset.wikiPage,
+    id: template.dataset.wikiPage, portrait: template.dataset.portrait || "",
     title: template.dataset.title,
     aliases: (template.dataset.aliases || "").split(",").map((value) => value.trim()).filter(Boolean),
     body: JSON.parse(template.dataset.bodyJson || JSON.stringify(template.dataset.body || "")),
@@ -94,14 +37,34 @@ if (panel) {
     const { template, revisions, ...base } = currentPage;
     const body = form?.elements.body;
     return { pageId: currentPage.id, base, editing: Boolean(form),
-      fields: form ? Object.fromEntries(['title', 'aliases', 'tags', 'purpose'].map(name => [name, form.elements[name].value])) : null,
+      fields: form ? Object.fromEntries(['title', 'aliases', 'tags', 'purpose', 'portrait'].map(name => [name, form.elements[name].value])) : null,
       ownership: form ? authorshipEditor.snapshot() : null,
       instruction: form ? aiControls?.snapshot() : null, instructionOpen: Boolean(aiControls?.open),
       selection: body ? [body.selectionStart, body.selectionEnd] : null, bodyScroll: body?.scrollTop || 0,
       panelScroll: panel.scrollTop, editorScroll: editor.scrollTop,
       contentScroll: panel.querySelector('[data-wiki-content]').scrollTop };
   });
+  const cast = document.createElement("details");
+  cast.className = "wiki-cast";
+  search.after(cast);
+  function refreshCast() {
+    characterList(cast, pages, page => {
+      search.value = "";
+      panel.querySelector(".wiki-page-list").hidden = true;
+      open(page);
+      showCard(page);
+    });
+  }
+  refreshCast();
+
+  function showCard(page) {
+    editPage(page, null, false);
+    const form = editor.querySelector("[data-wiki-save]");
+    openCard(form, { cancel: () => open(page), apply: () => form.requestSubmit() });
+  }
+
   function editingChrome(editing) {
+    cast.open = false;
     panel.dataset.editing = String(editing);
     for (const node of panel.querySelectorAll("[data-wiki-new], [data-jump], .wiki-search-label, [data-wiki-search]")) node.hidden = editing;
     if (editing) panel.querySelector(".wiki-page-list").hidden = true;
@@ -110,7 +73,7 @@ if (panel) {
     const form = editor.querySelector("[data-wiki-save]");
     if (editor.hidden || !form || !currentPage) return false;
     authorshipEditor?.sync();
-    return ["title", "body", "purpose", "tags", "aliases"].some(name => form.elements[name].value !==
+    return ["title", "body", "purpose", "tags", "aliases", "portrait"].some(name => form.elements[name].value !==
       (name === "aliases" ? currentPage.aliases.join(", ") : String(currentPage[name] || "").replace(/\r\n?/g, "\n")))
       || JSON.parse(form.elements.authorship_edits?.value || "[]").length > 0;
   }
@@ -120,6 +83,7 @@ if (panel) {
     const changed = !editor.hidden && form && currentPage && (
       form.elements.body.value !== currentPage.body.replace(/\r\n?/g, "\n") || form.elements.title.value !== currentPage.title
       || form.elements.tags.value !== currentPage.tags || form.elements.aliases.value !== currentPage.aliases.join(", ")
+      || form.elements.portrait.value !== (currentPage.portrait || "")
       || form.elements.purpose.value !== (currentPage.purpose || "")
       || JSON.parse(form.elements.authorship_edits?.value || "[]").length);
     return !changed || await window.verwrityDialog?.confirm("Discard unsaved wiki edits before opening another page?", {
@@ -179,6 +143,7 @@ if (panel) {
     const heading = document.createElement("h2");
     heading.textContent = page.title;
     current.append(heading);
+    current.append(cardButton(() => showCard(page), page));
     window.dispatchEvent(new Event("verwrity-wiki-view-changed"));
     if (page.tags.trim()) {
       const tags = document.createElement("p");
@@ -208,7 +173,6 @@ if (panel) {
     const dialogue = document.createElement("button"); dialogue.type = "button"; dialogue.textContent = "Dialogue";
     dialogue.addEventListener("click", () => window.dispatchEvent(new CustomEvent("verwrity-speaker-dialogue", { detail: page.id })));
     actions.append(dialogue);
-    actions.append(templateControls((templateName) => editPage(page, templateName)));
     if (page.revisions.length) {
       const history = document.createElement("button");
       history.type = "button"; history.textContent = `History (${page.revisions.length})`;
@@ -266,39 +230,7 @@ if (panel) {
     current.hidden = false;
   }
 
-  function templateControls(onInsert) {
-    const menu = document.createElement("details");
-    menu.className = "editor-menu wiki-template-menu";
-    const trigger = document.createElement("summary");
-    trigger.textContent = "Insert form";
-    const choices = document.createElement("div");
-    choices.className = "editor-menu-content";
-    for (const [name, template] of Object.entries(wikiTemplates)) {
-      const button = document.createElement("button");
-      button.type = "button"; button.textContent = template.label;
-      button.addEventListener("click", () => {
-        menu.open = false;
-        onInsert(name);
-      });
-      choices.append(button);
-    }
-    menu.append(trigger, choices);
-    return menu;
-  }
-
-  function appendTemplate(body, templateName) {
-    const template = wikiTemplates[templateName];
-    if (!template) return;
-    const separator = body.value.trim() ? "\n\n---\n\n" : "";
-    const start = body.value.length + separator.length;
-    body.dispatchEvent(new CustomEvent("verwrity-textarea-before-edit", { detail: { start: body.value.length, end: body.value.length } }));
-    body.value += separator + template.body;
-    body.focus();
-    body.setSelectionRange(start, body.value.length);
-    body.dispatchEvent(new Event("input", { bubbles: true }));
-  }
-
-  function editPage(page, insertTemplateName = "", instructionState = null, focus = true) {
+  function editPage(page, instructionState = null, focus = true) {
     aiControls?.cancelRequest();
     authorshipEditor?.destroy();
     current.hidden = true;
@@ -308,7 +240,7 @@ if (panel) {
     const form = document.createElement("form");
     form.method = "post"; form.action = `/wiki/page/${encodeURIComponent(page.id)}/save`;
     form.dataset.wikiSave = "true";
-    for (const [name, value] of [["page_hash", page.page_hash], ["expected_project_id", document.querySelector("[data-workspace]")?.dataset.projectId]]) {
+    for (const [name, value] of [["portrait", page.portrait], ["page_hash", page.page_hash], ["expected_project_id", document.querySelector("[data-workspace]")?.dataset.projectId]]) {
       const input = document.createElement("input"); input.type = "hidden"; input.name = name; input.value = value || ""; form.append(input);
     }
     const titleLabel = document.createElement("label");
@@ -391,7 +323,7 @@ if (panel) {
       if (!preview.hidden) renderWikiBody(preview, body.value, pages, authorshipEditor.annotations());
       window.verwrityMarkProjectChanged?.();
     });
-    tools.append(insertLink, previewButton, templateControls((templateName) => appendTemplate(body, templateName)), microphone);
+    tools.append(insertLink, previewButton, cardButton(() => openCard(form), page), microphone);
     const actions = document.createElement("div"); actions.className = "wiki-page-actions";
     const save = document.createElement("button"); save.type = "submit"; save.textContent = "Save page";
     const cancel = document.createElement("button"); cancel.type = "button"; cancel.textContent = "Cancel edit";
@@ -418,6 +350,7 @@ if (panel) {
         form.elements.page_hash.value = page.page_hash;
         title.value = page.title; aliases.value = page.aliases.join(", "); tags.value = page.tags;
         ownership.reset(page);
+        refreshCast();
         window.verwrityMarkProjectChanged?.();
       } finally { fields.forEach((field, index) => { field.disabled = disabled[index]; }); }
     }
@@ -425,7 +358,7 @@ if (panel) {
     const updateEditor = (data, report = "", instruction = "", request = null) => {
       const state = request ? { instruction, request } : aiControls.snapshot();
       Object.assign(page, data, { tags: data.tags.join(", ") });
-      editPage(page, "", state);
+      editPage(page, state);
       if (report) {
         const status = document.createElement("p"); status.className = "wiki-ai-status"; status.setAttribute("role", "status");
         status.textContent = report; editor.append(status);
@@ -436,7 +369,7 @@ if (panel) {
     const review = wikiAIReview(page, updateEditor, async () => {
       if (form.elements.body.disabled) return false;
       authorshipEditor.sync();
-      const changed = body.value !== page.body || title.value !== page.title || purpose.value !== page.purpose
+      const changed = form.elements.portrait.value !== (page.portrait || "") || body.value !== page.body || title.value !== page.title || purpose.value !== page.purpose
         || tags.value !== page.tags || aliases.value !== page.aliases.join(", ")
         || JSON.parse(form.elements.authorship_edits.value).length;
       if (changed) {
@@ -491,7 +424,6 @@ if (panel) {
     });
     authorshipEditor.refresh();
     if (focus) title.focus();
-    if (insertTemplateName) appendTemplate(body, insertTemplateName);
   }
 
   function showHistory(page) {
@@ -697,6 +629,7 @@ if (panel) {
       const button = list.querySelector(`[data-wiki-page-id="${CSS.escape(page.id)}"]`);
       if (button) button.textContent = page.title;
     }
+    refreshCast();
     updateSearch();
     if (data.open !== false) requestOpen(page);
   });
@@ -727,7 +660,7 @@ if (panel) {
     const page = savedWiki.editing && savedPage.page_hash !== savedWiki.base.page_hash ? { ...savedPage, ...savedWiki.base } : savedPage;
     open(page);
     if (savedWiki.editing) {
-      editPage(page, '', savedWiki.instruction, false);
+      editPage(page, savedWiki.instruction, false);
       const form = editor.querySelector('[data-wiki-save]'), body = form.elements.body;
       for (const [name, value] of Object.entries(savedWiki.fields)) form.elements[name].value = value;
       authorshipEditor.restore(savedWiki.ownership);

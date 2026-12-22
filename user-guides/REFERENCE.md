@@ -174,6 +174,12 @@ When there's spare room below the wiki, a **Did you know?** card offers tips and
 
 Occasional support cards link to [Buy Me a Coffee](https://buymeacoffee.com/dkjroot). They don't contact an outside service unless you follow the link, and you don't need to contribute to use Verwrity.
 
+### Chapters
+
+Use **Chapters** beside Scenes, **Chapter** in a scene's ••• menu, or **+ Chapter** on a sticky note or grid row. Choose a name, a first scene and a last scene. They can be the same scene. You can leave scenes outside chapters. On the full storyboard, apply the change to the board and save as usual.
+
+The bracket in the sidebar covers the whole chapter. Click its name to rename it or change the range. The arrows and sticky note grips move scenes through those brackets. To add a scene to a chapter without swapping another scene out, open that scene's chapter control and choose **Move scene to** under **Action**. The scene goes to the end of the chapter. **Ungroup whole chapter** keeps the scenes in place. Search for a chapter name in **Jump to** to find its scenes.
+
 ### Scene metadata and author intent
 
 **Scene metadata** in the manuscript toolbar, or **Metadata** on the storyboard, opens a card for the scene name, description and optional notes about your intentions. You can record viewpoint character, narrator, perspective, tense, place, time, voice and purpose. Leave anything blank if it doesn't help you.
@@ -228,7 +234,11 @@ The wiki is for your story knowledge, research and plans. You can write things t
 
 Create pages with titles, comma-separated tags and alternative names or aliases. Use `[[Page title]]` to link a page, or `[[Page title|words to display]]` when you want different link text. A link to a missing page offers to create it. Backlinks show which other wiki pages refer to the page you're reading.
 
-The formatting preview supports headings, lists, quotations, bold, emphasis, inline code and web links. **Insert form → Character profile** appends an outline to the page you're editing, leaving your existing notes in place. Wiki edits need to be saved; saving a changed page keeps the previous version in its history, up to the latest 100 versions. Restoring an older page also keeps the version being replaced.
+The formatting preview supports headings, lists, quotations, bold, emphasis, inline code and web links. **Character card** opens a board of notes about the character. Click one to edit its answers. The card recognises the old profile questions too. **Save card** adds the character tag and saves your answers as ordinary wiki text. If you're in the page editor, **Apply to wiki draft** lets you check everything before you save the page. Open **Character cards** below the wiki search box to find the card again.
+
+Choose a local JPEG, PNG or WebP for the portrait. Verwrity keeps a small JPEG copy with the wiki page and its history. Click a colour to change it or use the curved arrow to try a different palette.
+
+Wiki edits need to be saved; saving a changed page keeps the previous version in its history, up to the latest 100 versions. Restoring an older page also keeps the version being replaced.
 
 Renaming a page updates explicit links in current wiki pages, but doesn't rewrite the manuscript. Titles and aliases can also act as links from your prose, even when wiki highlighting is turned off. Following one reveals the wiki if you've hidden it. You can select manuscript text and create a blank wiki page from the context menu; that doesn't copy the passage into your notes.
 
@@ -534,7 +544,7 @@ Open **File operations → Import manuscript** to create a new, named project fr
 
 In LibreOffice, use **Heading 1** for each chapter, and put `----` or `***` on a line by itself where you want a scene break. Three or more dashes work, so you don't need to make the dividers an exact length. Word Heading 1, Markdown chapter headings and ordinary chapter headings in plain text are also recognised.
 
-Choose **Chapters & scene breaks** for individual scenes, **Chapters only** to keep scene dividers within each chapter, or **Keep as one scene** for the whole manuscript. Chapter grouping is available in Fingal Studio if you enable Fingal mode later. Project Gutenberg text imports skip its header and licence and unwrap its hard-wrapped prose. For your own text files, tick **Unwrap hard-wrapped .txt lines** if needed.
+Choose **Chapters & scene breaks** for individual scenes, **Chapters only** to keep scene dividers within each chapter, or **Keep as one scene** for the whole manuscript. Imported chapter headings appear on the storyboard. Fingal Studio starts with the imported groups too. Its chapter settings are separate, so rearranging the storyboard won't rewrite your game preparation. Project Gutenberg text imports skip its header and licence and unwrap its hard-wrapped prose. For your own text files, tick **Unwrap hard-wrapped .txt lines** if needed.
 
 ### Printing
 
@@ -583,7 +593,8 @@ fingal_studio.json           # chapter groups, prep notes, handover, and voice c
 manuscript.txt               # generated readable view of current scenes
 scenes.json                  # canonical prose, metadata, comments, revisions
 wiki.json                    # pages, authorship/evidence and history
-storyboard.json              # custom columns and scene-cell values
+wiki_portraits.json          # small pictures shared by wiki pages and their revisions, if used
+storyboard.json              # chapter ranges, custom columns and scene-cell values
 spelling_dictionary.json     # project-specific accepted words
 ```
 

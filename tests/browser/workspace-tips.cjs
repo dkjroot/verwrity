@@ -132,6 +132,8 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
     // Laptop columns can fit a compact card just below the former 220px floor.
     // Still hide it when wrapping needs more height than the spare space allows.
     await page.setViewportSize({ width: 1920, height: 900 });
+    // Let the workspace resize handler apply its saved widths before setting up the test panel.
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     await page.evaluate(() => {
       document.querySelector('[data-workspace]').style.setProperty('--wiki-width', '420px');
       const panel = document.querySelector('[data-wiki-panel]');

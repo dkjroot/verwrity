@@ -26,7 +26,7 @@ function filter() {
   const query = input.value.trim().toLocaleLowerCase();
   const scope = dialog.dataset.scope;
   matches = entries.filter(entry => (scope === "all" || scope === entry.kind)
-    && entry.title.toLocaleLowerCase().includes(query));
+    && [entry.title, entry.chapter || ""].some(value => value.toLocaleLowerCase().includes(query)));
   list.replaceChildren(...matches.map((entry, index) => {
     const option = document.createElement("div");
     option.id = "jump-option-" + index;
@@ -54,7 +54,8 @@ function setScope(scope) {
 function openJump(scope) {
   entries = [
     ...Array.from(document.querySelectorAll(".scene-row .scene"), (button, index) => ({
-      kind: "scene", label: "Scene " + (index + 1), title: button.textContent, button,
+      kind: "scene", label: ["Scene " + (index + 1), button.dataset.chapter].filter(Boolean).join(" · "),
+      chapter: button.dataset.chapter, title: button.textContent, button,
     })),
     ...Array.from(document.querySelectorAll("[data-wiki-page-list] [data-wiki-page-id]"), button => ({
       kind: "wiki", label: "Wiki", title: button.textContent, button,

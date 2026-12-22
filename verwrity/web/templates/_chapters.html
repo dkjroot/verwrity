@@ -1,0 +1,21 @@
+<dialog class="file-dialog app-dialog" id="chapter-dialog" aria-labelledby="chapter-heading">
+  <form>
+    <header class="file-dialog-heading"><h2 id="chapter-heading">Chapters</h2>
+      <button type="button" data-chapter-cancel aria-label="Close chapters">×</button></header>
+    <div class="app-dialog-body">
+      <label>Action<select name="action_kind"></select></label>
+      <div data-chapter-range>
+        <label>Chapter title<input name="heading" maxlength="240" required></label>
+        <label>First scene<select name="first"></select></label>
+        <label>Last scene<select name="last"></select></label>
+      </div>
+      <p data-chapter-preview role="status"></p>
+      <div class="app-dialog-actions">
+        <button type="button" data-chapter-cancel>Cancel</button>
+        <button type="submit">Apply</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+<script type="application/json" id="chapter-data" data-base="{{ chapter_base }}" data-project="{{ project.project_id }}">{{ project.chapters|tojson }}</script>
+<script type="module" src="{{ url_for('static', filename='chapters.js') }}"></script>

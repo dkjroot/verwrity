@@ -1,5 +1,6 @@
 """Small, UI-independent story model for the initial application shell."""
 
+from base64 import b64decode
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from uuid import UUID, uuid4
@@ -7,6 +8,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from verwrity.domain.scene_operations import SceneChange
+from verwrity.domain.chapters import Chapter
 from verwrity.domain.dialogue import DialogueAttribution
 from verwrity.domain.scene_metadata import SceneMetadata
 from verwrity.domain.project_features import ProjectFeatures
@@ -157,6 +159,16 @@ class StoryboardColumn:
     title: str
 
 
+def check_portrait(value):
+    """Only small embedded JPEG thumbnails. Never fetch a URL from a project."""
+    if not isinstance(value, str) or len(value) > 90000:
+        raise ValueError("Invalid character portrait.")
+    if value:
+        image = b64decode(value, validate=True)
+        if not image.startswith(b"\xff\xd8\xff") or not image.endswith(b"\xff\xd9"):
+            raise ValueError("Expected a JPEG portrait.")
+
+
 @dataclass(frozen=True, slots=True)
 class WikiRevision:
     """A wiki snapshot retaining authorship so edits can be reviewed/restored."""
@@ -169,8 +181,10 @@ class WikiRevision:
     aliases: tuple[str, ...] = ()
     purpose: str = ""
     annotations: tuple[WikiAnnotation, ...] = ()
+    portrait: str = field(default="", repr=False)
 
     def __post_init__(self):
+        check_portrait(self.portrait)
         object.__setattr__(self, "annotations", split_ai_annotations(self.body, self.annotations))
 
 
@@ -186,8 +200,10 @@ class WikiPage:
     aliases: tuple[str, ...] = ()
     purpose: str = ""
     annotations: tuple[WikiAnnotation, ...] = ()
+    portrait: str = field(default="", repr=False)
 
     def __post_init__(self):
+        check_portrait(self.portrait)
         object.__setattr__(self, "annotations", split_ai_annotations(self.body, self.annotations))
 
     def provenance_dict(self):
@@ -217,6 +233,7 @@ class StoryProject:
     scene_changes: list["SceneChange"] = field(default_factory=list)
     project_words: tuple[str, ...] = ()
     fingal_studio: FingalStudio = field(default_factory=FingalStudio)
+    chapters: list[Chapter] = field(default_factory=list)
 
     @property
     def manuscript(self) -> str:

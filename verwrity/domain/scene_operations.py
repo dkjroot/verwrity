@@ -2,6 +2,7 @@
 from dataclasses import asdict, dataclass, replace
 from datetime import datetime, timezone
 from uuid import UUID, uuid4
+from verwrity.domain.chapters import insert_slot, remove_slot
 from verwrity.domain.story import Scene
 
 
@@ -63,6 +64,7 @@ def split_scene(project, scene, offset, title, summary):
     scene.dialogue, later.dialogue = before, after
     scene.text = scene.text[:offset]
     project.scenes.insert(project.scenes.index(scene) + 1, later)
+    insert_slot(project, later, split=True)
     for (scene_id, column_id), value in list(project.storyboard_cells.items()):
         if scene_id == scene.id:
             project.set_storyboard_value(later.id, column_id, value)
@@ -99,6 +101,7 @@ def join_scenes(project, earlier, later, title, summary, separator):
         earlier.dialogue.append(replace(moved, id=uuid4()) if item.id in dialogue_ids else moved)
     earlier.text += separator + later.text
     earlier.title, earlier.summary = title, summary
+    remove_slot(project, later)
     later.historical = True
     project.scene_changes.append(SceneChange(uuid4(), "join", earlier.id, later.id, offset, separator,
         datetime.now(timezone.utc).isoformat(), previous_title, previous_summary, later.title, later.summary))

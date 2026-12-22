@@ -1,0 +1,46 @@
+<dialog id="character-card" class="file-dialog" aria-labelledby="card-name">
+  <header>
+    <div><small>Character card</small><h2 id="card-name"></h2></div>
+    <button type="button" data-card-cancel aria-label="Close character card">×</button>
+  </header>
+  <div class="card-spread">
+    <div class="card-inspiration">
+      <div class="card-print">
+        <button type="button" data-card-picture aria-label="Choose a local portrait">
+          <svg viewBox="0 0 300 207" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <rect width="300" height="207" fill="var(--sky)"/>
+            <circle cx="181" cy="93" r="70" fill="var(--sun)"/>
+            <path fill="var(--sea)" opacity=".35" d="M0 149 60 90 98 122 179 60 201 78 223 68 300 138V207H0Z"/>
+            <path fill="var(--sea)" opacity=".65" d="M0 104 39 135 64 116 106 155 149 119 174 139 257 96 300 127V207H0Z"/>
+            <path fill="var(--sea)" d="M0 126Q56 125 123 169T300 143V207H0Z"/>
+            <path fill="none" stroke="var(--sea)" stroke-width="2" d="M65 42q9-3 14 4 4-8 12-9m-48 21q9 0 12 6 4-6 11-6m30 3q6 0 10 5 2-5 10-7"/>
+          </svg>
+          <img hidden alt="">
+        </button>
+        <input type="file" hidden accept="image/jpeg,image/png,image/webp" data-card-file>
+        <div><button type="button" data-card-choose>Add portrait</button><button type="button" data-card-remove hidden>Remove</button></div>
+      </div>
+      <div class="card-colours">
+        <input type="color" aria-label="Sky colour">
+        <input type="color" aria-label="Sun colour">
+        <input type="color" aria-label="Landscape colour">
+        <button type="button" data-card-shuffle aria-label="Try another palette" title="Try another palette">↻</button>
+      </div>
+      <label>In their words<textarea data-card-quote placeholder="Something only they’d say…" rows="2"></textarea></label>
+      <label>Motifs<textarea data-card-motifs placeholder="Salt air, brass keys, a red scarf…" rows="2"></textarea></label>
+    </div>
+    <div class="card-notes">
+      <div class="card-tiles"></div>
+      <section class="card-detail" hidden>
+        <nav><button type="button" data-card-back>← All notes</button><button type="button" data-card-next>Next →</button></nav>
+        <h3></h3>
+        <div class="card-fields"></div>
+      </section>
+    </div>
+  </div>
+  <footer>
+    <span role="status"></span>
+    <button type="button" data-card-cancel>Cancel</button>
+    <button type="button" data-card-apply>Save card</button>
+  </footer>
+</dialog>

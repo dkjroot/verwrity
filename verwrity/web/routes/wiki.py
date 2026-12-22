@@ -59,13 +59,13 @@ def _page_name_taken(project, name: str, page_id: UUID | None = None) -> bool:
 
 
 def _revision(page: WikiPage) -> WikiRevision:
-    return WikiRevision(uuid4(), page.title, page.body, page.tags, datetime.now(timezone.utc).isoformat(timespec="seconds"), page.aliases, page.purpose, page.annotations)
+    return WikiRevision(uuid4(), page.title, page.body, page.tags, datetime.now(timezone.utc).isoformat(timespec="seconds"), page.aliases, page.purpose, page.annotations, page.portrait)
 
 
 def page_response(page, project, source_hash=None):
     source_hash = source_hash or manuscript_hash(project)
     return {"id": str(page.id), "title": page.title, "body": page.body,
-            "tags": list(page.tags), "aliases": list(page.aliases), "page_hash": page_hash(page),
+            "tags": list(page.tags), "portrait": page.portrait, "aliases": list(page.aliases), "page_hash": page_hash(page),
             **page.provenance_dict(), "source_hash": source_hash,
             "revisions": [{"id": str(r.id), "title": r.title, "body": r.body,
                 "tags": list(r.tags), "aliases": list(r.aliases), "savedAt": r.saved_at} for r in page.revisions]}
@@ -211,10 +211,12 @@ def save_page(page_id: str):
         except (ValueError, RecursionError) as error:
             raise ValueError("Invalid wiki edit history. Keep your edits and retry.") from error
     annotations = human_edit_annotations(existing.body, body, existing.annotations, edits)
-    changed = (existing.title, existing.body, existing.tags, existing.aliases, existing.purpose, existing.annotations) != (title, body, tags, aliases, purpose, annotations)
+    portrait = request.form.get("portrait", existing.portrait)
+    changed = (existing.title, existing.body, existing.tags, existing.aliases, existing.purpose,
+               existing.annotations, existing.portrait) != (title, body, tags, aliases, purpose, annotations, portrait)
     revisions = existing.revisions + ((_revision(existing),) if changed else ())
     project.wiki_pages[page_index] = replace(existing, title=title, body=body, tags=tags,
-        revisions=revisions[-100:], aliases=aliases, purpose=purpose,
+        revisions=revisions[-100:], aliases=aliases, purpose=purpose, portrait=portrait,
         annotations=annotations)
     if title != existing.title:
         for index, linked_page in enumerate(project.wiki_pages):
@@ -253,7 +255,7 @@ def restore_revision(page_id: str, revision_id: str):
     history = page.revisions + (_revision(page),)
     project.wiki_pages[page_index] = replace(page, title=revision.title, body=revision.body,
         tags=revision.tags, revisions=history[-100:], aliases=revision.aliases,
-        purpose=revision.purpose, annotations=revision.annotations)
+        purpose=revision.purpose, annotations=revision.annotations, portrait=revision.portrait)
     if page.title != revision.title:
         for index, linked_page in enumerate(project.wiki_pages):
             if linked_page.id == page.id:

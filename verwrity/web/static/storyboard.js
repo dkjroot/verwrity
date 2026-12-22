@@ -74,6 +74,7 @@ if (board) {
     note.querySelector('[data-note-move="later"]').disabled = index === all.length - 1;
   });
 
+  board.addEventListener("storyboard-moved", updateMoveButtons);
   board.addEventListener("dragstart", (event) => {
     const handle = event.target.closest("[data-note-drag-handle]");
     const note = handle?.closest("[data-story-note]");
@@ -101,6 +102,7 @@ if (board) {
     draggedNote?.classList.remove("is-dragging");
     draggedNote = null;
     updateMoveButtons();
+    board.dispatchEvent(new Event("storyboard-reordered"));
   });
 
   board.addEventListener("click", (event) => {
@@ -112,6 +114,7 @@ if (board) {
     if (button.dataset.noteMove === "earlier") board.insertBefore(note, note.previousElementSibling);
     else board.insertBefore(note.nextElementSibling, note);
     updateMoveButtons();
+    board.dispatchEvent(new Event("storyboard-reordered"));
   });
 }
 
