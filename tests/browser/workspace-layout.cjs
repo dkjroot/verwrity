@@ -320,6 +320,10 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
         return window.verwritySaveActiveScene();
       }, draft);
       assert.equal(saved, false);
+      // A focus change can already have started a retry. Wait for the
+      // simulated outage to reach the UI before checking the retry control.
+      await page.waitForFunction(() => document.querySelector('[data-save-status]').dataset.state === 'error',
+        null, { timeout: 5000 });
       assert.equal(await page.locator('[data-save-status]').getAttribute('data-state'), 'error');
       assert(await page.locator('[data-save-status]').isVisible(), `${mode} exposes save failure feedback`);
       assert(await page.locator('[data-retry-save]').isVisible(), `${mode} exposes the retry action`);

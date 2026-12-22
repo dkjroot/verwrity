@@ -83,6 +83,20 @@ The typewriter icon turns on typewriter drafting. With the caret locked, you can
 
 Verwrity remembers Normal and Focus separately in this browser. All five settings start on in Normal and off in Focus. Focus also remembers the caret lock. **Layout → Restore default layout** resets both layouts and unlocks the caret without changing your manuscript or page settings.
 
+### Creativity Gym
+
+On Windows and Linux, click **Gym** (the little star on the toolbar). No extra setup, AI model or internet connection needed. **Just get me writing** throws you straight into a random exercise. Or try **How are you feeling?** or pick a picture.
+
+- **Five Words** gives you five goes at a question. A word, a phrase, something completely daft, whatever you like. Press Enter to move on, or pass. Click a star to change an answer.
+- **Character in a Flash** gives you four questions, one at a time. **Classic four** starts a new round with name, nationality, personality trait and a turning point. Try **One more thing…** for an extra question.
+- **Into the Void** lets you ramble on for as long as you like. Hide the prompt, try a minute's sprint or switch on **Fade lines** if you keep fiddling with the last paragraph. **Finish** shows the lot again.
+
+**Love it** saves just that piece as a scene in a separate **Writing Exercises** project in your library. Your novel stays open. If you miss the heart, click the little clock or press **Alt+H**. **Recent** includes unfinished attempts you've moved on from. Open one and click its heart. **Loved** shows the pieces you've kept.
+
+Recent only lasts while this page is open. You can go back to your novel and pop into the gym again, but changing scene, reloading or closing the tab can lose anything you haven't loved. **Clear and return** forgets the unsaved pieces straight away once you confirm. It leaves Loved alone.
+
+The speaker switches on little musical notes. The orbit button turns motion off. Escape pauses a round or closes the history panel.
+
 ### Speed reader
 
 Open **Speed reader** from the main toolbar. It shows your manuscript a few words at a time against a black background. You can start at the caret, the beginning of the scene or the beginning of the manuscript, and stop at the scene or manuscript end. It includes unsaved writing in the active scene. Return to the current editable scene first if you're viewing an older version.

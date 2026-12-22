@@ -9,12 +9,36 @@ from flask import Blueprint, current_app, flash, jsonify, redirect, render_templ
 from verwrity.domain.story import Scene, StoryProject
 from verwrity.domain.project_features import ProjectFeatures
 from verwrity.project.drafts import DraftConflict
+from verwrity.project.exercises import ExerciseShelf, exercise_scene
 from verwrity.project.archive import export_project, import_project
 from verwrity.project.manuscript_import import MAX_IMPORT_BYTES, import_manuscript
 from verwrity.web.services.workspace import active_store, draft_repository, sync_active_scene, workspace_context
 
 
 project_blueprint = Blueprint("projects", __name__)
+
+
+@project_blueprint.route("/project/gym/loved", methods=["GET", "POST"])
+def loved_exercises():
+    config = current_app.config
+    user = config["USER_ID"]
+    shelf = ExerciseShelf(config["PROJECT_LIBRARY"], draft_repository(), user)
+    active = active_store().get().project_id
+    if request.headers.get("X-Verwrity-Project-Id") != str(active):
+        raise DraftConflict("The desk changed in another tab. Copy your writing before reopening.")
+    if request.method == "POST":
+        scene = exercise_scene(request.get_json(silent=True))
+        elsewhere = any(owner == user and store.get().project_id == shelf.identity
+                        for (owner, _), store in config["PROJECT_STORES"].items())
+        shelf.keep(scene, active, elsewhere)
+        response = jsonify(id=str(scene.id))
+    else:
+        try:
+            response = jsonify(entries=shelf.loved())
+        except OSError:
+            return jsonify(error="Could not read Writing Exercises."), 503
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 @project_blueprint.route("/project/features", methods=["GET", "POST"])
