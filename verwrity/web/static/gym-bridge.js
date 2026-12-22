@@ -64,7 +64,7 @@ export function bridgePicker(panel, project, launch, straightBack) {
   status.role = "status";
   const list = document.createElement("div");
   picker.append(list);
-  button(picker,"Straight back to my novel · Alt+G",straightBack);
+  button(picker,"Straight back to my novel · Ctrl+Shift+Space",straightBack);
 
   async function loadCast() {
     if (cast.disabled) return;

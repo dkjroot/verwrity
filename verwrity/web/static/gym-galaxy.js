@@ -30,12 +30,22 @@ const localKey = "verwrity.gym.sky.1";
 const skies = ["Deep space","Aurora","Fireflies","The Abyss","Rain on glass","Solar eclipse"];
 const trails = ["Planet colours","Stardust","Embers","Sea glass"];
 
+// The existing stars are shared by every companion. Changing species,
+// choosing None or discarding the writing never loses a growth stage.
+const growth=[0,5,20,60];
+const forms=[
+  ["None"],
+  ["Baby space whale","Reef whale","Star whale","Aurora whale"],
+  ["Moon rabbit","Moon runner","Winged rabbit","Lunar guardian"],
+  ["Flying saucer","Scout saucer","Ring ship","Star cruiser"],
+  ["Tiny squid","Reef squid","Lantern squid","Nebula squid"],
+];
 const fittings = {
   sky:["Sky",skies], trail:["Caret trail",trails],
   ship:["Ship",["Swift","Manta","Bumblebee","Paper plane"]],
   paint:["Paint",["Moonstone","Copper","Kingfisher","Candyfloss","Emerald"]],
   hat:["Hat",["None","Top hat","Wizard hat","Propeller cap","Royal crown"]],
-  pet:["Companion",["None","Baby space whale","Moon rabbit","Flying saucer","Tiny squid"]],
+  pet:["Companion",forms],
 };
 
 function awards({counts,crowns}) {
@@ -81,7 +91,9 @@ export function galaxy(gym,space,sound,choose,popup,dismiss,shelf) {
   }
   function apply() {
     for (const key of Object.keys(fittings)) gym.dataset[key]=data[key];
-    gym.dataset.stars=Object.values(data.counts).reduce((sum,n)=>sum+n,0);
+    const stars=Object.values(data.counts).reduce((sum,n)=>sum+n,0);
+    gym.dataset.stars=stars;
+    gym.dataset.petStage=growth.findLastIndex(n=>stars>=n);
     space.updateStill();
   }
   function store() {
@@ -193,7 +205,9 @@ export function galaxy(gym,space,sound,choose,popup,dismiss,shelf) {
     const panel=get("panel");
     panel.replaceChildren();
     const note=document.createElement("p");
-    note.textContent=gym.dataset.stars+" stars · "+Object.keys(data.counts).length+" worlds explored"+
+    const worlds=Object.keys(data.counts).length;
+    note.textContent=gym.dataset.stars+(gym.dataset.stars==="1" ? " star" : " stars")+
+      " · "+worlds+(worlds===1 ? " world" : " worlds")+" explored"+
       (temporary ? " · Progress lasts only on this page" : " · Saved on this device");
     panel.append(note);
     if (data.crowns.length) {
@@ -204,6 +218,14 @@ export function galaxy(gym,space,sound,choose,popup,dismiss,shelf) {
     const cycle=key=>{
       const [label,list]=fittings[key];
       const option=button(panel,"",()=>change(1));
+      function describe() {
+        if (key!=="pet") return label+" · "+list[data[key]];
+        const stage=Number(gym.dataset.petStage);
+        const next=growth[stage+1];
+        const name=forms[data.pet][stage] || "None";
+        if (!data.pet) return label+" · "+name;
+        return name+" · "+(next ? "Grows at "+next+" stars" : "Fully grown");
+      }
       option.dataset.fitting=key;
       option.onkeydown=event=>{
         if (event.key!=="ArrowLeft" && event.key!=="ArrowRight") return;
@@ -214,10 +236,10 @@ export function galaxy(gym,space,sound,choose,popup,dismiss,shelf) {
         read();
         data[key]=(data[key]+delta+list.length)%list.length;
         store();
-        option.textContent=label+" · "+list[data[key]];
+        option.textContent=describe();
         sound.play(data[key]);
       }
-      option.textContent=label+" · "+list[data[key]];
+      option.textContent=describe();
     };
     cycle("sky");
     cycle("trail");

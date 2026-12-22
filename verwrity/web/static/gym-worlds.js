@@ -99,6 +99,52 @@ export function nebula(uniforms) {
   `,{side:T.BackSide,depthWrite:false}));
 }
 
+// Shade the slowly drifting gas less often and at a lower resolution
+// than the silhouettes, stars, ship and game. Keep the same animated
+// sphere, camera and noise, including during a turn or a jump.
+export function skyPass(sky,scene,renderer) {
+  const distant=new T.Scene();
+  const target=new T.WebGLRenderTarget(1,1,{depthBuffer:false});
+  const screen=new T.BufferGeometry();
+  screen.setAttribute("position",new T.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3));
+  const background=new T.Mesh(screen,new T.ShaderMaterial({
+    depthTest:false,depthWrite:false,uniforms:{gas:{value:target.texture}},
+    vertexShader:`
+      varying vec2 uvSky;
+      void main(){uvSky=position.xy*.5+.5; gl_Position=vec4(position,1.);}
+    `,
+    fragmentShader:`
+      uniform sampler2D gas;
+      varying vec2 uvSky;
+      void main(){gl_FragColor=texture2D(gas,uvSky);}
+    `,
+  }));
+  background.frustumCulled=false;
+  background.renderOrder=-10;
+  scene.add(background);
+  distant.add(sky);
+  let last=-Infinity, previousMode, previousSky, previousOffset;
+  const {time,scenery}=sky.material.uniforms;
+  return (camera,quality,w,h,mode,moving)=>{
+    const scale=quality<=.625 ? .42 : quality<1 ? .6 : .82;
+    const width=Math.max(1,Math.round(w*scale)), height=Math.max(1,Math.round(h*scale));
+    // Translation alone doesn't change the view from inside the sphere.
+    // Keep camera moves and fast rain live. Refresh the other skies
+    // immediately on resize, change of scene or the end of a flight.
+    const offset=camera.view?.enabled ? camera.view.offsetX : 0;
+    if (!moving && offset===previousOffset && scenery.value!==4 && previousMode===mode && previousSky===scenery.value &&
+        target.width===width && target.height===height && time.value-last<.12) return;
+    previousOffset=offset;
+    previousMode=mode;
+    previousSky=scenery.value;
+    last=moving ? -Infinity : time.value;
+    target.setSize(width,height);
+    renderer.setRenderTarget(target);
+    renderer.render(distant,camera);
+    renderer.setRenderTarget(null);
+  };
+}
+
 // Colours in display space, shared with the trail and particle shaders.
 export const palette = [[1,.39,.075],[.69,.39,1],[.08,.79,1],
   [1,.37,.57],[.24,1,.74],[1,.72,.34],[.76,.61,1],[.35,.82,1],
@@ -253,6 +299,7 @@ export function world(id, shared, root) {
   // Individual chunks of the asteroid belt, one instanced draw.
   const rocks = new T.InstancedMesh(new T.IcosahedronGeometry(1,0),
     new T.MeshBasicMaterial(),id === 2 ? 550 : 1250);
+  const fullCount=rocks.count;
   const rock = new T.Object3D();
   for (let i=0;i<rocks.count;i++) {
     const a=Math.random()*Math.PI*2;
@@ -274,14 +321,15 @@ export function world(id, shared, root) {
       gl_FragColor=vec4(vec3(.034,.02,.063)+(tint+.42)*light*(.25+rock),1.);
     `);
     for (const [x,y,size] of [[-1.42,.26,.14],[1.25,-1.05,.075]]) {
-      const moon=new T.Mesh(new T.SphereGeometry(1,32,24),lunar);
+      const moon=new T.Mesh(new T.SphereGeometry(1,20,14),lunar);
       moon.scale.setScalar(size);
       moon.position.set(x,y,.24);
       moons.add(moon);
     }
     group.add(moons);
   }
-  return {group, update(t) {
+  return {group, update(t,turn,still,quality) {
+    rocks.count=quality<=.75 ? 180 : fullCount;
     globe.rotation.y=t*.065+id*1.1;
     belt.rotation.z=(id === 1 ? -.43 : id === 5 ? 1.1 : .36)+.07*Math.sin(t*.39);
     rocks.rotation.z=t*(id === 2 ? .46 : .16);

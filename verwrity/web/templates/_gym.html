@@ -10,7 +10,7 @@
   <canvas aria-hidden="true"></canvas>
   <div class="g-stage">
     <div class="g-bar">
-      <button data-exit aria-label="Back to my novel" title="Back to my novel (Alt+G)" aria-keyshortcuts="Alt+g"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H3m8-8-8 8 8 8"/></svg><span>Back to my novel</span></button>
+      <button data-exit aria-label="Back to my novel" title="Back to my novel (Ctrl+Shift+Space or Alt+G)" aria-keyshortcuts="Control+Shift+Space Alt+g"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H3m8-8-8 8 8 8"/></svg><span>Back to my novel</span></button>
       <button data-games hidden title="Star map (Alt+T)" aria-keyshortcuts="Alt+t"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="15" r="2"/><circle cx="13" cy="5" r="2"/><circle cx="19" cy="18" r="2"/><path d="M6 13l6-6m2 0 4 9M7 16l10 2"/></svg>Star map</button>
       <button data-bridge aria-keyshortcuts="Alt+b Control+b" title="One last exercise with my characters (Alt+B or Ctrl+B)" aria-label="One last exercise with my characters">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7Q7 4 2 5v14q5-1 10 2 5-3 10-2V5q-5-1-10 2v14"/></svg><span>Novel exercise</span> Alt+B
@@ -65,7 +65,7 @@
     </div>
     <div data-wake hidden><button data-reread aria-keyshortcuts="Alt+r" title="Read last stop (Alt+R)"></button><div data-reward></div></div>
     <div data-temporary hidden role="status">Prompt history is only available on this page.</div>
-    <div class="g-foot"><span>Recent lasts until you leave or reload this page. Love it to keep it.</span><button data-clear-exit>Clear and return</button></div>
+    <div class="g-foot"><span>Recent lasts until you leave or reload this page. Love it to keep it.</span><span data-fps hidden></span><button data-clear-exit>Clear and return</button></div>
   </div>
   <dialog data-drawer aria-labelledby="gym-panel-title">
     <div class="g-bar"><h2 id="gym-panel-title"></h2><button data-dismiss aria-label="Close">Esc · Close</button></div>
@@ -74,9 +74,10 @@
       <button data-sprint>60s sprint</button><button data-blank>Blank page</button>
       <button data-favourite aria-keyshortcuts="Alt+f"></button>
       <button data-deal>New prompt</button><button data-classic aria-pressed="false">Classic four</button>
+      <button data-rate aria-pressed="false" aria-keyshortcuts="Alt+Shift+f">Frame rate · Alt+Shift+F</button>
     </div>
     <div data-panel></div>
-    <p data-keys hidden>Alt+T star map · Alt+Q mood · Alt+Z my galaxy<br>Alt+B novel exercise · Alt+G back to novel<br>Alt+S sound · Alt+M motion · Alt+H history<br>Alt+R read last stop · Alt+L love last stop</p>
+    <p data-keys hidden>Alt+T star map · Alt+Q mood · Alt+Z my galaxy<br>Alt+B novel exercise · Ctrl+Shift+Space back to novel<br>Alt+S sound · Alt+M motion · Alt+H history<br>Alt+R read last stop · Alt+L love last stop</p>
   </dialog>
 </dialog>
 <script type="module" src="{{ url_for('static', filename='gym.js') }}"></script>

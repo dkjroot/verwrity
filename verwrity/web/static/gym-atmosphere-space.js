@@ -45,7 +45,9 @@ function warp() {
 // Share one geometry, shader and draw call across the branches, petals,
 // planets and moons of each scene. Leave the distant hemisphere dark.
 function jewels(limit) {
-  const body = new T.InstancedMesh(new T.SphereGeometry(1,16,12),new T.ShaderMaterial({
+  // The largest of these spheres is a small moon. Keep the silhouettes
+  // round without tessellating every petal or bubble like a planet.
+  const body = new T.InstancedMesh(new T.SphereGeometry(1,10,7),new T.ShaderMaterial({
     vertexShader:`
       varying vec3 colour, n, eye;
       void main(){

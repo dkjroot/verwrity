@@ -23,7 +23,7 @@ function lathe(profile,sides=32) {
 
 export function nemesis(mode,gem) {
   const body=new T.Group();
-  const globe=new T.SphereGeometry(1,24,16);
+  const globe=new T.SphereGeometry(1,16,10);
   const crystal=new T.IcosahedronGeometry(1,0);
   const halo=new T.RingGeometry(.94,1,72);
   const materials=new Map();
@@ -100,7 +100,11 @@ export function nemesis(mode,gem) {
   function hydra() {
     const wyrms=[-1,0,1].map((side,i)=>{
       const neck=group(),head=group(neck),tint=[jade,ice,violet][i];
-      const scales=Array.from({length:15},()=>part(neck,globe,tint,0,0,0,.129));
+      // One batch for the fifteen equally sized scales of each neck.
+      const scales=new T.InstancedMesh(new T.SphereGeometry(.129,10,7),gem(tint),15);
+      scales.frustumCulled=false;
+      neck.add(scales);
+      const matrix=new T.Matrix4();
       part(head,globe,tint,0,0,0,.315,.244,.35);
       for(const sign of [-1,1]) {
         eye(head,sign*.138,.055,.287,.116).rotation.z=sign*.42;
@@ -113,11 +117,13 @@ export function nemesis(mode,gem) {
         const y=side ? .48 : .84;
         head.position.set(x,y,.12);
         head.rotation.y=Math.sin(t+i)*.34;
-        scales.forEach((scale,j)=>{
-          const k=j/15;
-          scale.position.set(x*k+.135*Math.sin(k*6.28+t*2+i)*Math.sin(k*Math.PI),
-            -.86+k*(y+.86),.14*Math.cos(t+k*5+i));
-        });
+        if (!visible) return;
+        for (let j=0;j<scales.count;j++) {
+          const k=j/scales.count;
+          scales.setMatrixAt(j,matrix.makeTranslation(x*k+.135*Math.sin(k*6.28+t*2+i)*Math.sin(k*Math.PI),
+            -.86+k*(y+.86),.14*Math.cos(t+k*5+i)));
+        }
+        scales.instanceMatrix.needsUpdate=true;
       };
     });
     part(body,globe,jade,0,-.82,0,.45,.26);

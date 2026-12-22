@@ -5,7 +5,35 @@ export function starfield(root) {
   const play = root.querySelector("[data-play]");
   let scene, loading, frame, last, flight, mode, live, still;
   let landing, approach;
+  // Count real animation frames, excluding synchronous redraws, hidden
+  // time and paused panels. No history or reporting outside this page.
+  const rate=root.querySelector("[data-fps]");
+  const toggle=root.querySelector("[data-rate]");
+  let since=0, previous=0, peak=0, frames=0;
+  function resetRate() {
+    since=previous=peak=frames=0;
+    if (!rate.hidden) rate.textContent=still ? "Motion off" :
+      root.dataset.renderer==="unavailable" ? "3D unavailable" : "Measuring…";
+  }
+  function measure(now) {
+    if (!since) { since=previous=now; return; }
+    peak=Math.max(peak,now-previous);
+    previous=now;
+    frames++;
+    if (now-since>=1000) {
+      rate.textContent=Math.round(1000*frames/(now-since))+" fps · slowest frame "+Math.round(peak)+" ms";
+      since=now;
+      frames=peak=0;
+    }
+  }
   let elapsed = 0, pulse = 0, mx = 0, my = 0, yaw = 0, pitch = 0;
+  let due=0, lastTick=0, activity=0;
+  const wake=()=>{
+    const now=performance.now();
+    if (now-activity>12000) due=0;
+    activity=now;
+  };
+  for (const event of ["keydown","input","pointerdown"]) root.addEventListener(event,wake,true);
   root.addEventListener("pointermove", e => {
     mx=e.clientX/innerWidth-.5; my=e.clientY/innerHeight-.5;
   });
@@ -16,7 +44,22 @@ export function starfield(root) {
     play.style.removeProperty("opacity");
     play.style.removeProperty("transform");
   }
-  function paint(now) {
+  function paint(now,immediate=false) {
+    // Keep input native. Only pace WebGL submissions. A quiet scene
+    // needs fewer frames than a jump or a moving gameplay target.
+    const interval=lastTick ? Math.max(0,now-lastTick) : 0;
+    lastTick=now;
+    if (!immediate) {
+      scene?.sample();
+      const quiet=now-activity;
+      const chase=!root.dataset.overlay && (mode===8 || mode===9 || mode===10 || mode===56);
+      const action=flight || approach || (chase && quiet<12000);
+      const fps=action ? scene.frameRate(true) : quiet>45000 ? 6 : quiet>12000 ? 12 : scene.frameRate(false);
+      const period=1000/fps;
+      if (now+1<due) { frame=requestAnimationFrame(paint); return; }
+      due=Math.max(now-period*.25,Math.min(now,due || now))+period;
+      if (!rate.hidden && !root.dataset.overlay) measure(now);
+    }
     // A frame timestamp can predate a synchronous refresh in that frame.
     const dt = last ? Math.max(0,Math.min(.1,(now-last)/1000)) : 0;
     last=now;
@@ -42,7 +85,7 @@ export function starfield(root) {
         play.style.opacity=Math.max(0,(k-.4)/.6);
       }
     }
-    scene?.draw({elapsed,mode,flight,pulse,yaw,pitch,still,approach,dt});
+    scene?.draw({elapsed,mode,flight,pulse,yaw,pitch,still,approach,dt,interval});
     if (live && !still && root.dataset.renderer==="three") frame=requestAnimationFrame(paint);
   }
   // Only the 3D canvas follows the player out of the modal. No text is
@@ -76,27 +119,28 @@ export function starfield(root) {
   }
   function refresh() {
     endArrival();
-    cancelAnimationFrame(frame); last=0;
+    cancelAnimationFrame(frame); last=lastTick=due=0;
     if (live) {
       scene?.resize();
-      paint(performance.now());
+      paint(performance.now(),true);
     }
   }
   function load() {
     if (loading) return;
     loading=true;
     import("./gym-universe.js").then(({ universe }) => {
-      const gl=canvas.getContext("webgl2",{alpha:false,antialias:false});
-      if (!gl) { root.dataset.renderer="unavailable"; return; }
+      const gl=canvas.getContext("webgl2",{alpha:false,antialias:false,powerPreference:"low-power"});
+      if (!gl) { root.dataset.renderer="unavailable"; resetRate(); return; }
       scene=universe(root,canvas,gl);
       root.dataset.renderer="three";
       refresh();
-    }).catch(() => { root.dataset.renderer="unavailable"; });
+    }).catch(() => { root.dataset.renderer="unavailable"; resetRate(); });
   }
   canvas.addEventListener("webglcontextlost", e => {
     e.preventDefault();
     endArrival();
     delete root.dataset.renderer;
+    scene?.clear();
     land(); cancelAnimationFrame(frame);
   });
   canvas.addEventListener("webglcontextrestored", () => {
@@ -119,9 +163,15 @@ export function starfield(root) {
       pulse=.75;
     },
     land, arrive,
+    toggleRate() {
+      rate.hidden=!rate.hidden;
+      toggle.setAttribute("aria-pressed",!rate.hidden);
+      resetRate();
+    },
     updateStill() { if (still && live) refresh(); },
     run(active,reduced) {
       live=active; still=reduced;
+      resetRate();
       if (live) load();
       if (still || !root.open) {
         land(); pulse=0; yaw=pitch=0; scene?.clear();
@@ -129,6 +179,7 @@ export function starfield(root) {
       refresh();
     },
     set(nextMode) {
+      wake();
       land();
       mode=nextMode;
     },

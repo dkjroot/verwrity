@@ -156,8 +156,12 @@ function altShortcut(event) {
   return event.altKey && !event.shiftKey && !event.ctrlKey && !event.metaKey &&
     !event.getModifierState("AltGraph") && !event.isComposing && !event.defaultPrevented;
 }
+function sparkKey(event) {
+  return event.key===" " && event.ctrlKey && event.shiftKey && !event.altKey && !event.metaKey &&
+    !event.defaultPrevented && !event.isComposing;
+}
 document.addEventListener("keydown", event => {
-  if (!altShortcut(event) || event.key.toLowerCase() !== "g" || opening.disabled ||
+  if (!(sparkKey(event) || (altShortcut(event) && event.key.toLowerCase()==="g")) || opening.disabled ||
       document.querySelector("dialog[open]") || document.body.dataset.toolbarHidden === "true") return;
   event.preventDefault();
   if (!event.repeat) openGym(document.activeElement);
@@ -171,6 +175,10 @@ get("clear-exit").onclick = async () => {
   else syncPlayback();
 };
 get("motion").onclick = () => { reduced = !reduced; syncPlayback(); };
+get("rate").onclick = () => {
+  space.toggleRate();
+  if (drawer.open) dismiss();
+};
 function setSound(on) {
   sounding = sound.toggle(on);
   get("sound").setAttribute("aria-pressed",sounding);
@@ -697,9 +705,16 @@ gym.addEventListener("keydown", event => {
   }
   if (event.key === "Tab") space.land();
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") event.preventDefault();
-  const key = event.key.toLowerCase();
+  const spark=sparkKey(event);
+  const key = spark ? "g" : event.key.toLowerCase();
   const bridgeKey = event.ctrlKey && key === "b" && !event.shiftKey && !event.metaKey && !event.altKey;
-  if (!altShortcut(event) && !bridgeKey) return;
+  if (key==="f" && event.altKey && event.shiftKey && !event.metaKey && !event.ctrlKey &&
+      !event.getModifierState("AltGraph") && (!drawer.open || !get("options").hidden)) {
+    event.preventDefault();
+    if (!event.repeat) get("rate").click();
+    return;
+  }
+  if (!spark && !altShortcut(event) && !bridgeKey) return;
   if (key==="q" && !drawer.open) {
     event.preventDefault();
     if (!event.repeat) get("mood").click();

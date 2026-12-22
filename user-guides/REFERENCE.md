@@ -85,7 +85,7 @@ Verwrity remembers Normal and Focus separately in this browser. All five setting
 
 ### Creativity Gym
 
-On Windows and Linux, press **Alt+G** or click **Gym** (the little star on the toolbar) and start typing. You go straight into a random exercise. The games are shuffled, so one with a bigger pile of prompts doesn't get more turns. Your browser remembers which games are left in the shuffle, even if you only play one a day. Boss battles, expeditions and exercises with your novel's characters are yours to choose. Press **Alt+G** again to go back to your novel. No extra setup, AI model or internet connection needed. The planets use Three.js and WebGL 2. If your browser can't draw them, you can still write.
+On Windows and Linux, press **Ctrl+Shift+Space** or click **Spark** (the little star on the toolbar) and start typing. You go straight into a random exercise. The games are shuffled, so one with a bigger pile of prompts doesn't get more turns. Your browser remembers which games are left in the shuffle, even if you only play one a day. Boss battles, expeditions and exercises with your novel's characters are yours to choose. Press **Ctrl+Shift+Space** again to go back to your novel. **Alt+G** still works if your browser leaves it alone. No extra setup, AI model or internet connection needed. The planets use Three.js and WebGL 2. If your browser can't draw them, you can still write.
 
 Enter on the last answer takes you straight on. Start typing during the flight if you're impatient. **Fly on** (Ctrl+Enter or Cmd+Enter) skips to another game at any point. Want a particular game? Press **Alt+T** for the star map. Type the start of a game's name and press Enter, or use the left and right arrows to change region, then the number beside a planet to fly there. You can leave out the ‘The’ in a name. Try **Alt+Q** for **How are you feeling?** Pick a mood and you'll get a few matching games before you go back to random. The star map or a trip back to the desk ends that run. Nobody keeps a record of the mood you picked.
 
@@ -101,11 +101,13 @@ Recent only lasts while this page is open. You can go back to your novel and pop
 
 Sound and motion both start on, even if your computer's set to reduce motion. **Alt+S** switches sound on or off. **Alt+M** does the same for motion. The Gym remembers your choices until you leave or reload the desk page.
 
+The scenery slows down when you stop to think. Start typing and it picks up again. If your computer's busy, Spark cuts back on the 3D detail and how often it redraws the scene. Your words and the cursor stay sharp. Press **Alt+Shift+F** or pick **Frame rate** from the Escape menu to see how many frames you're getting each second and how long the slowest one took. The figures stay on this page.
+
 #### Your galaxy
 
 Each game you finish with a bit of writing lights a star, even if you bin the writing afterwards. **Alt+F** adds the game to your favourites or takes it off again. It's quite possible to love a game and think what you've just written is absolutely bloody awful.
 
-Press **Alt+Z** from a game or the star map for **My galaxy**. Up and Down pick a setting, Left and Right change it. Try a different sky, change the sparks from your pen or stick a propeller cap on a spaceship. The ship and its travelling companion fly with you between games. You can put music on, revisit a favourite and see which medals and crowns you've earned.
+Press **Alt+Z** from a game or the star map for **My galaxy**. Up and Down pick a setting, Left and Right change it. Try a different sky, change the sparks from your pen or stick a propeller cap on a spaceship. Pick a companion and it'll follow your ship round the planet and on to the next game. It grows at 5, 20 and 60 stars. Stars you've already earned count, even if you swap companions. You don't have to save a word. You can put music on, revisit a favourite and see which medals and crowns you've earned.
 
 Open **Loved stars** to see your Writing Exercises. Each heart opens one piece. Use Left and Right to browse, Enter to read and Enter again to go back to the stars. Home jumps to the newest, End to the oldest. **Reset galaxy** clears the stars you've earned, medals, crowns, favourites and decorations. Your writing and the list of prompts you've seen stay put.
 
@@ -133,7 +135,7 @@ This browser remembers game counts, favourites, decorations and which cards you'
 
 Press **Alt+E** and pick a number for an expedition. **Alt+U** switches the timers off before you leave. Try **The understudy** for a quick one or **The Wreck of the Persephone** for a longer trip. At a fork, **Alt+X** changes the route and what you take with you. The broken clock, for instance, stops the black hole chasing you on the way out. Try **6** for a night at the lighthouse, **7** for an art theft, **8** for a message from tomorrow, **9** for a dragon's retirement or **0** for the overnight bus. Watch for a second fork. You might end up telling quite a different story.
 
-Each stop gets its own heart. **Ctrl+Enter** moves you on a stage. On the last one it takes you back to your novel. **Alt+K** lets you read and keep that last bit first. If you're in the middle of a trip and want out, **Alt+T** goes to the map and **Alt+G** goes straight back to the desk. The six-minute warm-up gives you a nudge when each bit's up. You decide when to move on.
+Each stop gets its own heart. **Ctrl+Enter** moves you on a stage. On the last one it takes you back to your novel. **Alt+K** lets you read and keep that last bit first. If you're in the middle of a trip and want out, **Alt+T** goes to the map and **Ctrl+Shift+Space** goes straight back to the desk. The six-minute warm-up gives you a nudge when each bit's up. You decide when to move on.
 
 #### Let two characters meet
 

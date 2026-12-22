@@ -8,7 +8,7 @@ import { atmosphereEffects } from "./gym-atmosphere-space.js";
 import { regionEffects } from "./gym-regions-space.js";
 import { freeWriting } from "./gym-decks.js";
 import * as T from "./three.bundle.js";
-import { world, nebula, palette } from "./gym-worlds.js";
+import { world, nebula, skyPass, palette } from "./gym-worlds.js";
 
 const tau = Math.PI * 2;
 const radius = 5;
@@ -103,13 +103,15 @@ function sparks(scene, camera, canvas,root) {
       if (events.length>count) events=events.slice(-count);
     },
     draw(time) {
+      if (!events.length) { geometry.setDrawRange(0,0); return; }
+      const width=canvas.clientWidth, height=canvas.clientHeight;
       events=events.filter(e=>time-e.t<e.duration);
       const point=new T.Vector3();
       events.forEach((e,i)=>{
         const k=(time-e.t)/e.duration, to=e.target;
         const x=e.x+e.dx*k+(to ? (to.x-e.x)*k : 0);
         const y=e.y+e.dy*k+(to ? (to.y-e.y)*k-95*Math.sin(k*Math.PI) : 0);
-        point.set(x/canvas.clientWidth*2-1,1-y/canvas.clientHeight*2,.9).unproject(camera);
+        point.set(x/width*2-1,1-y/height*2,.9).unproject(camera);
         positions.setXYZ(i,point.x,point.y,point.z);
         const gain=to ? 1-k*k : (1-k)*1.65;
         colours.setXYZ(i,...e.colour.map(c=>(c+.19)*gain));
@@ -151,7 +153,8 @@ export function universe(root,canvas,context) {
   const sky=nebula(uniforms);
   const dust=stardust(uniforms);
   const trail=sparks(scene,camera,canvas,root);
-  scene.add(sky,dust);
+  scene.add(dust);
+  const paintSky=skyPass(sky,scene,renderer);
   const mapNodes = () => [...root.querySelectorAll(root.dataset.overlay ? "[data-planet]" : ".g-art")];
   const path=new T.Line(new T.BufferGeometry(),new T.LineBasicMaterial({
     color:0xffcf92,transparent:true,opacity:.57,blending:T.AdditiveBlending,
@@ -211,15 +214,30 @@ export function universe(root,canvas,context) {
   let w,h,origin=0,previousFlight;
   // Adapt only the 3D canvas. The native type, selection and caret keep
   // their full resolution even on machines rendering WebGL in software.
-  let quality=1, slow=0, fast=0;
+  let quality=.625, total=0, frames=0, fast=0, pending, late=0;
+  // A busy GPU can queue work even when requestAnimationFrame is on time.
+  // Poll a sample without waiting for it. Never read pixels in the app.
+  function sample() {
+    if (!pending) return;
+    if (context.isContextLost()) { pending=null; return; }
+    if (context.clientWaitSync(pending,0,0)===context.TIMEOUT_EXPIRED) late++;
+    context.deleteSync(pending);
+    pending=null;
+  }
   function adapt(dt) {
     if (!dt) return;
-    slow=dt>.044 ? slow+1 : Math.max(0,slow-2);
-    fast=dt<.021 ? fast+1 : 0;
-    if (slow>=9 && quality>.5) quality-=.125;
-    else if (fast>=210 && quality<1) quality+=.125;
+    // Alternating quick and missed frames can look smooth to a counter
+    // of consecutive misses. Use a window and recover more gradually.
+    total+=dt;
+    if (++frames<12) return;
+    const mean=total/frames;
+    const behind=late>=7 || mean>.032;
+    fast=mean<.020 && late<=1 ? fast+1 : 0;
+    total=frames=late=0;
+    if (behind && quality>.5) quality=Math.max(.5,quality-(mean>.046 ? .25 : .125));
+    else if (fast>=6 && quality<1) quality+=.125;
     else return;
-    slow=fast=0;
+    fast=0;
     resize();
   }
   function resize() {
@@ -230,9 +248,9 @@ export function universe(root,canvas,context) {
     if (renderer.getPixelRatio()!==scale) renderer.setPixelRatio(scale);
     if (canvas.width!==Math.floor(w*scale) || canvas.height!==Math.floor(h*scale)) renderer.setSize(w,h,false);
   }
-  function draw({elapsed,mode,flight,pulse,yaw,pitch,still,approach,dt,home=0}) {
+  function draw({elapsed,mode,flight,pulse,yaw,pitch,still,approach,dt,interval=0,home=0}) {
     if (!w || !h || context.isContextLost()) return;
-    if (!still) adapt(dt);
+    if (!still) adapt(Math.min(.1,interval/1000));
     const overlay = root.dataset.overlay;
     const chart=overlay==="bridge" || overlay==="expeditions";
     const map = (chart || (!overlay && mode == null)) ? mapNodes().filter(node=>node.offsetWidth).map((node,i)=>({
@@ -247,7 +265,7 @@ export function universe(root,canvas,context) {
     const bank=Math.sin(u*Math.PI);
     const compact=w<=850 || h<=590;
     const free=flight ? (freeWriting(flight.from) ? 1-u : 0)+(freeWriting(mode) ? u : 0) : Number(freeWriting(mode));
-    let aimX=compact ? .5 : .765+.085*free;
+    let aimX=compact ? .5 : .765+.052*free;
     let aimY=compact ? .215 : .37+.07*free;
     if (approach) {
       const {rect,progress}=approach;
@@ -266,6 +284,7 @@ export function universe(root,canvas,context) {
     camera.updateMatrixWorld();
     sky.position.copy(camera.position);
     dust.position.x=travel;
+    dust.geometry.setDrawRange(0,quality<=.75 ? 4600 : 11000);
     if (previousFlight && previousFlight!==flight) origin=(origin+span)%54;
     previousFlight=flight;
     uniforms.travel.value=origin+travel;
@@ -279,16 +298,19 @@ export function universe(root,canvas,context) {
       uniforms.tint.value.lerp(new T.Vector3(...palette[flight.from]),1-u);
 
     }
-    if (mode==null) map.forEach(item=>load(item.id));
-    else load(mode);
-    if (flight) load(flight.from);
     const travelling = flight || approach || home || overlay;
-    const replacesPlanet=!travelling && [22,25,26,28,38,55].includes(mode);
+    // In play, leave the stage to its own model. Keep destination
+    // planets for the star map, arrival and departure.
+    const replacesPlanet=!travelling && (mode>=18 && mode<=31 || mode===33 || mode===34 ||
+      mode>=36 && mode<=51 || mode>=55);
+    if (mode==null) map.forEach(item=>load(item.id));
+    else if (!replacesPlanet) load(mode);
+    if (flight) load(flight.from);
     worlds.forEach(({group,update},id)=>{
       group.visible=mode==null ? map.some(item=>item.id===id) : id===mode || id===flight?.from;
       if (overlay==="galaxy" || overlay==="hearts" || replacesPlanet) group.visible=false;
       if (!group.visible) return;
-      update(elapsed,Number(root.dataset.turn || 0),still);
+      update(elapsed,Number(root.dataset.turn || 0),still,quality);
       if (mode==null) {
         const r=map.find(item=>item.id===id).node.getBoundingClientRect();
         group.position.set((r.x+r.width/2-w/2)*height/h,(h/2-r.y-r.height/2)*height/h,0);
@@ -311,7 +333,11 @@ export function universe(root,canvas,context) {
       discoveries.rotation.set(.65,.1,elapsed*.11);
       discoveries.scale.setScalar(compact ? Math.min(.46,w/h*.65) : .94);
     }
-    drawFleet(elapsed,flight,overlay,compact,travel,bank,still);
+    const port=mode!=null && !overlay && !home && !approach ? {
+      radius:compact ? Math.min(.46,w/h*.65) : Math.min(1,w/h*.69),
+      free:!!free, solo:replacesPlanet || mode===54, chain:mode===55, aspect:w/h,
+    } : null;
+    drawFleet(elapsed,flight,overlay,compact,travel,bank,still,port);
     drawHearts(elapsed,overlay,w,h,still);
     drawChain(elapsed,mode===55 && !travelling,compact,still);
     arcadeDraw(elapsed,travelling,still);
@@ -320,7 +346,20 @@ export function universe(root,canvas,context) {
     regionDraw(elapsed,travelling,still);
     quickDraw(elapsed,travelling,still);
     biomeDraw(elapsed,overlay && overlay!=="galaxy" ? -1 : uniforms.scenery.value,still,w,h,flight);
+    paintSky(camera,quality,canvas.width,canvas.height,mode,!!(flight || approach || home || still));
     renderer.render(scene,camera);
+    if (!still && !home && !pending) pending=context.fenceSync(context.SYNC_GPU_COMMANDS_COMPLETE,0);
   }
-  return {draw,resize,burst:trail.burst,clear:trail.clear};
+  function clear() {
+    if (pending && !context.isContextLost()) context.deleteSync(pending);
+    pending=null;
+    trail.clear();
+  }
+  function frameRate(action) {
+    // Keep the flight smooth, but leave headroom for the editor and
+    // compositor when even a reduced canvas is keeping the device busy.
+    if (action) return quality<=.75 ? 30 : 60;
+    return quality<=.625 ? 20 : 30;
+  }
+  return {draw,resize,sample,burst:trail.burst,clear,frameRate};
 }

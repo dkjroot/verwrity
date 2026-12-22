@@ -57,7 +57,7 @@ function mesh(parent,geo,material,x=0,y=0,z=0,a=1,b=a,c=a) {
 }
 
 export function hangar(root,scene) {
-  const orb=new T.IcosahedronGeometry(1,2);
+  const orb=new T.IcosahedronGeometry(1,1);
   const fleet=new T.Group();
   scene.add(fleet);
   const paint=enamel([1,1,1]), brass=enamel([1,.58,.14]), glass=enamel([.035,.64,.93]);
@@ -127,10 +127,18 @@ export function hangar(root,scene) {
     ell(crown,brass,x,.18,z,.08,.21,.08);
     ell(crown,amber,x,.38,z,.046);
   }
+  // Each form inherits the previous one's markings and silhouette.
   const [,whale,rabbit,saucer,squid]=pets;
+  const layers=pets.map(pet=>Array.from({length:3},()=>{
+    const part=new T.Group();
+    pet.add(part);
+    return part;
+  }));
+  const [,fins,ears,discs,tendrils]=layers;
   ell(whale,glass,0,0,0,.37,.21,.23);
   ell(whale,snow,.05,-.09,0,.31,.14,.2);
   ell(rabbit,snow,0,0,0,.22,.24,.21);
+  ell(rabbit,snow,-.21,-.06,0,.092);
   ell(saucer,brass,0,0,0,.36,.063,.35);
   ell(saucer,glass,0,.06,0,.21,.16,.21);
   ell(saucer,neon,0,-.055,0,.26,.031,.26);
@@ -138,30 +146,116 @@ export function hangar(root,scene) {
   for (const k of [-1,1]) {
     ell(whale,glass,-.36,.05,k*.087,.16,.04,.1).rotation.y=k*.55;
     ell(rabbit,snow,-.05,.27,k*.1,.055,.21,.074).rotation.x=k*.26;
-    for (const pet of [whale,rabbit,squid]) ell(pet,steel,.134,.024,k*.168,.047);
+    for (const pet of [whale,rabbit,squid]) {
+      ell(pet,steel,.138,.024,k*.184,.049);
+      ell(pet,snow,.152,.04,k*.226,.014);
+    }
     for (const x of [-.1,.015,.13]) ell(squid,violet,x,-.3,k*.113,.039,.2,.047);
+    ell(fins[0],glass,-.09,-.05,k*.23,.17,.046,.14).rotation.y=k*.55;
+    ell(fins[1],neon,-.14,-.08,k*.34,.19,.022,.071).rotation.y=k*.55;
+    ell(fins[2],violet,-.2,0,k*.375,.32,.04,.096).rotation.y=k*.67;
+    ell(ears[0],violet,-.007,.32,k*.142,.026,.136,.037).rotation.x=k*.26;
+    ell(ears[1],glass,-.18,.088,k*.176,.21,.052,.1).rotation.z=-.65;
+    ell(ears[2],neon,-.24,.024,k*.18,.19,.045,.07).rotation.z=-.29;
+    ell(discs[0],amber,.08,.01,k*.32,.055);
+    ell(discs[1],glass,-.08,.01,k*.392,.24,.042,.08);
+    ell(discs[2],neon,-.13,.025,k*.456,.33,.014,.035);
+    ell(tendrils[0],glass,-.02,.09,k*.204,.08,.129,.14).rotation.z=.33;
+    ell(tendrils[1],violet,-.2,-.32,k*.14,.038,.306,.04).rotation.z=-.5;
+    ell(tendrils[1],amber,-.342,-.58,k*.14,.059);
+    ell(tendrils[2],neon,0,.13,k*.306,.051,.09,.08);
   }
-  return (t,flight,overlay,compact,travel,bank,still)=>{
-    fleet.visible=!!flight || overlay==="galaxy";
+  for (const part of [fins,ears,discs,tendrils]) {
+    const halo=mesh(part[2],new T.RingGeometry(.196,.246,32),amber,0,part===ears ? .6 : .431,0);
+    halo.rotation.x=1.01;
+  }
+  for (let i=0;i<5;i++) ell(fins[1],amber,-.23+i*.085,.18-.014*(i-2)**2,0,.022);
+
+  // Bake rigid groups once, keeping animated parts and paint independent.
+  // A crown with sixteen gems needs only two draw calls.
+  function combine(group) {
+    const batches=new Map();
+    for (const child of group.children) {
+      if (!child.isMesh || child===prop || child.material===engine || child.geometry.index) continue;
+      if (!batches.has(child.material)) batches.set(child.material,[]);
+      batches.get(child.material).push(child);
+    }
+    const vertex=new T.Vector3();
+    for (const [material,parts] of batches) {
+      if (parts.length<2) continue;
+      const vertices=[];
+      for (const part of parts) {
+        part.updateMatrix();
+        const attr=part.geometry.attributes.position;
+        for (let i=0;i<attr.count;i++) {
+          vertex.fromBufferAttribute(attr,i).applyMatrix4(part.matrix);
+          vertices.push(vertex.x,vertex.y,vertex.z);
+        }
+        group.remove(part);
+      }
+      mesh(group,faces(vertices),material);
+    }
+  }
+  for (const group of [...craft,...hats,...pets,...layers.flat()]) combine(group);
+
+  const offset=new T.Vector3(), unbank=fleet.quaternion.clone();
+  let active="";
+  return (t,flight,overlay,compact,travel,bank,still,port)=>{
+    fleet.visible=!!flight || overlay==="galaxy" || !!port;
     if (!fleet.visible) return;
     const {ship,paint:colour,hat,pet}=root.dataset;
-    paint.uniforms.paint.value.set(...colours[colour]);
-    for (const [list,which] of [[craft,ship],[hats,hat],[pets,pet]]) {
-      list.forEach((group,i)=>{group.visible=i===Number(which);});
+    const stage=Number(root.dataset.petStage);
+    const key=ship+colour+hat+pet+stage;
+    if (active!==key) {
+      active=key;
+      paint.uniforms.paint.value.set(...colours[colour]);
+      for (const [list,which] of [[craft,ship],[hats,hat],[pets,pet]]) {
+        list.forEach((group,i)=>{group.visible=i===Number(which);});
+      }
+      hats[hat].position.set(.09,[.41,.31,.47,.03][ship],0);
+      layers[pet].forEach((part,i)=>{ part.visible=i<stage; });
     }
-    hats[hat].position.set(.09,[.41,.31,.47,.03][ship],0);
     const time=still ? 0 : t;
-    pets[pet].position.set(-1.32,.55+.11*Math.sin(time*2),.4*Math.cos(time));
+    const companion=pets[pet];
+    const fitted=overlay==="galaxy";
+    companion.scale.setScalar((fitted ? 1.03 : 1.44)+stage*.21);
+    companion.position.set(fitted ? -1.36 : -1.77,.73+.16*Math.sin(time*2.3),.29*Math.cos(time*1.4));
+    companion.rotation.set(.17*Math.sin(time*2),.23*Math.cos(time*1.4),.12*Math.sin(time*2.3));
     prop.rotation.y=time*12;
     for (const flame of engineFlares) flame.scale.x=(flight ? .68 : .28)+.05*Math.sin(time*32);
-    if (flight) {
-      fleet.scale.setScalar(.34*bank);
-      fleet.position.set(travel,-bank*.64,bank*4+.22);
-      fleet.rotation.set(.47,-.53*Math.cos(flight.progress*Math.PI),-.21*Math.cos(flight.progress*Math.PI));
-    } else {
-      fleet.scale.setScalar(compact ? Math.min(.36,innerWidth/innerHeight*.51) : .84);
+    if (fitted) {
+      fleet.scale.setScalar(compact ? Math.min(.36,innerWidth/innerHeight*.51) : .78);
       fleet.position.set(0,compact ? 0 : -.15+.07*Math.sin(time),0);
-      fleet.rotation.set(.34+.14*Math.cos(time*.79),-.53+.37*Math.sin(time*.68),.12);
+      fleet.rotation.set(.34+.14*Math.cos(time*.79),-.53+.37*Math.sin(time*.68),.12,"XYZ");
+      return;
+    }
+    // Orbit the actual globe, banking across its near side and clearing
+    // the far horizon. On a standalone stage, patrol beside the model.
+    const {radius,free,solo,aspect,chain}=port;
+    const a=time*.36-.38, c=Math.cos(a), s=Math.sin(a);
+    const r=radius*(free ? .84 : 1);
+    const size=compact ? Math.min(.113,aspect*.22) : Math.min(.188,aspect*.125);
+    let x=1.21*s*r, y=(.33-.85*c+.14*s)*r, z=1.37*c*r;
+    let yaw=a, roll=.23+.24*s;
+    if (solo) {
+      x=compact ? -aspect*1.12 : free ? .42*s : -.66*aspect+.123*s;
+      y=compact ? .08*s : (chain ? -1.84 : free ? -1.31 : .92)+.06*Math.sin(a*2);
+      z=.16*c;
+      yaw=-.4+.34*s;
+      roll=.06+.1*c;
+    }
+    const mix=flight ? Math.min(1,bank*3) : 0;
+    fleet.scale.setScalar(size*(1-mix)+(.19+.22*bank)*mix);
+    fleet.position.set(travel+x*(1-mix),y*(1-mix)-bank*.64,z*(1-mix)+(bank*4+.85)*mix);
+    const tilt=flight ? Math.cos(flight.progress*Math.PI) : 0;
+    const turn=Math.atan2(Math.sin(yaw),Math.cos(yaw));
+    fleet.rotation.set(.42+.18*Math.cos(time),turn*(1-mix)-.53*tilt*mix,roll*(1-mix)-.21*tilt*mix,"YXZ");
+    if (pet!=="0" && !solo && mix<1) {
+      // When the ship turns towards us, its wake points into the camera.
+      // Let the companion rise above it, independent of the ship's bank.
+      offset.set(-1.88*c-.45*s*s,companion.position.y+1.15*s*s,1.45*s+companion.position.z);
+      offset.applyQuaternion(unbank.copy(fleet.quaternion).invert());
+      companion.position.lerp(offset,1-mix);
     }
   };
 }

@@ -68,7 +68,11 @@ function gem(colour) {
       varying vec3 n, view;
       void main(){
         n=normalMatrix*normal;
-        vec4 p=modelViewMatrix*vec4(position,1.);
+        #ifdef USE_INSTANCING
+          vec4 p=modelViewMatrix*instanceMatrix*vec4(position,1.);
+        #else
+          vec4 p=modelViewMatrix*vec4(position,1.);
+        #endif
         view=-p.xyz;
         gl_Position=projectionMatrix*p;
       }`,

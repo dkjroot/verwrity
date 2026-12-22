@@ -123,6 +123,7 @@ canvas.g-landing { position:fixed; inset:0; width:100%; height:100%; pointer-eve
 #gym .g-type { font-size:clamp(.69rem,.81vw,.9rem); letter-spacing:.16em; text-shadow:0 1px 5px #000; }
 #gym .g-foot { justify-content:space-between; gap:10px; color:#bac7df; font-size:13px; }
 #gym [data-clear-exit] { font-size:13px; flex-shrink:0; }
+#gym [data-fps] { color:var(--ice); white-space:nowrap; font-variant-numeric:tabular-nums; }
 #gym .g-stage > .g-bar { color:#d9def1; }
 #gym .g-stage > .g-bar button { color:inherit; padding-inline:7px; }
 #gym .g-stage > .g-bar [data-exit] { padding-left:0; }

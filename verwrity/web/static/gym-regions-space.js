@@ -9,7 +9,9 @@ function shapes(detail, limit) {
       varying vec3 light;
       void main() {
         mat4 view = modelViewMatrix*instanceMatrix;
-        vec3 n = normalize(transpose(inverse(mat3(view)))*normal);
+        // The instance has rotation and separate axis scales, no shear.
+        mat3 m=mat3(view);
+        vec3 n=normalize(m*(normal/vec3(dot(m[0],m[0]),dot(m[1],m[1]),dot(m[2],m[2]))));
         float sun = max(0.,dot(n,normalize(vec3(-.4,.8,.6))));
         float rim = pow(1.-max(0.,n.z),2.);
         light = instanceColor*(.28+sun)+rim*(instanceColor+.25);
@@ -21,13 +23,15 @@ function shapes(detail, limit) {
     `,
   }),limit);
   body.frustumCulled = false;
-  const item = new T.Object3D(), color = new T.Color();
+  const item = new T.Object3D(), matrix=new T.Matrix4(), color = new T.Color();
   function place(x,y,z,r,g,b,size,stretch=1,angle=0) {
-    item.position.set(x,y,z);
-    item.rotation.set(angle*.65,angle*.25,angle);
-    item.scale.set(size*stretch,size,size);
-    item.updateMatrix();
-    body.setMatrixAt(body.count,item.matrix);
+    if (angle) {
+      item.position.set(x,y,z);
+      item.rotation.set(angle*.65,angle*.25,angle);
+      item.scale.set(size*stretch,size,size);
+      item.updateMatrix();
+      body.setMatrixAt(body.count,item.matrix);
+    } else body.setMatrixAt(body.count,matrix.makeScale(size*stretch,size,size).setPosition(x,y,z));
     body.setColorAt(body.count++,color.setRGB(r,g,b));
   }
   return {body,place};
@@ -67,7 +71,9 @@ function serpent(place,t,length,turn) {
     const scale = .04+.072*Math.sin(u*2.2)+.009*Math.sin(i*2);
     const crest = i%5===0;
     const blue = turn&4 ? .94 : .52;
-    place(x,y,z,crest ? .98 : .10,.67+.18*Math.cos(a*2),blue,scale,1,i*.28);
+    // A round scale doesn't need a separate rotation or an object
+    // transform. Keep the distinctive gold crest on every fifth bead.
+    place(x,y,z,crest ? .98 : .10,.67+.18*Math.cos(a*2),blue,scale);
     if (i===count-1) {
       place(x,y,z,.20,.83,blue,.177,1.16);
       for (const side of [-1,1]) {
