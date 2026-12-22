@@ -7,7 +7,9 @@ import unittest
 from unittest.mock import patch
 from uuid import uuid4
 
-from verwrity.domain.story import StoryProject
+from verwrity.domain.dialogue import DialogueAttribution
+from verwrity.domain.scene_metadata import SceneMetadata
+from verwrity.domain.story import StoryProject, WikiPage
 from verwrity.project.drafts import DraftConflict, DraftRepository
 from verwrity.project.exercises import ExerciseShelf, exercise_scene
 from verwrity.project.library import ProjectLibrary
@@ -39,6 +41,34 @@ class GymTest(unittest.TestCase):
 
     def post(self, **changes):
         return self.client.post(self.url, json={**self.payload, **changes}, headers=self.header)
+
+    def test_cast_is_opt_in_project_scoped_and_names_only(self):
+        url = "/project/gym/cast"
+        self.assertEqual(self.client.get(url).status_code, 409)
+        self.assertEqual(self.client.get(url, headers=self.header).json,
+                         {"pages": [], "viewpoint": "", "narrator": ""})
+        a = WikiPage(uuid4(), "Jo", "Private history", ("Character",))
+        b = WikiPage(uuid4(), "Jo", "Private notes")
+        project = next(iter(self.app.config["PROJECT_STORES"].values())).get()
+        project.wiki_pages.extend([a, b])
+        scene = project.scenes[0]
+        scene.metadata = SceneMetadata(pov_character="Rae", narrator="Lee", purpose="Private purpose")
+        scene.dialogue = [DialogueAttribution(uuid4(), page.id, 0, 4, "Text") for page in [a, b, b]]
+        before = deepcopy(project)
+        response = self.client.get(url, headers={**self.header,"X-Verwrity-Scene-Id":str(scene.id)})
+        self.assertEqual(response.headers["Cache-Control"], "no-store")
+        self.assertEqual(response.json, {"pages":[{"id":str(p.id),"title":"Jo"} for p in [a,b]],
+                                         "viewpoint":"Rae","narrator":"Lee"})
+        self.assertEqual(project, before)
+
+    def test_homeward_rounds_are_independent(self):
+        draft = self.drafts.latest(self.novel.project_id).path
+        before = self.named.read_bytes(), draft.read_bytes()
+        games = ["Before we met","Three beats","Six lines","The first inch"]
+        for game in games:
+            self.assertEqual(self.post(id=str(uuid4()),game=game,text=game+" answer").status_code,200)
+        self.assertCountEqual([s["text"] for s in self.shelf.loved()],[game+" answer" for game in games])
+        self.assertEqual((self.named.read_bytes(), draft.read_bytes()), before)
 
     def test_isolation_named_collision_and_retries(self):
         original = self.named.read_bytes()

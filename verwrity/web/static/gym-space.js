@@ -3,8 +3,8 @@
 export function starfield(root) {
   const canvas = root.querySelector("canvas");
   const play = root.querySelector("[data-play]");
-  const names = [...root.querySelectorAll(".g-name")].map(node => node.textContent);
   let scene, loading, frame, last, flight, mode, live, still;
+  let landing;
   let elapsed = 0, pulse = 0, mx = 0, my = 0, yaw = 0, pitch = 0;
   root.addEventListener("pointermove", e => {
     mx=e.clientX/innerWidth-.5; my=e.clientY/innerHeight-.5;
@@ -35,7 +35,37 @@ export function starfield(root) {
     scene?.draw({elapsed,mode,flight,pulse,yaw,pitch,still});
     if (live && !still && root.dataset.renderer==="three") frame=requestAnimationFrame(paint);
   }
+  // Only the 3D canvas follows the player out of the modal. No text is
+  // copied to the desk, which already has focus and accepts the first key.
+  function endArrival() {
+    if (!landing) return;
+    landing.abort();
+    landing = null;
+    cancelAnimationFrame(frame);
+    canvas.classList.remove("g-landing");
+    canvas.style.removeProperty("opacity");
+    root.prepend(canvas);
+  }
+  function arrive() {
+    if (still || !scene || root.dataset.renderer!=="three" || document.hidden) return;
+    landing = new AbortController();
+    for (const name of ["keydown","pointerdown","wheel"]) {
+      window.addEventListener(name,endArrival,{capture:true,passive:true,signal:landing.signal});
+    }
+    canvas.classList.add("g-landing");
+    document.body.append(canvas);
+    const start = performance.now();
+    function approach(now) {
+      const home = Math.max(0,(now-start)/760);
+      if (home>=1) { endArrival(); return; }
+      canvas.style.opacity = 1-home*home;
+      scene.draw({elapsed:elapsed+home*.76,mode,pulse:0,yaw,pitch,home});
+      frame = requestAnimationFrame(approach);
+    }
+    approach(start);
+  }
   function refresh() {
+    endArrival();
     cancelAnimationFrame(frame); last=0;
     if (live) {
       scene?.resize();
@@ -55,6 +85,7 @@ export function starfield(root) {
   }
   canvas.addEventListener("webglcontextlost", e => {
     e.preventDefault();
+    endArrival();
     delete root.dataset.renderer;
     land(); cancelAnimationFrame(frame);
   });
@@ -67,11 +98,12 @@ export function starfield(root) {
     fly(from,to) {
       if (still || !scene || root.dataset.renderer!=="three") return;
       flight={from,start:elapsed,progress:0};
-      root.dataset.flying=names[to];
+      root.dataset.flying=to;
       play.style.opacity=0;
       pulse=.75;
     },
-    land,
+    land, arrive,
+    updateStill() { if (still && live) refresh(); },
     run(active,reduced) {
       live=active; still=reduced;
       if (live) load();

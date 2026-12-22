@@ -7,6 +7,7 @@ from uuid import UUID, uuid4
 from flask import Blueprint, current_app, flash, jsonify, redirect, render_template, request, send_file, session, url_for
 
 from verwrity.domain.story import Scene, StoryProject
+from verwrity.domain.dialogue import characters
 from verwrity.domain.project_features import ProjectFeatures
 from verwrity.project.drafts import DraftConflict
 from verwrity.project.exercises import ExerciseShelf, exercise_scene
@@ -16,6 +17,23 @@ from verwrity.web.services.workspace import active_store, draft_repository, sync
 
 
 project_blueprint = Blueprint("projects", __name__)
+
+
+@project_blueprint.get("/project/gym/cast")
+def exercise_cast():
+    """Explicit, read-only lookup. No scene prose, wiki bodies or inferred cast."""
+    project = active_store().get()
+    if request.headers.get("X-Verwrity-Project-Id") != str(project.project_id):
+        raise DraftConflict("The desk changed. Type names or leave them blank.")
+    scene_id = request.headers.get("X-Verwrity-Scene-Id")
+    scene = next((s for s in project.current_scenes() if str(s.id) == scene_id), None)
+    response = jsonify(
+        pages=characters(project),
+        viewpoint=scene.metadata.pov_character if scene else "",
+        narrator=scene.metadata.narrator if scene else "",
+    )
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 @project_blueprint.route("/project/gym/loved", methods=["GET", "POST"])

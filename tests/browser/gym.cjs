@@ -234,6 +234,8 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
     await page.setViewportSize({width:390,height:844});
     await page.emulateMedia({reducedMotion:"reduce"});
     await open();
+    assert.equal(await get("motion").getAttribute("aria-pressed"),"true");
+    await press("Alt+m");
     assert(await gym.evaluate(el => el.hasAttribute("data-still") && el.querySelector(".g-stage").scrollWidth <= innerWidth));
     await click("history");
     assert.equal(await details.count(),0);

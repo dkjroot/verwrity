@@ -99,7 +99,28 @@ Press **Alt+R** to read back your last stop. **Alt+L** loves that piece, even if
 
 Recent only lasts while this page is open. You can go back to your novel and pop into the gym again, but changing scene, reloading or closing the tab can lose anything you haven't loved. **Clear and return** forgets the unsaved pieces straight away once you confirm. It leaves Loved alone.
 
-Sound and motion start on unless you've asked your computer for reduced motion, in which case you still get sound. **Alt+S** switches sound on or off. **Alt+M** does the same for motion. The Gym remembers your choices until you leave or reload the desk page.
+Sound and motion both start on, even if your computer's set to reduce motion. **Alt+S** switches sound on or off. **Alt+M** does the same for motion. The Gym remembers your choices until you leave or reload the desk page.
+
+#### Let two characters meet
+
+On the last question in **Character in a Flash**, press **Alt+C** instead of Enter. Make up a second character. Press Enter on their last answer and the two of them meet. One's come to apologise. The other hasn't a clue why. Write six lines of dialogue, one at a time, then you're back in the shuffle.
+
+Only the names come along. Skip a name if you like. Each character and the conversation get their own heart. You can keep the dialogue and forget both character sheets.
+
+#### One last exercise before you go back to the book
+
+Press **Alt+B** in the Gym and pick a number.
+
+1. **Before we met** — a promise your character might break.
+2. **Three beats** — what they want, what gets in the way and what changes.
+3. **Six lines** — one character needs a favour, the other won't agree. Neither can say what the favour is.
+4. **The first inch** — just the first physical action of your next scene.
+
+You can start straight away. If you want names, press **Alt+N** before picking a number. Type a name for A, press Enter, then do the same for B or leave it blank and press Enter. Only Six lines uses B.
+
+**Alt+I** looks up character titles from your wiki, labelled speakers and any viewpoint character or narrator you've put in the current scene details. Tab to A or B beside the name and press Enter. You can edit the name before you play. No AI, no reading through your manuscript and no changes to the book or wiki.
+
+Enter on the last answer takes you straight back to your novel. For a look at the whole exercise first, press **Alt+K** instead. You can love it, copy it or just press Escape to go back. Missed the heart? Pop back into the Gym and press **Alt+H** while you're still on the same desk page.
 
 ### Speed reader
 

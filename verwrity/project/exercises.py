@@ -11,7 +11,8 @@ from verwrity.project.library import ProjectLibrary
 
 
 _GYM = UUID("1ade38f6-dfc8-4016-bf2e-a48519db48b8")
-GAMES = {"Five Words", "Character in a Flash", "Into the Void"}
+GAMES = {"Five Words", "Character in a Flash", "Into the Void",
+         "Before we met", "Three beats", "Six lines", "The first inch"}
 
 
 def exercise_scene(data) -> Scene:

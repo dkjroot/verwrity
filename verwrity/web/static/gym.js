@@ -1,4 +1,5 @@
-import { deal, shuffleBag, snapshot, anotherQuestion } from "./gym-decks.js";
+import { deal, shuffleBag, snapshot, anotherQuestion, games, storyRound, SECOND, DIALOGUE } from "./gym-decks.js";
+import { bridgePicker } from "./gym-bridge.js";
 import { starfield, chimes } from "./gym-space.js";
 import { exerciseHistory, button } from "./gym-history.js";
 
@@ -8,16 +9,14 @@ const map = get("map"), play = get("play");
 const input = play.querySelector("textarea");
 const drawer = get("drawer"), panel = get("panel");
 const opening = document.querySelector("[data-gym-open]");
-const motion = matchMedia("(prefers-reduced-motion: reduce)");
 const space = starfield(gym), sound = chimes();
 const book = document.querySelector("[data-workspace]").dataset.projectId;
 const shelf = exerciseHistory(book, node => celebrate(node, 90));
 const stage = gym.querySelector(".g-stage");
-const games = [...gym.querySelectorAll(".g-name")].map(node => node.textContent);
-const modes = games.map((_,id) => id);
+const modes = [...map.querySelectorAll("[data-game]")].map(node => Number(node.dataset.game));
 let nextGame = shuffleBag(modes);
-let round, viewport, returnFocus, lastInput, panelFocus;
-let reduced = motion.matches, sounding = true, classic = false;
+let round, viewport, returnFocus, lastInput, panelFocus, reviewing = false;
+let reduced = false, sounding = true, classic = false;
 let remaining = 0, tick = 0, clock, bonusHeld = false;
 
 function celebrate(node, n) {
@@ -69,6 +68,8 @@ function clearRound() {
   input.value = "";
   input.style.maskImage = "";
   get("question").textContent = "";
+  get("context").textContent = "";
+  get("previous-line").textContent = "";
   get("progress").replaceChildren();
   get("reward").replaceChildren();
   get("reread").textContent = "";
@@ -85,9 +86,9 @@ function home() {
   setView(map);
   get("random").focus();
 }
-function exit(clear = false) {
+function exit(clear = false, finished = false) {
   if (clear) { clearRound(); shelf.reset(); }
-  else leaveRound();
+  else leaveRound(finished);
   gym.close();
   sound.toggle(false);
   syncPlayback();
@@ -96,6 +97,7 @@ function exit(clear = false) {
   destination.focus({preventScroll:true});
   returnFocus = null;
   window.verwrityEditor?.restoreViewPosition(viewport);
+  if (finished) space.arrive();
 }
 function openGym(origin) {
   returnFocus = origin?.matches("textarea,input,[contenteditable=true]") ? origin : null;
@@ -125,7 +127,6 @@ get("clear-exit").onclick = async () => {
   else syncPlayback();
 };
 get("motion").onclick = () => { reduced = !reduced; syncPlayback(); };
-motion.addEventListener("change", () => { reduced = motion.matches; syncPlayback(); });
 function setSound(on) {
   sounding = sound.toggle(on);
   get("sound").setAttribute("aria-pressed",sounding);
@@ -138,6 +139,8 @@ for (const event of ["blur","focus"]) window.addEventListener(event, syncPlaybac
 document.addEventListener("visibilitychange", syncPlayback);
 window.addEventListener("pagehide", () => {
   sound.toggle(false);
+  reviewing = false;
+  get("options").hidden = get("keys").hidden = true;
   if (drawer.open) drawer.close();
   panel.replaceChildren();
   shelf.reset(); clearRound();
@@ -148,36 +151,51 @@ window.addEventListener("pagehide", () => {
 function prompt() {
   const {mode, prompts, answers, index} = round;
   const free = mode === 2;
+  const dialogue = mode === DIALOGUE;
   get("mode").textContent = games[mode];
   get("step").textContent = free ? "" : (index+1) + " / " + answers.length;
-  get("question").textContent = prompts[mode === 1 ? index : 0] || "A blank page";
+  const context = get("context"), previous = get("previous-line");
+  context.textContent = round.context || (mode === SECOND ? "Next up · six lines using just the two names" : "");
+  context.hidden = !context.textContent;
+  previous.hidden = !dialogue || !index || !answers[index-1].trim();
+  previous.textContent = previous.hidden ? "" : prompts[index-1] + " · " + answers[index-1];
+  const question = prompts[mode === 0 ? 0 : index] || "A blank page";
+  get("question").textContent = dialogue ? (index%2 ? "B · " : "A · ") + question : question;
+  gym.dataset.turn = index%2;
   input.value = answers[index];
-  input.placeholder = free ? "Start typing…" : "Type your answer";
+  input.placeholder = dialogue ? "Write their line" : free ? "Start typing…" : "Type your answer";
   input.setAttribute("aria-label",get("question").textContent);
   const steps = get("progress");
   steps.replaceChildren();
   steps.hidden = free;
   if (!free) answers.forEach((answer,i) => {
     const step = button(steps,"",() => { round.index = i; prompt(); });
-    const fraction = i/(answers.length-1);
+    const fraction = answers.length === 1 ? .5 : i/(answers.length-1);
     step.style.left = fraction * 100 + "%";
-    step.style.top = (mode ? Math.sin(fraction*Math.PI) : [.36,.98,.28,.62,0][i]) * 100 + "%";
+    const arc = mode === SECOND ? 1-Math.sin(fraction*Math.PI) : Math.sin(fraction*Math.PI);
+    step.style.top = (dialogue ? i%2 : mode ? arc : [.36,.98,.28,.62,0][i]) * 100 + "%";
     step.append(document.createElement("span"));
     step.setAttribute("aria-pressed",i === index);
     updateStar(i);
   });
   get("prev").hidden = free || index === 0;
   get("classic").hidden = mode !== 1;
-  get("deal").hidden = mode === 1 && classic;
+  get("deal").hidden = mode >= SECOND || (mode === 1 && classic);
   const last = index === answers.length-1;
   get("next").hidden = last;
   get("next").lastChild.textContent = answers[index].trim() ? " Next" : " Pass";
-  get("bonus").hidden = mode !== 1 || !last || answers.length !== 4;
+  get("bonus").hidden = ![1,SECOND].includes(mode) || !last || answers.length !== 4;
+  get("meet").hidden = mode !== 1 || !last;
+  get("review").hidden = !round.homeward || !last;
+  get("forward").textContent = last && round.homeward ? "Back to novel" :
+    last && mode === SECOND ? "Six lines" : "Fly on";
   get("key").textContent = free || !last ? (/Mac/.test(navigator.platform) ? "⌘ ↵" : "Ctrl ↵") : "↵";
   get("finish").title = free || !last ? "Ctrl+Enter or Cmd+Enter" : "Enter";
+  get("finish").setAttribute("aria-keyshortcuts",free || !last ? "Control+Enter Meta+Enter" : "Enter");
   get("finish").classList.toggle("g-primary",last);
   for (const key of ["sprint","blank","fade"]) get(key).hidden = !free;
   focusWriting();
+  space.updateStill();
 }
 
 function updateStar(i) {
@@ -185,20 +203,21 @@ function updateStar(i) {
   const answer = round.answers[i].trim();
   step.classList.toggle("lit", !!answer);
   step.firstChild.dir = "auto";
-  step.firstChild.textContent = answer && i !== round.index ? answer.slice(0,64) : i+1;
+  step.firstChild.textContent = round.mode === DIALOGUE ? (i%2 ? "B" : "A") :
+    answer && i !== round.index ? answer.slice(0,64) : i+1;
   step.setAttribute("aria-label","Answer " + (i+1) + (answer ? " " + answer.slice(0,64) : ""));
 }
-function start(mode, finished = false) {
+function start(mode, finished = false, prepared = null) {
   const from = round?.mode;
   leaveRound(finished);
-  round = deal(mode,classic);
+  round = prepared || deal(mode,classic);
   space.set(mode);
   get("time").textContent = "";
   get("sprint").textContent = "60s sprint";
   get("fade").setAttribute("aria-pressed",false);
   get("blank").textContent = "Blank page";
   renderWake();
-  if (from !== undefined && from !== mode) space.fly(from,mode);
+  if (from !== undefined && from !== mode) space.fly(from,games[mode]);
   setView(play);
   sound.play(mode, finished);
 }
@@ -242,7 +261,7 @@ input.onkeydown = event => {
   event.preventDefault();
   if (event.repeat) return;
   space.land();
-  if (advance || round.index === round.answers.length-1) finish();
+  if (advance || round.index === round.answers.length-1) finish(advance);
   else get("next").click();
 };
 input.addEventListener("keyup", () => { bonusHeld = false; });
@@ -333,8 +352,7 @@ function renderWake() {
     if (document.activeElement === document.body) focusWriting();
   },true);
 }
-get("reread").onclick = () => {
-  const item = shelf.last;
+function readRound(item) {
   if (!item || shelf.busy) return;
   popup(item.game);
   const text = document.createElement("pre");
@@ -345,12 +363,51 @@ get("reread").onclick = () => {
   const controls = document.createElement("div");
   panel.append(controls);
   shelf.controls(controls,item);
-};
-function finish() {
+  if (reviewing) {
+    const back = button(panel,"Back to my novel",dismiss);
+    (controls.querySelector(".g-heart") || back).focus();
+  }
+}
+get("reread").onclick = () => readRound(shelf.last);
+get("meet").onclick = () => {
   sendStar();
+  const second = deal(SECOND,classic);
+  // Resolve the first name from Recent only if that round still exists.
+  second.partner = round.id;
+  start(SECOND,true,second);
+};
+function finish(skip = false) {
+  sendStar();
+  const last = round.index === round.answers.length-1;
+  if (last && !skip && round.homeward) {
+    exit(false,true);
+    return;
+  }
+  if (last && !skip && round.mode === SECOND) {
+    const names = [shelf.characterName(round.partner),round.answers[0]];
+    start(DIALOGUE,true,storyRound(DIALOGUE,names,false));
+    return;
+  }
   start(nextGame(),true);
 }
-get("finish").onclick = finish;
+get("finish").onclick = () => finish();
+get("review").onclick = () => {
+  if (shelf.busy) return;
+  const item = snapshot(round,true);
+  if (!item) { finish(); return; }
+  shelf.remember(item);
+  reviewing = true;
+  readRound(item);
+};
+function openBridge() {
+  if (shelf.busy) return;
+  popup("One last exercise");
+  bridgePicker(panel,book,exercise => {
+    dismiss();
+    start(exercise.mode,false,exercise);
+  },() => { dismiss(); exit(); });
+}
+get("bridge").onclick = openBridge;
 get("bonus").onclick = () => {
   sendStar();
   round.index = round.answers.length;
@@ -373,6 +430,15 @@ function dismiss() {
   get("options").hidden = true;
   get("keys").hidden = true;
   panel.replaceChildren();
+  if (reviewing) {
+    reviewing = false;
+    panelFocus = null;
+    // The reviewed snapshot (and any save acknowledgement) is already
+    // in Recent. Never replace it with a second, unsaved snapshot.
+    clearRound();
+    exit(false,true);
+    return;
+  }
   if (round) renderWake();
   panelFocus?.focus({preventScroll:true});
   panelFocus = null;
@@ -384,6 +450,7 @@ get("mood").onclick = () => {
   ["I can’t be arsed","I fancy meeting someone","I need a bit of peace and quiet"].forEach((label,i) => {
     button(panel,label,() => { dismiss(); choose(i); });
   });
+  button(panel,"I’m stuck on my novel",() => { dismiss(); openBridge(); });
 };
 get("history").onclick = () => {
   if (shelf.busy) return;
@@ -397,7 +464,8 @@ function escape() {
   get("keys").hidden = false;
   popup("Game options");
   button(panel,"Resume",dismiss);
-  button(panel,"Fly on",() => { dismiss(); finish(); });
+  button(panel,"Fly on",() => { dismiss(); finish(true); });
+  button(panel,"One last exercise · Alt+B",() => { dismiss(); openBridge(); });
   button(panel,"Star map",() => { dismiss(); home(); });
   button(panel,"Back to my novel",() => { dismiss(); exit(); });
 }
@@ -405,7 +473,22 @@ get("settings").onclick = escape;
 for (const dialog of [gym,drawer]) dialog.addEventListener("cancel", e => {
   e.preventDefault(); escape();
 });
-const controls = {g:"exit",s:"sound",m:"motion",r:"reread",arrowup:"prev",h:"history",l:"reward"};
+const controls = {g:"exit",s:"sound",m:"motion",r:"reread",arrowup:"prev",h:"history",l:"reward",
+  b:"bridge",c:"meet",k:"review"};
+// Focus moves to the novel on keydown. Keep a held submit key from
+// continuing into the manuscript before the writer releases it.
+gym.addEventListener("keydown", event => {
+  if (event.key !== "Enter" || event.repeat || event.isComposing) return;
+  const held = new AbortController();
+  const options = {capture:true,signal:held.signal};
+  window.addEventListener("keydown", e => {
+    if (e.key !== "Enter") return;
+    if (!e.repeat) held.abort();
+    else if (!gym.open) { e.preventDefault(); e.stopPropagation(); }
+  },options);
+  window.addEventListener("keyup", e => { if (e.key === "Enter") held.abort(); },options);
+  window.addEventListener("blur", () => held.abort(), {signal:held.signal});
+},true);
 gym.addEventListener("keydown", event => {
   event.stopPropagation();
   if (event.isComposing || event.defaultPrevented) return;
@@ -415,7 +498,13 @@ gym.addEventListener("keydown", event => {
   const key = event.key.toLowerCase();
   if (!Object.hasOwn(controls,key)) return;
   if (drawer.open && get("options").hidden) {
-    if (key === "h") {
+    if (key === "g") {
+      event.preventDefault();
+      if (!event.repeat && !shelf.busy) {
+        dismiss();
+        if (gym.open) exit();
+      }
+    } else if (key === "h") {
       event.preventDefault();
       if (!event.repeat) dismiss();
     }

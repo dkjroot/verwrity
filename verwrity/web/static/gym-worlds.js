@@ -64,7 +64,8 @@ export function nebula(uniforms) {
 }
 
 // Colours in display space, shared with the trail and particle shaders.
-export const palette = [[1,.39,.075],[.69,.39,1],[.08,.79,1]];
+export const palette = [[1,.39,.075],[.69,.39,1],[.08,.79,1],
+  [1,.37,.57],[.24,1,.74],[1,.72,.34],[.76,.61,1],[.35,.82,1]];
 
 const planet = `
   vec3 normal=normalize(n);
@@ -86,8 +87,8 @@ const planet = `
     float height=clouds(q*3.7);
     float cloud=clouds(q*vec3(6.,17.,6.)+height*4.+time*.013);
     float shoreline=smoothstep(.43,.53,height+cloud*.08);
-    col=mix(vec3(.055,.099,.32),vec3(.46,.21,.71),shoreline);
-    col=mix(col,vec3(1.,.86,.94),smoothstep(.47,.76,cloud));
+    col=mix(vec3(.055,.099,.32),tint*.72,shoreline);
+    col=mix(col,mix(tint,vec3(1.),.72),smoothstep(.47,.76,cloud));
     col*=.083+1.18*light;
     col+=vec3(1.,.67,.36)*smoothstep(.72,.85,noise3(q*135.))*shoreline*(1.-light)*.9;
     col+=vec3(.21,.32,.9)*pow(rim,2.)*(.28+light);
@@ -116,7 +117,51 @@ const ring = `
 
 const additive = {transparent:true, blending:T.AdditiveBlending, depthWrite:false};
 
+// Two bodies share an orbit. On each new line the speaker's world brightens
+// and the partner recedes. The text and its hit targets remain stationary.
+function binary(shared) {
+  const group = new T.Group();
+  const pair = [1,3].map(id=>{
+    const uniforms = {...shared,tint:{value:new T.Vector3(...palette[id])}};
+    const body = new T.Group();
+    body.add(new T.Mesh(new T.SphereGeometry(1,56,32),material(uniforms,planet)));
+    body.add(new T.Mesh(new T.SphereGeometry(1.38,40,28),material(uniforms,`
+      float r=length(cross(normalize(n),normalize(eye)))*1.38;
+      gl_FragColor=vec4(tint,exp(-max(0.,r-1.)*10.)*(.85+pulse));
+    `,{...additive,side:T.BackSide})));
+    group.add(body);
+    return body;
+  });
+  const orbit = new T.Group();
+  orbit.rotation.order="ZXY";
+  orbit.rotation.x=1.19;
+  orbit.rotation.z=.35;
+  group.add(orbit);
+  for (const id of [1,3]) {
+    const ringMesh=new T.Mesh(new T.RingGeometry(1.07,2.18,160),material({
+      ...shared,tint:{value:new T.Vector3(...palette[id])},
+    },ring,{...additive,side:T.DoubleSide,forceSinglePass:true}));
+    ringMesh.scale.setScalar(.86);
+    ringMesh.position.z=id===1 ? .08 : -.08;
+    orbit.add(ringMesh);
+  }
+  let emphasis=0, last=0;
+  return {group,update(t,turn,still) {
+    emphasis=still ? turn : turn+(emphasis-turn)*Math.exp(-8*(t-last));
+    last=t;
+    orbit.rotation.z=.35+.1*Math.sin(t*.6);
+    pair.forEach((body,i)=>{
+      const side=i ? 1 : -1;
+      const active=i ? emphasis : 1-emphasis;
+      body.position.set(.77*side,side*(.28+.12*Math.sin(t*.52)),active*.37-.2);
+      body.rotation.y=t*.13*side;
+      body.scale.setScalar(.48+.2*active);
+    });
+  }};
+}
+
 export function world(id, shared) {
+  if (id === 6) return binary(shared);
   const uniforms = {...shared, tint:{value:new T.Vector3(...palette[id])}};
   const defines = id === 0 ? {SUN:1} : id === 2 ? {VOID:1} : {};
   const group = new T.Group();
@@ -140,7 +185,7 @@ export function world(id, shared) {
   belt.rotation.z = id === 1 ? -.43 : .36;
   belt.rotation.x = id === 2 ? 1.39 : 1.23;
   group.add(belt);
-  if (id !== 0) {
+  if (id !== 0 && id !== 4 && id !== 7) {
     belt.add(new T.Mesh(new T.RingGeometry(1.06,2.18,192),material(uniforms,ring,
       {...additive,defines,side:T.DoubleSide,forceSinglePass:true})));
   }
@@ -176,8 +221,8 @@ export function world(id, shared) {
     group.add(moons);
   }
   return {group, update(t) {
-    globe.rotation.y=t*.065;
-    belt.rotation.z=(id === 1 ? -.43 : .36)+.07*Math.sin(t*.39);
+    globe.rotation.y=t*.065+id*1.1;
+    belt.rotation.z=(id === 1 ? -.43 : id === 5 ? 1.1 : .36)+.07*Math.sin(t*.39);
     rocks.rotation.z=t*(id === 2 ? .46 : .16);
     moons.rotation.y=t*.19;
     moons.rotation.z=.3*Math.sin(t*.22);

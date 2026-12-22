@@ -3,7 +3,7 @@ import json
 from hashlib import sha256
 from uuid import uuid4
 from verwrity.analysis.wiki import parse_wiki_json
-from verwrity.domain.dialogue import dialogue_rows
+from verwrity.domain.dialogue import characters, dialogue_rows
 from verwrity.ai.scene_context import scene_author_context
 
 
@@ -14,12 +14,6 @@ def fingerprint(project):
         for scene in project.scenes], "pages": [(str(page.id), page.title, page.tags) for page in project.wiki_pages],
         "cells": sorted((str(scene), str(column), text) for (scene, column), text in project.storyboard_cells.items())}
     return sha256(json.dumps(value, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
-
-
-def characters(project):
-    linked = {item.speaker_id for scene in project.scenes for item in scene.dialogue}
-    return [{"id": str(page.id), "title": page.title} for page in project.wiki_pages
-            if "character" in {tag.casefold() for tag in page.tags} or page.id in linked]
 
 
 def extraction_prompt(project, scene):

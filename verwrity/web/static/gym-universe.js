@@ -141,7 +141,7 @@ export function universe(root,canvas,context) {
   const chain=new T.Line(new T.BufferGeometry(),new T.LineBasicMaterial({
     transparent:true,opacity:.48,depthWrite:false,
   }));
-  const links=new T.Float32BufferAttribute(new Float32Array(5*3),3);
+  const links=new T.Float32BufferAttribute(new Float32Array(6*3),3);
   chain.geometry.setAttribute("position",links);
   chain.renderOrder=4;
   chain.frustumCulled=false;
@@ -151,9 +151,12 @@ export function universe(root,canvas,context) {
     if (!chain.visible) return;
     if (id==null) {
       chain.material.color.set(0xffcf92);
-      worlds.forEach(({group},i)=>links.setXYZ(i,group.position.x,group.position.y,0));
+      map.forEach((_,i)=>{
+        const {position}=worlds[i].group;
+        links.setXYZ(i,position.x,position.y,0);
+      });
       links.needsUpdate=true;
-      chain.geometry.setDrawRange(0,worlds.length);
+      chain.geometry.setDrawRange(0,map.length);
       return;
     }
     chain.material.color.setRGB(...palette[id]);
@@ -176,7 +179,7 @@ export function universe(root,canvas,context) {
     if (renderer.getPixelRatio()!==scale) renderer.setPixelRatio(scale);
     if (canvas.width!==Math.floor(w*scale) || canvas.height!==Math.floor(h*scale)) renderer.setSize(w,h,false);
   }
-  function draw({elapsed,mode,flight,pulse,yaw,pitch,still}) {
+  function draw({elapsed,mode,flight,pulse,yaw,pitch,still,home=0}) {
     if (!w || !h || context.isContextLost()) return;
     const t=flight?.progress || 0;
     const u=(1-Math.cos(Math.PI*t))/2;
@@ -188,8 +191,8 @@ export function universe(root,canvas,context) {
     const distance=radius+bank*Math.max(8,14*h/w-5);
     const travel=span*u;
     camera.setViewOffset(w,h,(.5-aimX)*w*(1-bank),(.5-aimY)*h*(1-bank),w,h);
-    camera.position.set(travel+yaw*.17,bank*.85+pitch*.12,distance);
-    camera.rotation.z=bank*.16;
+    camera.position.set(travel+yaw*.17-home*1.9,bank*.85+pitch*.12,distance-4.5*home*home);
+    camera.rotation.z=bank*.16-home*.23;
     if (mode==null) {
       camera.clearViewOffset();
       camera.position.set(0,0,radius);
@@ -201,7 +204,7 @@ export function universe(root,canvas,context) {
     previousFlight=flight;
     uniforms.travel.value=origin+travel;
     uniforms.time.value=elapsed;
-    uniforms.speed.value=bank;
+    uniforms.speed.value=bank+home;
     uniforms.pulse.value=pulse;
     uniforms.tint.value.set(...palette[mode ?? 2]);
     path.visible=!!flight;
@@ -210,9 +213,9 @@ export function universe(root,canvas,context) {
       ship.position.set(travel,-bank*.64,bank*4);
     }
     worlds.forEach(({group,update},id)=>{
-      group.visible=mode==null || id===mode || id===flight?.from;
+      group.visible=mode==null ? id<map.length : id===mode || id===flight?.from;
       if (!group.visible) return;
-      update(elapsed);
+      update(elapsed,Number(root.dataset.turn || 0),still);
       if (mode==null) {
         const r=map[id].getBoundingClientRect();
         group.position.set((r.x+r.width/2-w/2)*height/h,(h/2-r.y-r.height/2)*height/h,0);

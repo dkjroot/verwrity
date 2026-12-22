@@ -12,6 +12,7 @@
   font: 16px/1.45 "Segoe UI", system-ui, sans-serif;
 }
 #gym::backdrop { background:#030812; }
+canvas.g-landing { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:10000; }
 #gym [hidden] { display:none !important; }
 #gym * { box-sizing:border-box; }
 #gym canvas, #gym .g-stage::before { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
@@ -26,6 +27,12 @@
 #gym[data-mode-id="0"] { --accent:#ffba74; }
 #gym[data-mode-id="1"] { --accent:#e4beff; }
 #gym[data-mode-id="2"] { --accent:var(--ice); }
+#gym[data-mode-id="3"], #gym[data-mode-id="6"][data-turn="1"] { --accent:#ffabc1; }
+#gym[data-mode-id="4"] { --accent:#97ffda; }
+#gym[data-mode-id="5"] { --accent:#ffda97; }
+#gym[data-mode-id="6"][data-turn="0"] { --accent:#dbb6ff; }
+#gym[data-mode-id="7"] { --accent:#9fedff; }
+#gym .g-stage .g-bar [data-bridge] { color:var(--gold); font-size:13px; }
 #gym[data-flying] [data-play] { pointer-events:none; }
 #gym .g-stage {
   position:absolute; inset:0; display:flex; flex-direction:column;
@@ -120,6 +127,20 @@
   text-shadow:0 2px 12px #07051c,0 3px 44px #0b021a; text-wrap:balance;
 }
 #gym[data-mode-id="2"] [data-question] { font-size:clamp(1.7rem,2.9vw,4rem); }
+#gym [data-question], #gym [data-context], #gym [data-previous-line] { overflow-wrap:anywhere; }
+#gym [data-context] {
+  color:var(--accent); font:400 clamp(18px,1.65vw,28px)/1.35 Georgia,serif;
+  margin:0 0 18px; text-wrap:balance;
+}
+#gym [data-previous-line] {
+  font:italic clamp(17px,1.45vw,24px)/1.4 Georgia,serif; color:#e0e5ff; margin:0 0 14px;
+  max-height:4.2em; overflow:auto; white-space:pre-wrap;
+}
+#gym[data-mode-id="6"] [data-progress] button:nth-child(odd) { --accent:#d5afff; }
+#gym[data-mode-id="6"] [data-progress] button:nth-child(even) { --accent:#ff95b3; }
+#gym[data-mode-id="6"] [data-progress] span { width:5vw; }
+#gym [data-play] .g-helm [data-meet], #gym [data-play] .g-helm [data-review] { color:var(--accent); }
+#gym .g-helm [data-forward] { font-size:inherit; }
 #gym .g-ink { position:relative; margin:clamp(16px,4vh,56px) 0 16px; }
 #gym .g-ink::before {
   content:""; position:absolute; inset:-14% 8% -14% -10%; pointer-events:none;
@@ -209,6 +230,22 @@
 #gym [data-options] [aria-pressed="true"]::before { content:"✓"; color:var(--accent); }
 #gym [data-panel] p { margin:16px 0; }
 #gym [data-keys] { margin:22px 0; color:#cdd4ee; font-size:14px; line-height:1.8; }
+#gym .g-bridge > button {
+  width:100%; justify-content:flex-start; padding:11px 4px; border:0; background:none;
+  font:400 1.32rem/1.3 Georgia,serif; white-space:pre;
+}
+#gym .g-bridge button span { margin-left:auto; color:var(--accent); font:500 14px system-ui; }
+#gym .g-bridge label, #gym .g-cast-row { display:flex; align-items:center; gap:14px; color:var(--accent); }
+#gym .g-bridge input {
+  flex:1; min-width:0; background:none; color:white; border:none; border-bottom:1px solid var(--edge);
+  margin:0 0 8px; padding:8px; font:1.14rem Georgia,serif;
+}
+#gym .g-bridge input::placeholder { color:#bbcae0; }
+#gym .g-bridge p { color:#bfd2ef; font-size:15px; }
+#gym .g-bridge > button:not([data-bridge-game]) { font:500 16px system-ui; color:var(--accent); }
+#gym .g-cast-row { margin-bottom:9px; }
+#gym .g-cast-row span { margin-right:auto; overflow-wrap:anywhere; color:#fff; }
+#gym .g-cast-row button { padding:8px 12px; }
 #gym details { padding:16px 0; border-block-start:1px solid var(--edge); }
 #gym summary { cursor:pointer; overflow-wrap:anywhere; }
 #gym details pre { max-height:42vh; user-select:text; }
@@ -217,6 +254,7 @@
 #gym details[open] summary { color:var(--accent); }
 #gym[data-still] *, #gym[data-still] button:hover { transition:none!important; animation:none!important; transform:none!important; }
 @media (max-width:850px), (max-height:590px) {
+  #gym .g-bar [data-bridge] span { display:none; }
   #gym .g-ink::after { display:none; }
   #gym { --pad:20px; }
   #gym [data-play] { display:flex; flex-direction:column-reverse; gap:4vh; }
@@ -238,6 +276,11 @@
 
 }
 @media (max-width:700px) {
+  #gym .g-bar [data-bridge] svg, #gym .g-bar [data-games] svg { display:none; }
+  #gym .g-bridge > button { font-size:1.12rem; }
+  #gym .g-bridge button span { font-size:12px; }
+  #gym .g-rule { gap:7px; letter-spacing:.13em; }
+  #gym [data-context] { font-size:16px; margin-bottom:8px; }
   #gym { --pad:14px; }
   #gym .g-name { font-size:clamp(1rem,3.6vw,1.4rem); }
   #gym .g-worlds { align-items:start; padding-top:34px; }

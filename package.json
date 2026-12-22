@@ -14,7 +14,7 @@
     "test:editing-spaces": "node tests/browser/editing-spaces.cjs",
     "test:thesaurus": "node tests/browser/thesaurus.cjs",
     "test:workspace-layout": "node tests/browser/workspace-layout.cjs && node tests/browser/workspace-navigation.cjs",
-    "test:gym": "node tests/browser/gym.cjs",
+    "test:gym": "node tests/browser/gym.cjs && node tests/browser/gym-bridges.cjs",
     "test:speed-reader": "node tests/browser/speed-reader.cjs",
     "test:annotations": "node tests/browser/annotations.cjs",
     "test:annotation-tooltips": "node tests/browser/annotation-tooltips.cjs",

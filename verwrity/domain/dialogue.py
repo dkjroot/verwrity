@@ -4,6 +4,13 @@ from uuid import UUID
 from hashlib import sha256
 
 
+def characters(project):
+    """Character-tagged pages and confirmed speaker links, by page identity."""
+    linked = {item.speaker_id for scene in project.scenes for item in scene.dialogue}
+    return [{"id": str(page.id), "title": page.title} for page in project.wiki_pages
+            if "character" in {tag.casefold() for tag in page.tags} or page.id in linked]
+
+
 @dataclass(frozen=True, slots=True)
 class DialogueAttribution:
     id: UUID
