@@ -1,4 +1,12 @@
-import { deal, shuffleBag, snapshot, anotherQuestion, games, storyRound, SECOND, DIALOGUE } from "./gym-decks.js";
+import { catalogue } from "./gym-catalogue.js";
+import { expeditions, nextStage } from "./gym-expeditions.js";
+import { bosses, bossDeal } from "./gym-boss.js";
+import { atmosphere } from "./gym-atmosphere.js";
+import { isRegion, regionUI, regionDeal, restartRegion } from "./gym-regions.js";
+import { arcade } from "./gym-arcade.js";
+import { plotUI, plotDeal, plotNext, restartPlot } from "./gym-plot.js";
+import { galaxy, modes } from "./gym-galaxy.js";
+import { deal, deckFor, freeWriting, shuffleBag, snapshot, anotherQuestion, games, storyRound, SECOND, DIALOGUE } from "./gym-decks.js";
 import { bridgePicker } from "./gym-bridge.js";
 import { starfield, chimes } from "./gym-space.js";
 import { exerciseHistory, button } from "./gym-history.js";
@@ -13,7 +21,14 @@ const space = starfield(gym), sound = chimes();
 const book = document.querySelector("[data-workspace]").dataset.projectId;
 const shelf = exerciseHistory(book, node => celebrate(node, 90));
 const stage = gym.querySelector(".g-stage");
-const modes = [...map.querySelectorAll("[data-game]")].map(node => Number(node.dataset.game));
+const sky = galaxy(gym,space,sound,choose,popup,dismiss);
+const gamesArcade = arcade(gym,space,sound,caret,()=>start(8,true));
+const boss = bosses(gym,space,sound);
+const scenic = atmosphere(gym,space,sound);
+const effects=[gamesArcade,boss,scenic];
+const trips = expeditions(gym,start,popup,dismiss,sound);
+const plot = plotUI({gym,input,prompt});
+const regions = regionUI({gym,input,prompt});
 let nextGame = shuffleBag(modes);
 let round, viewport, returnFocus, lastInput, panelFocus, reviewing = false;
 let reduced = false, sounding = true, classic = false;
@@ -30,6 +45,8 @@ function syncPlayback() {
   gym.toggleAttribute("data-still", reduced);
   get("motion").setAttribute("aria-pressed",!reduced);
   space.run(gym.open && !document.hidden && document.hasFocus(),reduced);
+  for (const effect of effects) effect.run(active && !play.hidden,reduced);
+  sound.active(active);
   clearInterval(clock);
   if (remaining > 0 && active && !play.hidden) {
     tick = performance.now();
@@ -63,9 +80,15 @@ function setView(view) {
   syncPlayback();
 }
 function clearRound() {
+  for (const effect of effects) effect.clear();
+  trips.clear();
+  plot.clear();
+  regions.clear();
+  delete gym.dataset.free;
   round = null;
   get("wake").hidden = true;
   input.value = "";
+  input.setAttribute("aria-label","Your writing");
   input.style.maskImage = "";
   get("question").textContent = "";
   get("context").textContent = "";
@@ -77,12 +100,17 @@ function clearRound() {
   clearInterval(clock);
 }
 function leaveRound(finished = false) {
-  if (round) shelf.remember(snapshot(round,finished));
+  if (round) {
+    const item=snapshot(round,finished);
+    if (item && (finished || round.trophy)) sky.complete(round.mode,round.trophy);
+    shelf.remember(item);
+  }
   clearRound();
 }
 function home() {
   leaveRound();
   space.set(null);
+  sky.render();
   setView(map);
   get("random").focus();
 }
@@ -105,7 +133,7 @@ function openGym(origin) {
   viewport = window.verwrityEditor?.captureViewPosition();
   gym.showModal();
   setSound(sounding);
-  start(nextGame());
+  randomRound();
 }
 opening.addEventListener("pointerdown", () => { lastInput = document.activeElement; });
 opening.addEventListener("click", event => openGym(event.detail ? lastInput : null));
@@ -123,6 +151,7 @@ get("exit").onclick = () => exit();
 get("clear-exit").onclick = async () => {
   if (shelf.busy) return;
   clearInterval(clock);
+  for (const effect of effects) effect.run(false,reduced);
   if (await window.verwrityDialog.confirm("Clear Recent and any unsaved writing in this round? Loved will stay.", {title:"Clear and return",acceptLabel:"Clear and return"})) exit(true);
   else syncPlayback();
 };
@@ -151,7 +180,9 @@ window.addEventListener("pagehide", () => {
 
 function prompt() {
   const {mode, prompts, answers, index} = round;
-  const free = mode === 2;
+  const free = freeWriting(mode);
+  gym.toggleAttribute("data-free",free);
+  sky.selection(mode);
   const dialogue = mode === DIALOGUE;
   get("mode").textContent = games[mode];
   get("step").textContent = free ? "" : (index+1) + " / " + answers.length;
@@ -181,7 +212,7 @@ function prompt() {
   });
   get("prev").hidden = free || index === 0;
   get("classic").hidden = mode !== 1;
-  get("deal").hidden = mode >= SECOND || (mode === 1 && classic);
+  get("deal").hidden = !!round.journey || !modes.includes(mode) || (mode === 1 && classic);
   const last = index === answers.length-1;
   get("next").hidden = last;
   get("next").lastChild.textContent = answers[index].trim() ? " Next" : " Pass";
@@ -194,7 +225,14 @@ function prompt() {
   get("finish").title = free || !last ? "Ctrl+Enter or Cmd+Enter" : "Enter";
   get("finish").setAttribute("aria-keyshortcuts",free || !last ? "Control+Enter Meta+Enter" : "Enter");
   get("finish").classList.toggle("g-primary",last);
-  for (const key of ["sprint","blank","fade"]) get(key).hidden = !free;
+  for (const key of ["sprint","blank","fade"]) get(key).hidden = mode!==2;
+  plot.draw(round);
+  regions.draw(round);
+  trips.draw(round);
+  if (round.journey) {
+    get("sprint").hidden=get("blank").hidden=get("favourite").hidden=true;
+    get("review").hidden=!last || !round.journey.last;
+  }
   focusWriting();
   space.updateStill();
 }
@@ -208,26 +246,74 @@ function updateStar(i) {
     answer && i !== round.index ? answer.slice(0,64) : i+1;
   step.setAttribute("aria-label","Answer " + (i+1) + (answer ? " " + answer.slice(0,64) : ""));
 }
+function exhausted(title,restart) {
+  if (!round) home();
+  popup(title);
+  const note = document.createElement("p");
+  note.textContent="You’ve seen all the prompts in this pack.";
+  panel.append(note);
+  button(panel,"Choose another game",()=>{ dismiss(); home(); }).focus();
+  button(panel,"Replay this pack",()=>{ dismiss(); restart(); });
+}
+
+function prepare(mode) {
+  if (isRegion(mode)) return regionDeal(mode);
+  if (deckFor(mode)) return deal(mode,classic);
+  if (mode===18 || mode===19) return bossDeal(mode);
+  if (mode>=11 && mode<=17) return plotDeal(mode);
+  if (mode===10) return {mode,id:crypto.randomUUID(),prompts:["Use each word as it arrives."],answers:[""],index:0};
+  throw new Error("Unknown Gym mode");
+}
+function randomRound(finished=false) {
+  // A depleted deck shouldn't keep interrupting the random journey. It
+  // remains available for deliberate replay from the map.
+  let last;
+  for (let i=0;i<2*modes.length;i++) {
+    const id=nextGame();
+    if (id===round?.mode || (id===10 && !catalogue.available("meteors"))) continue;
+    const next=prepare(id);
+    if (next) return start(id,finished,next);
+    last=id;
+  }
+  start(last ?? 0,finished);
+}
 function start(mode, finished = false, prepared = null) {
+  const next = prepared || prepare(mode);
+  get("temporary").hidden = !catalogue.temporary;
+  if (!next) {
+    exhausted(games[mode],()=>{
+      if (isRegion(mode)) restartRegion(mode);
+      else if (mode===18 || mode===19) catalogue.restart(mode===18 ? "drift" : "kraken");
+      else if (mode>=11 && mode<=17) restartPlot(mode);
+      else catalogue.restart(deckFor(mode));
+      start(mode,finished);
+    });
+    return;
+  }
   const from = round?.mode;
+  const planet = !map.hidden && map.querySelector('[data-game="'+mode+'"] .g-art');
+  const approach = planet && planet.getBoundingClientRect();
   leaveRound(finished);
-  round = prepared || deal(mode,classic);
+  round = next;
   space.set(mode);
-  get("time").textContent = "";
+  if (round.journey && !round.untimed && round.duration && mode!==8) remaining=round.duration*1000;
+  get("time").textContent = remaining ? round.duration+"s" : "";
   get("sprint").textContent = "60s sprint";
   get("fade").setAttribute("aria-pressed",false);
   get("blank").textContent = "Blank page";
   renderWake();
   if (from !== undefined && from !== mode) space.fly(from,games[mode]);
+  else if (approach) space.approach(approach);
   setView(play);
+  for (const effect of effects) effect.start(round);
+  get("temporary").hidden = !catalogue.temporary;
   sound.play(mode, finished);
 }
 function choose(mode) {
   nextGame = shuffleBag(modes,mode);
   start(mode);
 }
-get("random").onclick = () => start(nextGame());
-for (const card of gym.querySelectorAll("[data-game]")) card.onclick = () => choose(+card.dataset.game);
+get("random").onclick = () => randomRound();
 get("games").onclick = home;
 get("deal").onclick = () => { dismiss(); start(round.mode); };
 get("classic").onclick = () => {
@@ -258,7 +344,7 @@ input.onkeydown = event => {
   }
   if (event.key !== "Enter" || event.shiftKey || event.altKey) return;
   const advance = event.ctrlKey || event.metaKey;
-  if (!advance && round.mode === 2 && !event.repeat) return;
+  if (!advance && freeWriting(round.mode) && !event.repeat) return;
   event.preventDefault();
   if (event.repeat) return;
   space.land();
@@ -271,7 +357,7 @@ input.oninput = () => {
   space.land();
   const { index, answers, mode } = round;
   answers[index] = input.value;
-  if (mode !== 2) {
+  if (!freeWriting(mode)) {
     updateStar(index);
     get("next").lastChild.textContent = input.value.trim() ? " Next" : " Pass";
   }
@@ -283,7 +369,7 @@ input.oninput = () => {
 };
 function sendStar() {
   const {mode,index,answers} = round;
-  if (reduced || mode === 2 || !answers[index].trim()) return;
+  if (reduced || freeWriting(mode) || !answers[index].trim()) return;
   const slot = get("progress").children[index].getBoundingClientRect();
   const {x,y} = caret();
   space.burst(x,y,38,{x:slot.x+slot.width/2,y:slot.y+slot.height/2});
@@ -291,7 +377,7 @@ function sendStar() {
 
 // Mirror only to measure the native caret, including wrapping. Never rewrite
 // the textarea or move selection to animate the ink.
-function caret() {
+function caret(offset = input.selectionStart) {
   const mirror = document.createElement("div");
   const style = getComputedStyle(input);
   const rect = input.getBoundingClientRect();
@@ -299,8 +385,12 @@ function caret() {
     font:style.font,lineHeight:style.lineHeight,padding:style.padding,whiteSpace:"pre-wrap",
     direction:style.direction,overflowWrap:"anywhere",width:input.clientWidth+"px"});
   const tip = document.createElement("span");
-  tip.textContent = "\u200b";
-  mirror.append(input.value.slice(0,input.selectionStart),tip);
+  // Keep the rest of the word in the mirror. Otherwise a chaser inside
+  // a softly wrapped word can appear at the end of the line above.
+  const suffix = input.value.slice(offset);
+  const first = suffix && String.fromCodePoint(suffix.codePointAt(0));
+  tip.textContent = first || "\u200b";
+  mirror.append(input.value.slice(0,offset),tip,suffix.slice(first.length));
   play.append(mirror);
   const line = tip.offsetTop-input.scrollTop;
   const x = rect.x+tip.offsetLeft-input.scrollLeft;
@@ -309,6 +399,7 @@ function caret() {
   return {x,y,line};
 }
 function fadeLines() {
+  if (round?.mode===8) return;
   input.style.maskImage = "";
   if (round?.mode !== 2 || get("fade").getAttribute("aria-pressed") !== "true") return;
   const {line} = caret();
@@ -373,6 +464,7 @@ get("reread").onclick = () => readRound(shelf.last);
 get("meet").onclick = () => {
   sendStar();
   const second = deal(SECOND,classic);
+  if (!second) return exhausted(games[1],()=>{ catalogue.restart("character"); get("meet").click(); });
   // Resolve the first name from Recent only if that round still exists.
   second.partner = round.id;
   start(SECOND,true,second);
@@ -380,6 +472,12 @@ get("meet").onclick = () => {
 function finish(skip = false) {
   sendStar();
   const last = round.index === round.answers.length-1;
+  if (round.journey) {
+    const next=nextStage(round);
+    if (next) start(next.mode,true,next);
+    else exit(false,true);
+    return;
+  }
   if (last && !skip && round.homeward) {
     exit(false,true);
     return;
@@ -389,13 +487,16 @@ function finish(skip = false) {
     start(DIALOGUE,true,storyRound(DIALOGUE,names,false));
     return;
   }
-  start(nextGame(),true);
+  const linked=plotNext(round,skip);
+  if (linked) start(linked.mode,true,linked);
+  else randomRound(true);
 }
 get("finish").onclick = () => finish();
 get("review").onclick = () => {
   if (shelf.busy) return;
   const item = snapshot(round,true);
   if (!item) { finish(); return; }
+  sky.complete(round.mode);
   shelf.remember(item);
   reviewing = true;
   readRound(item);
@@ -411,8 +512,10 @@ function openBridge() {
 get("bridge").onclick = openBridge;
 get("bonus").onclick = () => {
   sendStar();
+  const extra=anotherQuestion();
+  if (!extra) return exhausted("Extra questions",()=>{ catalogue.restart("bonus"); get("bonus").click(); });
   round.index = round.answers.length;
-  round.prompts.push(anotherQuestion());
+  round.prompts.push(extra);
   round.answers.push("");
   prompt();
 };
@@ -451,9 +554,16 @@ function dismiss() {
 get("dismiss").onclick = dismiss;
 get("mood").onclick = () => {
   popup("How are you feeling?");
-  ["I can’t be arsed","I fancy meeting someone","I need a bit of peace and quiet"].forEach((label,i) => {
-    button(panel,label,() => { dismiss(); choose(i); });
-  });
+  const moods = [
+    ["I can’t be arsed",0,23],["I fancy meeting someone",1,12,11],
+    ["I need a bit of peace and quiet",2,33,34],["I’ve got absolutely no ideas",14,16],
+    ["I keep editing every bloody sentence",8,2],["Give me a challenge",10,15,17],
+    ["I want to write a whole story",13],
+    ["Everything I write is rubbish",28],["Entertain me",29,30,31],
+  ];
+  for (const [label,...pool] of moods) {
+    button(panel,label,()=>{ dismiss(); choose(pool[Math.floor(Math.random()*pool.length)]); });
+  }
   button(panel,"I’m stuck on my novel",() => { dismiss(); openBridge(); });
 };
 get("history").onclick = () => {
@@ -497,7 +607,7 @@ for (const dialog of [gym,drawer]) dialog.addEventListener("cancel", e => {
   e.preventDefault(); escape();
 });
 const controls = {g:"exit",s:"sound",m:"motion",r:"reread",arrowup:"prev",h:"history",l:"reward",
-  b:"bridge",c:"meet",k:"review"};
+  b:"bridge",e:"expeditions",x:"path",c:"meet",k:"review",t:"games",f:"favourite"};
 // Focus moves to the novel on keydown. Keep a held submit key from
 // continuing into the manuscript before the writer releases it.
 gym.addEventListener("keydown", event => {
@@ -542,7 +652,7 @@ gym.addEventListener("keydown", event => {
     return;
   }
   const control = get(controls[key]);
-  if (control.closest("[hidden]")) return;
+  if (key==="f" ? !round || control.hidden : control.closest("[hidden]")) return;
   event.preventDefault();
   if (event.repeat) return;
   // These shortcuts are shown in Game options. Dismissing it rebuilds

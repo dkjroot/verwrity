@@ -12,7 +12,19 @@ from verwrity.project.library import ProjectLibrary
 
 _GYM = UUID("1ade38f6-dfc8-4016-bf2e-a48519db48b8")
 GAMES = {"Five Words", "Character in a Flash", "Into the Void",
-         "Before we met", "Three beats", "Six lines", "The first inch"}
+         "Before we met", "Three beats", "Six lines", "The first inch",
+         "The Pursuit", "Escape Velocity", "Meteor Shower",
+         "Subtext", "Borrowed Eyes", "Five Sentences", "Colliding Worlds",
+         "The Butterfly Effect", "The Fractal Tree", "Evolution",
+         "The White Page", "Cliché Kraken", "Word Association", "Unusual Uses",
+         "The Bottomless Pit", "One Word", "Forbidden Word", "Diamond Mine",
+         "Shrinking Universe", "Invention of Words", "Terrible Ideas",
+         "Ministry of Completely Unnecessary Things", "Villainous Customer Services",
+         "Obituaries for Inanimate Objects", "The Wreck of the Persephone",
+         "The understudy", "The village fête", "The wedding guest", "Six-minute warm-up",
+         "Light Speed", "The Garden", "Orbital Mechanics", "Fireworks",
+         "Missing Sense", "Emotional Weather", "The Last Train", "Lost Transmission",
+         "Unreliable Translator", "Unsettling Discoveries", "Never the Twain", "Character Interview"}
 
 
 def exercise_scene(data) -> Scene:

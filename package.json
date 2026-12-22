@@ -14,7 +14,7 @@
     "test:editing-spaces": "node tests/browser/editing-spaces.cjs",
     "test:thesaurus": "node tests/browser/thesaurus.cjs",
     "test:workspace-layout": "node tests/browser/workspace-layout.cjs && node tests/browser/workspace-navigation.cjs",
-    "test:gym": "node tests/browser/gym.cjs && node tests/browser/gym-bridges.cjs",
+    "test:gym": "node tests/browser/gym-catalogue.cjs && node tests/browser/gym.cjs && node tests/browser/gym-bridges.cjs && node tests/browser/gym-catalogue-pages.cjs && node tests/browser/gym-arcade.cjs && node tests/browser/gym-plot.cjs && node tests/browser/gym-galaxy.cjs && node tests/browser/gym-atmosphere.cjs && node tests/browser/gym-boss.cjs && node tests/browser/gym-regions.cjs && node tests/browser/gym-library.cjs",
     "test:speed-reader": "node tests/browser/speed-reader.cjs",
     "test:annotations": "node tests/browser/annotations.cjs",
     "test:annotation-tooltips": "node tests/browser/annotation-tooltips.cjs",

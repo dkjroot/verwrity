@@ -85,21 +85,46 @@ Verwrity remembers Normal and Focus separately in this browser. All five setting
 
 ### Creativity Gym
 
-On Windows and Linux, press **Alt+G** or click **Gym** (the little star on the toolbar) and start typing. You go straight into a random exercise. The three games are shuffled each time round, so you get a go at each before any repeats. Press **Alt+G** again to go back to your novel. No extra setup, AI model or internet connection needed. The planets use Three.js and WebGL 2. If your browser can't draw them, you can still write.
+On Windows and Linux, press **Alt+G** or click **Gym** (the little star on the toolbar) and start typing. You go straight into a random exercise. The games are shuffled, so one with a bigger pile of prompts doesn't get more turns. Boss battles, expeditions and exercises with your novel's characters are yours to choose. Press **Alt+G** again to go back to your novel. No extra setup, AI model or internet connection needed. The planets use Three.js and WebGL 2. If your browser can't draw them, you can still write.
 
-Enter on the last answer takes you straight on. Start typing during the flight if you're impatient. **Fly on** (Ctrl+Enter or Cmd+Enter) skips to another game at any point. Want a particular game? Open **Star map** and pick a planet, or try **How are you feeling?** Picking a planet or a mood starts a fresh shuffle with that game first.
+Enter on the last answer takes you straight on. Start typing during the flight if you're impatient. **Fly on** (Ctrl+Enter or Cmd+Enter) skips to another game at any point. Want a particular game? Press **Alt+T** for the star map. Use the left and right arrows to change region, then the number beside a planet to fly there. Or try **How are you feeling?** Picking a planet or a mood starts a fresh shuffle with that game first.
 
-Press Escape or click the sliders for **Game options**. That's where you'll find **New prompt** and the extras below. Tab and Shift+Tab move between choices. Enter picks one. Escape closes the panel.
+Press Escape or click the sliders for **Game options**. That's where you'll find **New prompt** and the extras below. Tab and Shift+Tab move between choices. The arrow keys work in the menus too. Enter picks one. Escape closes the panel.
 
-- **Five Words** gives you five goes at a question. A word, a phrase, something completely daft, whatever you like. Press Enter to move on, or pass. Use **Alt+Up** to go back one answer in either short game, or click a star.
+- **Five Words** gives you five goes at a question. A word, a phrase, something completely daft, whatever you like. Press Enter to move on, or pass. Use **Alt+Up** to go back one answer in a short game, or click a star.
 - **Character in a Flash** asks for a name, a nationality and two more details. **Classic four** always finishes with a personality trait and a turning point. On the fourth question press **+** for an extra question, or Enter to fly on. The number pad works too. If you need a literal plus sign in that fourth answer, paste it.
 - **Into the Void** lets you ramble on for as long as you like. Hide the prompt, try a minute's sprint or switch on **Fade lines** if you keep fiddling with the last paragraph. Enter starts a paragraph. You decide when to fly on.
 
-Press **Alt+R** to read back your last stop. **Alt+L** loves that piece, even if you've already started typing the next one. **Love it** saves a scene in a separate **Writing Exercises** project in your library. Your novel stays open. If you miss the heart, click the little clock or press **Alt+H**. **Recent** includes unfinished attempts you've moved on from. Open one and click its heart. **Loved** shows the pieces you've kept.
+Press **Alt+R** to read back your last stop. **Alt+L** loves that piece, even if you've already started typing the next one. **Love it** saves a scene in a separate **Writing Exercises** project in your library. Your novel stays open. If you miss the heart, click the little clock or press **Alt+H**. **Recent** includes unfinished attempts you've moved on from. Press Down to browse, Enter to read and **Alt+L** to keep the selected piece. Right takes you to **Loved** and Left brings you back to Recent. Escape returns to the game.
 
 Recent only lasts while this page is open. You can go back to your novel and pop into the gym again, but changing scene, reloading or closing the tab can lose anything you haven't loved. **Clear and return** forgets the unsaved pieces straight away once you confirm. It leaves Loved alone.
 
 Sound and motion both start on, even if your computer's set to reduce motion. **Alt+S** switches sound on or off. **Alt+M** does the same for motion. The Gym remembers your choices until you leave or reload the desk page.
+
+#### Your galaxy
+
+Each game you finish with a bit of writing lights a star, even if you bin the writing afterwards. **Alt+F** adds the game to your favourites or takes it off again. It's quite possible to love a game and think what you've just written is absolutely bloody awful.
+
+On the star map, Tab twice from **Just get me writing** and press Enter for **My galaxy**. Pick a sky, change the sparks from your pen, put some music on, revisit a favourite or see your crowns. **Reset galaxy** clears the stars, crowns, favourites and decorations. It leaves your writing and the list of prompts you've seen alone.
+
+This browser remembers game counts, favourites, decorations and which cards you've seen. It doesn't put your answers in browser storage. If storage's blocked you can still play, but the cards can come round again next time. If you run through a pack, you can choose to replay it. The character name and nationality fields are always the same. The rest of the questions change unless you've chosen Classic four.
+
+#### A few games to try
+
+- **The Pursuit** starts chasing when you start writing. **Alt+P** changes the pace or turns the chase off. The black hole swallows your words as it goes. If it catches you, you get them all back. **Alt+J** tries again. Escape, History and switching windows pause the chase.
+- **Meteor Shower** gives you a word to work into the writing, eight words to a round. **Alt+J** passes a word or gives you eight more. **Alt+P** changes the interval. In **Escape Velocity**, keep writing to get past the moon.
+- **Into the Void** has a blind writing option. **Alt+V** hides your words and the same keys bring them back. In **Deep Space**, try full stops and paragraph breaks to grow a garden or build a solar system.
+- **Subtext** gives you a conversation and something neither of you can mention. **Alt+W** adds two more games about the same incident. You can keep any of the three separately.
+- In **Colliding Worlds**, lock the bits you like with **Alt+1**, **Alt+2** and **Alt+3**. **Alt+0** spins the others again. In **The Butterfly Effect**, **Alt+0** switches the suggested ending off or on.
+- In **The Fractal Tree** and **Evolution**, **Alt+Down** makes a branch from your answer. **Alt+0** takes you back up. You can keep the whole tree with one heart.
+- **Alt+0** also shrinks you to six inches tall in **Unusual Uses**, or hides the matches in **Forbidden Word**. In **The Last Train**, press it at the ninth stop to write a scene using the words you've collected. **Alt+1** to **Alt+9** put a word at the caret. **Alt+0** shows you the next set.
+- In **Boss battles**, try shattering **The White Page** with 50 words. Or rewrite a scene without its three clichés and press **Alt+J** to have a go at the **Cliché Kraken**. You can keep the writing whether you win or give up.
+
+#### Fancy a trip?
+
+Press **Alt+E** and pick a number for an expedition. **Alt+U** switches the timers off before you leave. Try **The understudy** for a quick one or **The Wreck of the Persephone** for a longer trip. At a fork, **Alt+X** changes the route and what you take with you. The broken clock, for instance, stops the black hole chasing you on the way out.
+
+Each stop gets its own heart. **Ctrl+Enter** moves you on a stage. On the last one it takes you back to your novel. **Alt+K** lets you read and keep that last bit first. If you're in the middle of a trip and want out, **Alt+T** goes to the map and **Alt+G** goes straight back to the desk. The six-minute warm-up gives you a nudge when each bit's up. You decide when to move on.
 
 #### Let two characters meet
 
@@ -109,16 +134,16 @@ Only the names come along. Skip a name if you like. Each character and the conve
 
 #### One last exercise before you go back to the book
 
-Press **Alt+B** in the Gym and pick a number.
+Press **Alt+B** or **Ctrl+B** in the Gym and pick a number.
 
 1. **Before we met** — a promise your character might break.
 2. **Three beats** — what they want, what gets in the way and what changes.
 3. **Six lines** — one character needs a favour, the other won't agree. Neither can say what the favour is.
 4. **The first inch** — just the first physical action of your next scene.
 
-You can start straight away. If you want names, press **Alt+N** before picking a number. Type a name for A, press Enter, then do the same for B or leave it blank and press Enter. Only Six lines uses B.
+You can start straight away. If you want names, press **Alt+N** before picking a number. Type the main character's name, press Enter, then do the same for the second speaker or leave it blank and press Enter. Only Six lines uses the second name.
 
-**Alt+I** looks up character titles from your wiki, labelled speakers and any viewpoint character or narrator you've put in the current scene details. Tab to A or B beside the name and press Enter. You can edit the name before you play. No AI, no reading through your manuscript and no changes to the book or wiki.
+**Alt+I** looks up character titles from your wiki, labelled speakers and any viewpoint character or narrator you've put in the current scene details. Tab to Main or Second beside the name and press Enter. You can edit the name before you play. No AI, no reading through your manuscript and no changes to the book or wiki.
 
 Enter on the last answer takes you straight back to your novel. For a look at the whole exercise first, press **Alt+K** instead. You can love it, copy it or just press Escape to go back. Missed the heart? Pop back into the Gym and press **Alt+H** while you're still on the same desk page.
 

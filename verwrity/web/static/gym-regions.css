@@ -1,0 +1,45 @@
+#gym[data-region-game] { --accent:#ffdb99; }
+#gym:is([data-mode-id="20"],[data-mode-id="21"]) { --accent:#ffc79a; }
+#gym:is([data-mode-id="22"],[data-mode-id="23"]) { --accent:#ffadc5; }
+#gym:is([data-mode-id="24"],[data-mode-id="25"]) { --accent:#a1faff; }
+#gym:is([data-mode-id="26"],[data-mode-id="27"]) { --accent:#9dffbf; }
+#gym:is([data-mode-id="28"],[data-mode-id="29"]) { --accent:#ffe69c; }
+#gym:is([data-mode-id="30"],[data-mode-id="31"]) { --accent:#eab6ff; }
+#gym:is([data-mode-id="36"],[data-mode-id="37"]) { --accent:#ffe9b3; }
+#gym:is([data-mode-id="38"],[data-mode-id="39"]) { --accent:#a3f6ff; }
+#gym:is([data-mode-id="40"],[data-mode-id="41"]) { --accent:#e2c0ff; }
+#gym:is([data-mode-id="42"],[data-mode-id="43"]) { --accent:#ffca9d; }
+#gym[data-mode-id="42"][data-turn="1"] { --accent:#b3e7ff; }
+
+#gym[data-region-game] .g-rule { flex-wrap:wrap; gap:8px 14px; }
+#gym[data-region-game] [data-context] { max-height:5.5em; overflow:auto; }
+#gym[data-region-game] [data-question] { font-size:clamp(1.8rem,3.35vw,4rem); }
+#gym[data-region-game] textarea { font-size:clamp(1.35rem,2.2vw,2.8rem); }
+#gym[data-mode-id="26"] textarea { font-size:clamp(1.2rem,1.6vw,2rem); }
+#gym .g-region-controls { display:flex; flex-wrap:wrap; align-items:center; gap:0 18px; }
+#gym .g-region-controls button { color:var(--accent); font-size:14px; }
+#gym [data-tally]:not(:empty) {
+  font-variant-numeric:tabular-nums; color:var(--accent); padding:6px 0;
+}
+#gym [data-tally]:empty { display:none; }
+#gym[data-mode-id="24"] [data-tally]:not(:empty) {
+  color:#ffbea5; animation:starBorn .38s ease-out;
+}
+#gym[data-mode-id="25"] [data-progress] { height:39%; top:48%; }
+#gym .g-train-bank:not(:empty) {
+  display:flex; flex-wrap:wrap; gap:0 14px; margin-top:10px;
+  max-height:8.5rem; overflow:auto;
+}
+#gym [data-play] .g-train-bank button {
+  color:var(--accent); font-size:14px; padding:6px 0; max-width:100%; overflow-wrap:anywhere;
+}
+#gym [data-play] .g-train-bank button:hover { text-shadow:0 0 14px var(--accent); }
+#gym[data-region-game] [data-progress] span { width:7vw; }
+@media (max-width:850px), (max-height:590px) {
+  #gym[data-region-game] [data-progress] span { width:14vw; }
+  #gym[data-mode-id="25"] [data-progress] { height:18vh; min-height:128px; margin:10vh auto 18px; }
+  #gym[data-region-game] [data-question] { font-size:clamp(1.5rem,6vw,2.25rem); }
+  #gym[data-region-game] [data-context] { max-height:4.1em; }
+  #gym[data-region-game] [data-previous-line] { max-height:2.8em; }
+  #gym[data-region-game] .g-rule { margin-bottom:10px; }
+}

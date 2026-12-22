@@ -1,0 +1,40 @@
+#gym[data-mode-id="11"], #gym[data-mode-id="12"] { --accent:#ffbc99; }
+#gym[data-mode-id="11"][data-turn="1"], #gym[data-mode-id="12"][data-turn="1"] { --accent:#b7ecff; }
+#gym[data-mode-id="12"]:has([data-progress] :nth-child(3)[aria-pressed="true"]) { --accent:#ceffc0; }
+#gym[data-mode-id="13"] { --accent:#ffe19c; }
+#gym[data-mode-id="14"] { --accent:#b1f8ff; }
+#gym[data-mode-id="15"] { --accent:#b6ffe3; }
+#gym[data-mode-id="16"] { --accent:#eac1ff; }
+#gym[data-mode-id="17"] { --accent:#ffbddb; }
+
+#gym[data-plot] .g-rule { flex-wrap:wrap; gap:8px 14px; }
+#gym[data-plot] [data-context] { max-height:5.5em; overflow:auto; white-space:pre-wrap; }
+#gym[data-plot] [data-question] { font-size:clamp(1.8rem,3.15vw,4rem); }
+#gym[data-plot] textarea { font-size:clamp(1.35rem,2.15vw,2.8rem); }
+#gym .g-plot-wheels:not(:empty) { margin-bottom:1.25rem; }
+#gym [data-play] .g-plot-wheels button {
+  color:#fff7ea; font:400 clamp(1.06rem,1.65vw,1.9rem)/1.2 Georgia,serif;
+  display:flex; justify-content:start; text-align:start; padding:6px 0;
+}
+#gym .g-plot-wheels button:nth-child(1) { --accent:#ffbc99; }
+#gym .g-plot-wheels button:nth-child(2) { --accent:#a1f7ff; }
+#gym .g-plot-wheels button:nth-child(3) { --accent:#ddb4ff; }
+#gym .g-plot-wheels button span, #gym .g-plot-actions button span {
+  font:500 .88rem/1.25 "Segoe UI",system-ui,sans-serif; color:var(--accent); flex:none;
+}
+#gym .g-plot-wheels [aria-pressed="true"] span { text-shadow:0 0 14px currentColor; }
+#gym .g-plot-actions:not(:empty) { display:flex; flex-wrap:wrap; gap:0 18px; margin-top:4px; }
+#gym .g-plot-actions button { color:#e8eaff; font-size:14px; }
+#gym [data-progress] .g-branched::before { outline:1px solid white; outline-offset:6px; }
+#gym[data-plot] [data-progress] span { width:7vw; }
+#gym[data-mode-id="15"] [data-progress] span { width:3.6vw; }
+#gym[data-mode-id="15"] [data-progress] button { width:3.6vw; }
+@media (max-width:850px), (max-height:590px) {
+  #gym[data-plot] [data-progress] span { width:14vw; }
+  #gym[data-mode-id="15"] [data-progress] span { width:7vw; }
+  #gym[data-mode-id="15"] [data-progress] button { width:7vw; }
+  #gym[data-plot] [data-question] { font-size:clamp(1.5rem,6vw,2.25rem); }
+  #gym[data-plot] [data-context] { max-height:4.1em; }
+  #gym[data-plot] [data-previous-line] { max-height:2.8em; }
+  #gym[data-plot] .g-rule { margin-bottom:10px; }
+}

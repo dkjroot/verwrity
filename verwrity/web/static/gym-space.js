@@ -4,12 +4,13 @@ export function starfield(root) {
   const canvas = root.querySelector("canvas");
   const play = root.querySelector("[data-play]");
   let scene, loading, frame, last, flight, mode, live, still;
-  let landing;
+  let landing, approach;
   let elapsed = 0, pulse = 0, mx = 0, my = 0, yaw = 0, pitch = 0;
   root.addEventListener("pointermove", e => {
     mx=e.clientX/innerWidth-.5; my=e.clientY/innerHeight-.5;
   });
   function land() {
+    approach = null;
     flight = null;
     delete root.dataset.flying;
     play.style.removeProperty("opacity");
@@ -32,7 +33,15 @@ export function starfield(root) {
         play.style.transform="translate3d("+((1-k)*12)+"vw,"+((k-1)*5)+"vh,0) scale("+(.65+.35*k)+")";
       }
     }
-    scene?.draw({elapsed,mode,flight,pulse,yaw,pitch,still});
+    if (approach) {
+      const k=Math.min(1,(elapsed-approach.start)/.72);
+      if (k===1) land();
+      else {
+        approach.progress=k*k*(3-2*k);
+        play.style.opacity=Math.max(0,(k-.4)/.6);
+      }
+    }
+    scene?.draw({elapsed,mode,flight,pulse,yaw,pitch,still,approach});
     if (live && !still && root.dataset.renderer==="three") frame=requestAnimationFrame(paint);
   }
   // Only the 3D canvas follows the player out of the modal. No text is
@@ -95,6 +104,12 @@ export function starfield(root) {
   window.addEventListener("resize", refresh);
   root.querySelector(".g-stage").addEventListener("scroll",refresh);
   return {
+    approach(rect) {
+      if (still || !scene || !rect?.width || root.dataset.renderer!=="three") return;
+      approach={rect,start:elapsed,progress:0};
+      play.style.opacity=0;
+      pulse=.52;
+    },
     fly(from,to) {
       if (still || !scene || root.dataset.renderer!=="three") return;
       flight={from,start:elapsed,progress:0};
@@ -125,7 +140,34 @@ export function starfield(root) {
 }
 
 export function chimes() {
-  let audio;
+  let audio, pad, timer, phrase=0, music=false, playing=false;
+  function score() {
+    if (!audio || !music || !playing) {
+      clearInterval(timer);
+      timer=null;
+      pad?.disconnect();
+      pad=null;
+      return;
+    }
+    if (timer) return;
+    pad=audio.createGain();
+    pad.connect(audio.destination);
+    function chord() {
+      const root=[146.83,110,130.81,98][phrase++ % 4];
+      [1,1.5,2,2.25].forEach((ratio,i)=>{
+        const wave=audio.createOscillator(), gain=audio.createGain();
+        wave.frequency.value=root*ratio;
+        const t=audio.currentTime+.42*i;
+        gain.gain.setValueAtTime(0,t);
+        gain.gain.linearRampToValueAtTime(.013,t+1.8);
+        gain.gain.linearRampToValueAtTime(0,t+7);
+        wave.connect(gain).connect(pad);
+        wave.start(t); wave.stop(t+7);
+      });
+    }
+    chord();
+    timer=setInterval(chord,5900);
+  }
   function note(index, delay) {
     const wave = audio.createOscillator(), gain = audio.createGain();
     const t = audio.currentTime + delay;
@@ -137,6 +179,8 @@ export function chimes() {
     wave.start(t); wave.stop(t+.9);
   }
   return {
+    music(on) { music=on; score(); },
+    active(on) { playing=on; score(); },
     toggle(on) {
       if (!on) {
         audio?.close();
@@ -147,6 +191,7 @@ export function chimes() {
         try { audio = new AudioContext(); }
         catch { return false; }
       }
+      score();
       return !!audio;
     },
     play(step, completed = false) {

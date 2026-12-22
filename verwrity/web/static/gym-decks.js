@@ -1,52 +1,9 @@
-// Original local starter decks. Bags contain only predefined cards.
-const five = [
-  "Five words to describe a brick.", "Five things a dragon might be embarrassed about.",
-  "Five reasons to miss your own wedding.", "Five sounds in a deserted hospital.",
-  "Five things in a dead man's pocket.", "Five smells at a rain-soaked funfair.",
-  "Five terrible names for a racehorse.", "Five excuses for arriving by submarine.",
-  "Five things the tide brought back.", "Five uses for a teaspoon on the moon.",
-  "Five things a ghost would miss.", "Five complaints about the end of the world.",
-  "Five words for the silence after a row.", "Five things a burglar might leave behind.",
-  "Five places to hide a piano.", "Five reasons to lie about your birthday.",
-  "Five things that squeak at the worst possible moment.", "Five things written on a prison wall.",
-  "Five words to describe a wet dog.", "Five things worth stealing from a museum of mistakes.",
-  "Five lies a six-year-old might tell.", "Five things a hotel cleaner really doesn't want to find.",
-  "Five words to describe the sky before a storm.", "Five things you can buy with a secret.",
-];
-
-const character = [
-  ["Personality trait", "Turning point in their life"],
-  ["Best quality", "A sacrifice they made"],
-  ["Nervous habit", "Why they left home"],
-  ["Worst habit", "A time it saved them"],
-  ["Most likeable trait", "Worst birthday memory"],
-  ["Biggest flaw", "Why a friend left them"],
-  ["Greatest fear", "When that fear began"],
-  ["How they handle losing", "Biggest victory"],
-  ["Kindest gesture", "Why they moved away"],
-  ["Hidden talent", "Biggest regret"],
-].map(pair => ["Character name", "Nationality", ...pair]);
-
-const drift = [
-  "What was in your pocket the last time you were on a train?",
-  "The first thing you notice is the smell.", "Start with the sound outside your window.",
-  "What did you almost say?", "Write about a door you used to walk through every day.",
-  "Describe the last thing left in an empty house.", "What does the sea sound like from below?",
-  "Somewhere a kettle is boiling dry.", "What do you remember about the long way home?",
-  "Begin with a small kindness.", "Describe the light in a room nobody uses.",
-  "Someone in the audience knows the trick.", "Start with the colour of a bruise.",
-  "Who put the spare chair at the table?", "Describe a place you can still find in the dark.",
-  "What would you do with an extra Tuesday?", "Two people wait for the same parcel.",
-  "What did the rain wash away?", "Everyone in the photograph is looking to the left.",
-  "The first frost has arrived. What's different this year?",
-];
-
-const bonus = [
-  "Someone they miss", "Last lie they told", "Lucky charm",
-  "A promise they broke", "Favourite saying", "How they’d spend £500",
-  "Where they feel safe", "Childhood nickname", "Most prized possession",
-  "First thing they’d save from a fire",
-];
+import { catalogue } from "./gym-catalogue.js";
+import { plotGames, plotText } from "./gym-plot.js";
+import { expeditionText } from "./gym-expeditions.js";
+import { bossNames } from "./gym-boss.js";
+import { atmosphereNames } from "./gym-atmosphere.js";
+import { regionGames, regionText, libraryGames } from "./gym-regions.js";
 
 export function shuffleBag(items, first) {
   if (first !== undefined && (!items.includes(first) || items.length < 2)) first = undefined;
@@ -71,18 +28,25 @@ export function shuffleBag(items, first) {
   };
 }
 
-const draw = [five, character, drift].map(deck => shuffleBag(deck));
-export const anotherQuestion = shuffleBag(bonus);
-// Only the first three worlds belong to the random bag. The others are
-// reached by an explicit detour or as the next stage of that detour.
+export const anotherQuestion = () => catalogue.take("bonus")?.steps[0] ?? null;
+export function deckFor(mode) {
+  if (mode === 0) return "five";
+  if (mode === 1 || mode === SECOND) return "character";
+  if ([2,8,9,32,33,34,35].includes(mode)) return "drift";
+}
+export const freeWriting = mode => [2,8,9,10,18,19,32,33,34,35].includes(mode);
 export const games = ["Five Words","Character in a Flash","Into the Void",
-  "Second character","Before we met","Three beats","Six lines","The first inch"];
+  "Second character","Before we met","Three beats","Six lines","The first inch",
+  "The Pursuit","Escape Velocity","Meteor Shower",...plotGames,...bossNames,...regionGames,
+  ...atmosphereNames,...libraryGames];
 export const SECOND = 3, BACKSTORY = 4, SCENE = 5, DIALOGUE = 6, ACTION = 7;
 
 export function deal(mode, classic = false) {
-  const deck = mode === SECOND ? 1 : mode;
-  const card = deck === 1 && classic ? character[0] : draw[deck]();
-  const prompts = deck === 1 ? [...card] : [card];
+  const deck = deckFor(mode);
+  const fields = deck === "character" && classic
+    ? ["Personality trait","Turning point in their life"] : catalogue.take(deck)?.steps;
+  if (!fields) return null;
+  const prompts = deck === "character" ? ["Character name","Nationality",...fields] : [...fields];
   const answers = Array(mode === 0 ? 5 : prompts.length).fill("");
   return { mode, prompts, answers, index: 0, id: crypto.randomUUID() };
 }
@@ -115,11 +79,13 @@ export function storyRound(mode, names, homeward = true) {
 
 export function snapshot(round, finished) {
   const { id, mode, prompts, answers } = round;
-  if (!answers.some(value => value.trim())) return null;
+  const plot = expeditionText(round) || plotText(round) || regionText(round);
+  if (!plot && !answers.some(value => value.trim())) return null;
   const character = mode === 1 || mode === SECOND;
-  const game = character ? games[1] : games[mode];
+  const game = round.journey?.name || (character ? games[1] : games[mode]);
   let text;
-  if (mode === DIALOGUE) {
+  if (plot) text = plot;
+  else if (mode === DIALOGUE) {
     text = round.context + "\n\n" + prompts.map((name,i)=>name + ": " + answers[i]).join("\n");
   } else if (character || round.homeward) {
     text = (round.context ? round.context + "\n\n" : "") +
@@ -129,5 +95,5 @@ export function snapshot(round, finished) {
   // formatted text, never a character sheet from another round.
   const name = character ? answers[0].trim() : "";
   return { id, game, text, name, time: new Date().toISOString(), finished,
-    cue: name || prompts[0] || "Blank page" };
+    cue: name || round.plotCue || round.regionCue || prompts[0] || "Blank page" };
 }

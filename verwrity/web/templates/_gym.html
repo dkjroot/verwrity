@@ -1,13 +1,19 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='gym.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='gym-arcade.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='gym-plot.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='gym-boss.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='gym-regions.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='gym-atmosphere.css') }}">
 <dialog id="gym" aria-label="Creativity Gym">
   <canvas aria-hidden="true"></canvas>
   <div class="g-stage">
     <div class="g-bar">
       <button data-exit aria-label="Back to my novel" title="Back to my novel (Alt+G)" aria-keyshortcuts="Alt+g"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H3m8-8-8 8 8 8"/></svg><span>Back to my novel</span></button>
-      <button data-games hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="15" r="2"/><circle cx="13" cy="5" r="2"/><circle cx="19" cy="18" r="2"/><path d="M6 13l6-6m2 0 4 9M7 16l10 2"/></svg>Star map</button>
+      <button data-games hidden title="Star map (Alt+T)" aria-keyshortcuts="Alt+t"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="15" r="2"/><circle cx="13" cy="5" r="2"/><circle cx="19" cy="18" r="2"/><path d="M6 13l6-6m2 0 4 9M7 16l10 2"/></svg>Star map</button>
       <button data-bridge aria-keyshortcuts="Alt+b Control+b" title="One last exercise with my characters (Alt+B or Ctrl+B)" aria-label="One last exercise with my characters">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7Q7 4 2 5v14q5-1 10 2 5-3 10-2V5q-5-1-10 2v14"/></svg><span>Novel exercise</span> Alt+B
       </button>
+      <button data-expeditions aria-label="Expeditions" aria-keyshortcuts="Alt+e" title="Expeditions (Alt+E)">Expeditions · Alt+E</button>
       <span class="g-spacer"></span>
       <button data-settings aria-label="Game options" title="Game options (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h4m4 0h12M2 18h12m4 0h4M8 3v6m8 6v6"/></svg></button>
       <button data-sound aria-label="Sound" title="Sound (Alt+S)" aria-keyshortcuts="Alt+s" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9h5l5-5v16l-5-5H2zM16 8q4 4 0 8m3-11q7 7 0 14"/><path class="g-slash" d="M2 2l20 20"/></svg></button>
@@ -18,23 +24,19 @@
       <section data-map>
         <div class="g-hero">
           <div class="g-brand"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="16"/><path d="m24 0 4 20 20 4-20 4-4 20-4-20-20-4 20-4Z" fill="currentColor"/><path d="M8 8l32 32M40 8 8 40"/></svg>Verwrity</div>
-          <h1>Creativity Gym</h1>
+          <h1 data-region aria-live="polite"></h1>
           <div class="g-actions">
-            <button data-random class="g-gold"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l15-9Z" fill="currentColor"/></svg>Just get me writing</button>
-            <button data-mood>How are you feeling? <span>⌄</span></button>
+            <button data-random class="g-gold">▶ Just get me writing</button>
+            <button data-mood>How are you feeling?</button>
+            <button data-galaxy>My galaxy</button>
           </div>
         </div>
-        <div class="g-games">
-          <div class="g-worlds">
-            {% for game, category in [('Five Words', 'Quick fire'), ('Character in a Flash', 'Character creation'), ('Into the Void', 'Freewriting')] %}
-            <button data-game="{{ loop.index0 }}">
-              <span class="g-art"></span>
-              <span class="g-type">{{ category }}</span>
-              <span class="g-name">{{ game }}</span>
-            </button>
-            {% endfor %}
-          </div>
-        </div>
+        <nav aria-label="Regions" class="g-sector">
+          <button data-west aria-label="Previous region">←</button>
+          <span data-coordinates></span>
+          <button data-east aria-label="Next region">→</button>
+        </nav>
+        <div class="g-worlds"></div>
       </section>
       <section data-play hidden>
         <div class="g-prompt">
@@ -60,6 +62,7 @@
       </section>
     </div>
     <div data-wake hidden><button data-reread aria-keyshortcuts="Alt+r" title="Read last stop (Alt+R)"></button><div data-reward></div></div>
+    <div data-temporary hidden role="status">Prompt history is only available on this page.</div>
     <div class="g-foot"><span>Recent lasts until you leave or reload this page. Love it to keep it.</span><button data-clear-exit>Clear and return</button></div>
   </div>
   <dialog data-drawer aria-labelledby="gym-panel-title">
@@ -67,10 +70,11 @@
     <div data-options hidden>
       <button data-fade aria-pressed="false">Fade lines</button>
       <button data-sprint>60s sprint</button><button data-blank>Blank page</button>
+      <button data-favourite aria-keyshortcuts="Alt+f"></button>
       <button data-deal>New prompt</button><button data-classic aria-pressed="false">Classic four</button>
     </div>
     <div data-panel></div>
-    <p data-keys hidden>Alt+B novel exercise · Alt+G back to novel<br>Alt+S sound · Alt+M motion · Alt+H history<br>Alt+R read last stop · Alt+L love last stop</p>
+    <p data-keys hidden>Alt+T star map · Alt+B novel exercise · Alt+G back to novel<br>Alt+S sound · Alt+M motion · Alt+H history<br>Alt+R read last stop · Alt+L love last stop</p>
   </dialog>
 </dialog>
 <script type="module" src="{{ url_for('static', filename='gym.js') }}"></script>

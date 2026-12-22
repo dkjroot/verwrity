@@ -29,7 +29,8 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || "playwright");
     const checkFocus=async()=>assert(await input.evaluate(el=>el===document.activeElement));
     const answer=async value=>{ await checkFocus(); await write(value); await press("Enter"); };
     const toCharacter=async()=>{
-      for (let i=0;i<5 && await gym.getAttribute("data-mode-id")!=="1";i++) await press("Control+Enter");
+      await press("Alt+t");
+      await press("2");
       assert.equal(await gym.getAttribute("data-mode-id"),"1");
     };
     const returned=async()=>{

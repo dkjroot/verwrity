@@ -1,23 +1,9 @@
 /* Exercise the real local archive and simulate a missing acknowledgement. */
 const assert = require("node:assert/strict");
-const fs = require("node:fs");
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 
 (async () => {
-  const deckSource = fs.readFileSync("verwrity/web/static/gym-decks.js");
-  const { shuffleBag } = await import("data:text/javascript;base64," + deckSource.toString("base64"));
-  const draw = shuffleBag([0,1,2]);
-  let last;
-  for (let i = 0; i < 50; i++) {
-    const turns = [draw(),draw(),draw()];
-    assert.notEqual(turns[0],last);
-    last = turns[2];
-    assert.deepEqual(turns.sort(),[0,1,2]);
-  }
-  for (const first of [0,1,2]) {
-    const next = shuffleBag([0,1,2],first);
-    assert.deepEqual([first,next(),next()].sort(),[0,1,2]);
-  }
+  // Pure shuffle and rotation checks live in gym-catalogue.cjs.
   const browser = await chromium.launch({ headless:true, channel:process.env.BROWSER_CHANNEL || undefined });
   try {
     const page = await browser.newPage({ viewport:{width:1440,height:900} });
@@ -90,7 +76,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
       assert(await gym.getAttribute("data-flying"));
       trip.push(await mode());
     }
-    assert.deepEqual(trip.sort(),["0","1","2"]);
+    assert.equal(new Set(trip).size,3);
     assert.equal(await page.evaluate(() => window.gymNotes),1);
     await press("Alt+m");
     assert.equal(await get("motion").getAttribute("aria-pressed"),"false");
@@ -105,7 +91,8 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
     await press("Escape");
     await activate(get("panel").getByText("Star map",{exact:true}));
     await activate(get("mood"));
-    await activate(get("panel").locator("button").nth(1));
+    await activate(get("panel").locator("button").nth(0));
+    await game(1);
     assert.equal(await get("question").innerText(),"Character name");
     await press("Escape");
     await activate(get("classic"));
@@ -140,14 +127,9 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
     await press("Escape");
     assert(await writing.evaluate(el => el === document.activeElement));
     await writing.press("Control+Enter");
-    assert.deepEqual(["1",second,await mode()].sort(),["0","1","2"]);
+    assert.equal(new Set(["1",second,await mode()]).size,3);
     assert(await gym.getAttribute("data-flying"));
-    if (await mode() !== "0") {
-      await game(1);
-      await writing.press("Control+Enter");
-      if (await mode() !== "0") await writing.press("Control+Enter");
-    }
-    assert.equal(await gym.getAttribute("data-flying"),"Five Words");
+    await game(0);
     await writing.press("x");
     assert.equal(await writing.inputValue(),"x");
     assert.equal(await gym.getAttribute("data-flying"),null);
@@ -160,9 +142,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
     await writing.dispatchEvent("keydown",{key:"Enter",repeat:true});
     await writing.dispatchEvent("keydown",{key:"Enter",isComposing:true});
     assert.equal(await get("prev").count(),0);
-    await game(1);
-    await writing.press("Control+Enter");
-    if (await mode() !== "2") await writing.press("Control+Enter");
+    await game(2);
     assert.equal(await mode(),"2");
     await page.waitForFunction(() => !document.querySelector("#gym").hasAttribute("data-flying"));
     assert(await writing.evaluate(el => el === document.activeElement));

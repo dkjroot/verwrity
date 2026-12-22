@@ -113,7 +113,7 @@ export function exerciseHistory(project, celebrate) {
         list.textContent = entries.length ? "" : "Nothing loved yet.";
         for (const entry of entries) {
           const item = add(list,"details","");
-          add(item,"summary",entry.title);
+          add(item,"summary","♥ "+entry.title);
           add(item,"pre",entry.text).dir = "auto";
           controls(add(item,"div",""),{...entry,saved:true});
         }

@@ -40,7 +40,7 @@ function material(uniforms, shader, options = {}) {
     uniforms, vertexShader:vertex,
     fragmentShader: `
       varying vec3 p, n, eye;
-      uniform float time, pulse;
+      uniform float time, pulse, scenery;
       uniform vec3 tint;
       ${noise}
       void main(){ ${shader} }
@@ -59,13 +59,29 @@ export function nebula(uniforms) {
     float veins=pow(max(0.,dust+.25*gas-.19),3.)*band;
     vec3 ink=mix(vec3(.17,.24,.59),tint,gas);
     vec3 sky=vec3(.008,.015,.05)+ink*(.14*gas+veins*3.2)+vec3(.31,.23,.36)*veins;
+    if (scenery>.5 && scenery<1.5) {
+      float y=d.y-.16*sin(d.x*6.+time*.15)-.05*noise3(q*3.)+.22;
+      float curtain=pow(noise3(vec3(d.x*90.,q.z*2.,time*.1)),2.);
+      sky=sky*.64+mix(vec3(.03,.9,.61),vec3(.56,.3,.93),smoothstep(.0,.3,y))*
+          exp(-abs(y)*6.)*smoothstep(-.024,.01,y)*(.28+curtain);
+    } else if (scenery>1.5) {
+      sky=sky*.42+vec3(.0,.22,.14)*gas*gas;
+    }
     gl_FragColor=vec4(sky,1.);
   `,{side:T.BackSide,depthWrite:false}));
 }
 
 // Colours in display space, shared with the trail and particle shaders.
 export const palette = [[1,.39,.075],[.69,.39,1],[.08,.79,1],
-  [1,.37,.57],[.24,1,.74],[1,.72,.34],[.76,.61,1],[.35,.82,1]];
+  [1,.37,.57],[.24,1,.74],[1,.72,.34],[.76,.61,1],[.35,.82,1],
+  [1,.2,.055],[.12,.98,.87],[1,.63,.11],[.93,.13,.42],[.5,.86,1],
+  [.92,.57,.2],[.4,.43,1],[.18,.98,.56],[1,.49,.81],[.6,.45,.96],
+  [.93,.95,1],[.41,1,.74],[.77,.94,.15],[.88,.3,.08],[.13,.34,.98],[1,.54,.59],
+  [.77,.09,1],[.07,.8,1],[.38,.94,.9],[.21,.46,1],[1,.72,.07],[.22,.97,.44],
+  [.87,.05,.08],[.62,.4,.71],
+  [.13,.55,1],[.04,.42,.25],[.75,.32,.83],[.32,.13,.51],
+  [.35,.55,.81],[.16,.79,.79],[.76,.57,.38],[.55,.31,.88],
+  [.61,.82,.3],[.1,.37,.65],[1,.27,.49],[.39,.73,1]];
 
 const planet = `
   vec3 normal=normalize(n);
@@ -119,9 +135,9 @@ const additive = {transparent:true, blending:T.AdditiveBlending, depthWrite:fals
 
 // Two bodies share an orbit. On each new line the speaker's world brightens
 // and the partner recedes. The text and its hit targets remain stationary.
-function binary(shared) {
+function binary(shared, triple, root) {
   const group = new T.Group();
-  const pair = [1,3].map(id=>{
+  const pair = (triple ? [1,3,4] : [1,3]).map(id=>{
     const uniforms = {...shared,tint:{value:new T.Vector3(...palette[id])}};
     const body = new T.Group();
     body.add(new T.Mesh(new T.SphereGeometry(1,56,32),material(uniforms,planet)));
@@ -145,12 +161,23 @@ function binary(shared) {
     ringMesh.position.z=id===1 ? .08 : -.08;
     orbit.add(ringMesh);
   }
+  const spin=[0,0,0];
+  if (triple) root.addEventListener("gym-spin",()=>{ spin[Number(root.dataset.spin)]=1; });
   let emphasis=0, last=0;
   return {group,update(t,turn,still) {
     emphasis=still ? turn : turn+(emphasis-turn)*Math.exp(-8*(t-last));
+    const dt=t-last;
     last=t;
     orbit.rotation.z=.35+.1*Math.sin(t*.6);
     pair.forEach((body,i)=>{
+      if (triple) {
+        spin[i]=still ? 0 : Math.max(0,spin[i]-dt*1.4);
+        const a=2.0944*i+1.57+.13*Math.sin(t*.44);
+        body.position.set(Math.cos(a)*1.01,Math.sin(a)*.85,Math.sin(spin[i]*Math.PI)*.6);
+        body.rotation.y=t*.22+spin[i]*Math.PI*2;
+        body.scale.setScalar(.53+.11*Math.sin(spin[i]*Math.PI));
+        return;
+      }
       const side=i ? 1 : -1;
       const active=i ? emphasis : 1-emphasis;
       body.position.set(.77*side,side*(.28+.12*Math.sin(t*.52)),active*.37-.2);
@@ -160,10 +187,10 @@ function binary(shared) {
   }};
 }
 
-export function world(id, shared) {
-  if (id === 6) return binary(shared);
+export function world(id, shared, root) {
+  if ([6,11,14].includes(id)) return binary(shared,id===14,root);
   const uniforms = {...shared, tint:{value:new T.Vector3(...palette[id])}};
-  const defines = id === 0 ? {SUN:1} : id === 2 ? {VOID:1} : {};
+  const defines = id === 0 ? {SUN:1} : [2,8,18,19,22,33,35].includes(id) ? {VOID:1} : {};
   const group = new T.Group();
   const globe = new T.Mesh(new T.SphereGeometry(1,80,48),material(uniforms,planet,{defines}));
   globe.rotation.z = -.24;
@@ -206,7 +233,7 @@ export function world(id, shared) {
   }
   belt.add(rocks);
   const moons = new T.Group();
-  if (id !== 2) {
+  if (![2,8,22].includes(id)) {
     const lunar = material(uniforms,`
       float light=max(0.,dot(normalize(n),normalize(vec3(-1.,.7,.1))));
       float rock=clouds(p*7.);

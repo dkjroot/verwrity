@@ -61,6 +61,14 @@ class GymTest(unittest.TestCase):
                                          "viewpoint":"Rae","narrator":"Lee"})
         self.assertEqual(project, before)
 
+    def test_gym_games_round_trip_separately(self):
+        from verwrity.project.exercises import GAMES
+        for game in sorted(GAMES):
+            with self.subTest(game=game):
+                self.assertEqual(self.post(id=str(uuid4()),game=game,text=game+" answer").status_code,200)
+        self.assertCountEqual([s["text"] for s in self.shelf.loved()],[game+" answer" for game in GAMES])
+        self.assertEqual(self.post(game="Unknown game").status_code,400)
+
     def test_homeward_rounds_are_independent(self):
         draft = self.drafts.latest(self.novel.project_id).path
         before = self.named.read_bytes(), draft.read_bytes()

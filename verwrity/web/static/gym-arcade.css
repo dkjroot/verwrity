@@ -1,0 +1,20 @@
+#gym[data-mode-id="8"] { --accent:#ffbca0; }
+#gym[data-mode-id="9"] { --accent:#a3ffea; }
+#gym[data-mode-id="10"] { --accent:#ffda97; }
+#gym[data-blind-writing] textarea {
+  color:transparent; -webkit-text-fill-color:transparent; text-shadow:none;
+  caret-color:var(--ice);
+}
+#gym[data-blind-writing] textarea::placeholder { -webkit-text-fill-color:#d2d8e6; }
+#gym[data-blind-writing] [data-play] [data-blind] { color:var(--accent); }
+#gym [data-arcade] {
+  display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 18px; margin-top:12px;
+  color:var(--accent); font:500 clamp(1rem,1.25vw,1.3rem)/1.4 "Segoe UI",system-ui,sans-serif;
+}
+#gym [data-arcade-count] { color:#f4f8ff; font-variant-numeric:tabular-nums; }
+#gym [data-play] .g-helm [data-jump] { color:var(--accent); }
+#gym .g-prompt:has([data-arcade]:not([hidden])) .g-ink { margin-top:14px; }
+@media (max-width:700px), (max-height:640px) {
+  #gym [data-arcade] { font-size:15px; line-height:1.2; margin-top:7px; }
+  #gym .g-prompt:has([data-arcade]:not([hidden])) textarea { height:23vh; }
+}

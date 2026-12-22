@@ -26,7 +26,7 @@ canvas.g-landing { position:fixed; inset:0; width:100%; height:100%; pointer-eve
 }
 #gym[data-mode-id="0"] { --accent:#ffba74; }
 #gym[data-mode-id="1"] { --accent:#e4beff; }
-#gym[data-mode-id="2"] { --accent:var(--ice); }
+#gym[data-free] { --accent:var(--ice); }
 #gym[data-mode-id="3"], #gym[data-mode-id="6"][data-turn="1"] { --accent:#ffabc1; }
 #gym[data-mode-id="4"] { --accent:#97ffda; }
 #gym[data-mode-id="5"] { --accent:#ffda97; }
@@ -63,7 +63,7 @@ canvas.g-landing { position:fixed; inset:0; width:100%; height:100%; pointer-eve
 #gym .g-bar [aria-pressed] { padding:10px; }
 #gym [aria-pressed="true"] .g-slash { display:none; }
 #gym .g-content { flex:1; display:grid; grid-template-columns:minmax(0,1fr); align-items:center; padding-block:26px; }
-#gym [data-map] { display:flex; flex-direction:column; height:100%; gap:5vh; }
+#gym [data-map] { display:flex; flex-direction:column; height:100%; gap:2vh; }
 #gym .g-hero { margin-block:auto; }
 #gym .g-brand, #gym .g-rule, #gym .g-type {
   text-transform:uppercase; font-size:.76rem; letter-spacing:.22em; font-weight:700; color:var(--accent);
@@ -83,17 +83,19 @@ canvas.g-landing { position:fixed; inset:0; width:100%; height:100%; pointer-eve
   text-shadow:0 1px 5px #020617; font-weight:500;
 }
 #gym .g-stage button:is(:hover,:focus-visible) { color:var(--accent); text-shadow:0 0 12px var(--accent); }
+#gym .g-stage button:focus-visible { outline:none; text-decoration:underline; text-underline-offset:6px; text-decoration-thickness:1px; }
+#gym [data-progress] button:focus-visible::before { outline:2px solid var(--ice); outline-offset:5px; }
 #gym .g-hero button { padding:8px 8px 8px 0; }
 #gym .g-hero .g-gold { color:var(--accent); font-size:1.32rem; gap:16px; margin-right:1.6rem; }
 #gym .g-rule { margin-bottom:17px; }
 #gym .g-rule::before { content:""; width:7px; height:7px; background:currentColor; transform:rotate(45deg); box-shadow:0 0 12px currentColor; }
 #gym .g-rule::after { content:""; height:1px; background:linear-gradient(90deg,currentColor,transparent); flex:1; opacity:.45; }
 #gym .g-worlds {
-  position:relative; display:grid; grid-template-columns:repeat(3,minmax(0,1fr));
+  position:relative; display:grid; grid-template-columns:repeat(var(--worlds),minmax(0,1fr));
   isolation:isolate; align-items:end; padding-top:clamp(24px,7vh,94px);
 }
 #gym [data-game="0"] { --accent:#ffd09a; }
-#gym [data-game="1"] { --accent:#e5bfff; bottom:clamp(24px,7vh,94px); }
+#gym [data-game]:nth-child(2) { --accent:#e5bfff; bottom:clamp(24px,7vh,94px); }
 #gym [data-game="2"] { --accent:var(--ice); }
 #gym .g-worlds button, #gym .g-worlds button:hover:not(:disabled) {
   background:none; box-shadow:none; border:0; padding:0 4px; gap:7px; flex-direction:column;
@@ -115,7 +117,7 @@ canvas.g-landing { position:fixed; inset:0; width:100%; height:100%; pointer-eve
 #gym .g-content { position:relative; }
 #gym [data-play] { text-shadow:0 2px 8px #000; }
 #gym .g-prompt { width:min(43vw,920px); }
-#gym[data-mode-id="2"] .g-prompt { width:min(58vw,1040px); }
+#gym[data-free] .g-prompt { width:min(58vw,1040px); }
 #gym .g-rule { margin-bottom:25px; font-weight:600; letter-spacing:.26em; }
 #gym .g-rule::before { width:10px; height:10px; }
 #gym .g-rule::after { display:none; }
@@ -126,7 +128,7 @@ canvas.g-landing { position:fixed; inset:0; width:100%; height:100%; pointer-eve
   font-size:clamp(2.2rem,4.1vw,5.4rem); line-height:1.1; color:#fff9ef;
   text-shadow:0 2px 12px #07051c,0 3px 44px #0b021a; text-wrap:balance;
 }
-#gym[data-mode-id="2"] [data-question] { font-size:clamp(1.7rem,2.9vw,4rem); }
+#gym[data-free] [data-question] { font-size:clamp(1.7rem,2.9vw,4rem); }
 #gym [data-question], #gym [data-context], #gym [data-previous-line] { overflow-wrap:anywhere; }
 #gym [data-context] {
   color:var(--accent); font:400 clamp(18px,1.65vw,28px)/1.35 Georgia,serif;
@@ -148,7 +150,7 @@ canvas.g-landing { position:fixed; inset:0; width:100%; height:100%; pointer-eve
   opacity:0; transition:opacity .3s;
 }
 #gym .g-ink:focus-within::before { opacity:1; }
-#gym:not([data-mode-id="2"]) .g-ink:has(textarea:placeholder-shown)::after {
+#gym:not([data-free]) .g-ink:has(textarea:placeholder-shown)::after {
   content:"✦"; position:absolute; top:50%; right:calc(100% + 15px); translate:0 -50%; pointer-events:none;
   font-size:30px; color:#fff9ea; text-shadow:0 0 8px var(--accent),0 0 30px var(--accent);
   animation:orbitPulse 1.6s infinite alternate;
@@ -162,11 +164,11 @@ canvas.g-landing { position:fixed; inset:0; width:100%; height:100%; pointer-eve
   scrollbar-width:thin; scrollbar-color:var(--accent) transparent;
 }
 #gym textarea::placeholder { color:#d2d8e6; opacity:.67; font-size:.72em; font-style:italic; text-shadow:0 2px 6px #000; }
-#gym[data-mode-id="2"] textarea {
+#gym[data-free] textarea {
   font:400 clamp(1.35rem,1.9vw,2rem)/1.56 Georgia,serif; color:#f5fcff;
   height:36vh; min-height:7rem; max-height:none; text-shadow:0 1px 6px #000;
 }
-#gym[data-mode-id="2"] textarea::placeholder { font-size:1em; }
+#gym[data-free] textarea::placeholder { font-size:1em; }
 #gym [data-progress] {
   position:absolute; width:36vw; right:1.7vw; top:63%; height:16%;
   color:var(--accent);
@@ -214,6 +216,32 @@ canvas.g-landing { position:fixed; inset:0; width:100%; height:100%; pointer-eve
 #gym .g-actions strong { color:#ffb9ca; animation:heart .55s ease-out; }
 @keyframes heart { 40% { transform:scale(1.18); text-shadow:0 0 22px #ff679b; } }
 #gym .g-error { color:#ffd3ba; padding-top:12px; }
+#gym .g-sector { display:flex; justify-content:center; align-items:center; color:var(--gold); gap:14px;
+  text-transform:uppercase; letter-spacing:.17em; font-size:.78rem; }
+#gym .g-sector button { color:inherit; font-size:1.6rem; padding:4px 14px; }
+#gym .g-worlds { align-items:start; padding-top:4vh; }
+#gym .g-worlds button:nth-child(2) { bottom:3vh; }
+#gym .g-worlds button:nth-child(4) { bottom:2vh; }
+#gym .g-worlds .g-name { font-size:clamp(1.2rem,2.1vw,2.4rem); }
+#gym .g-worlds button:focus-visible .g-name { color:var(--ice); }
+#gym .g-worlds button:focus-visible .g-art { box-shadow:0 0 30px var(--accent); }
+#gym .g-worlds button { min-width:0; }
+#gym .g-worlds .g-name { overflow-wrap:anywhere; }
+#gym .g-bar { flex-wrap:wrap; }
+#gym .g-rule { flex-wrap:wrap; }
+@media(max-width:500px) {
+  #gym .g-stage .g-bar [data-expeditions] { font-size:0; gap:0; }
+  #gym .g-stage .g-bar [data-expeditions]::after { content:"Alt+E"; font-size:13px; }
+}
+#gym [data-temporary] { font-size:14px; color:var(--gold); }
+#gym [data-progress]:has(:nth-child(7)) span { display:none; }
+#gym [data-progress]:has(:nth-child(7)) button { width:28px; height:32px; }
+@media(max-width:700px) {
+  #gym .g-worlds:has(button:nth-child(4)) { grid-template-columns:1fr 1fr; gap:14px; }
+  #gym .g-worlds .g-name { font-size:1rem; }
+  #gym .g-sector { letter-spacing:.04em; gap:5px; }
+  #gym .g-worlds .g-art { width:min(17vw,90px); }
+}
 /* Let the camera move into the menu. Keep the real writing surface mounted
    behind it, including its scroll position and selection. */
 #gym[data-overlay] .g-stage { opacity:0; pointer-events:none; }
@@ -245,6 +273,14 @@ canvas.g-landing { position:fixed; inset:0; width:100%; height:100%; pointer-eve
 #gym [data-options] { display:flex; gap:18px; flex-wrap:wrap; margin-bottom:18px; }
 #gym [data-options] button { font:500 1rem system-ui; color:var(--ice); }
 #gym [data-options] [aria-pressed="true"]::before { content:"✓"; color:var(--accent); }
+#gym[data-overlay="expeditions"] [data-panel] button {
+  display:flex; font:400 clamp(1.16rem,2.3vw,2.3rem)/1.35 Georgia,serif;
+  text-align:left; align-items:baseline; gap:18px;
+}
+#gym[data-overlay="expeditions"] [data-panel] small {
+  flex:none; font:500 .85rem system-ui; color:var(--gold);
+}
+#gym .g-stage .g-bar [data-expeditions] { font-size:13px; color:var(--ice); }
 #gym [data-panel] p, #gym [data-keys], #gym .g-tabs span {
   color:#c1d2eb; font-size:.95rem; line-height:1.6; text-shadow:0 1px 6px #000;
 }
@@ -294,7 +330,7 @@ canvas.g-landing { position:fixed; inset:0; width:100%; height:100%; pointer-eve
   #gym .g-ink::after { display:none; }
   #gym { --pad:20px; }
   #gym [data-play] { display:flex; flex-direction:column-reverse; gap:4vh; }
-  #gym .g-prompt, #gym[data-mode-id="2"] .g-prompt { width:100%; }
+  #gym .g-prompt, #gym[data-free] .g-prompt { width:100%; }
   #gym .g-content { align-items:end; }
   #gym [data-progress] { position:relative; top:auto; right:auto; width:80%; margin:14vh auto 32px; height:7vh; }
   #gym [data-progress] span { width:20vw; }
@@ -303,8 +339,8 @@ canvas.g-landing { position:fixed; inset:0; width:100%; height:100%; pointer-eve
   #gym .g-rule, #gym .g-ink { margin-bottom:10px; }
   #gym .g-ink { margin-top:15px; }
   #gym [data-question] { font-size:clamp(1.7rem,6vw,2.5rem); }
-  #gym[data-mode-id="2"] .g-prompt { padding-top:19vh; }
-  #gym[data-mode-id="2"] textarea { height:28vh; }
+  #gym[data-free] .g-prompt { padding-top:19vh; }
+  #gym[data-free] textarea { height:28vh; }
   #gym .g-bar { gap:6px; }
   #gym .g-bar button, #gym .g-bar [aria-pressed] { font-size:13px; padding:8px; gap:5px; }
   #gym .g-hero button { padding-inline:15px; min-height:46px; }
@@ -319,7 +355,7 @@ canvas.g-landing { position:fixed; inset:0; width:100%; height:100%; pointer-eve
   #gym { --pad:14px; }
   #gym .g-name { font-size:clamp(1rem,3.6vw,1.4rem); }
   #gym .g-worlds { align-items:start; padding-top:34px; }
-  #gym [data-game="1"] { bottom:32px; }
+  #gym [data-game]:nth-child(2) { bottom:32px; }
   #gym .g-art { width:clamp(62px,21vw,110px); }
   #gym .g-type { display:none; }
   #gym .g-bar [data-games] { margin-left:0; font-size:12px; }

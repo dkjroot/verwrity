@@ -1,3 +1,7 @@
+import { arcadeEffects } from "./gym-arcade-space.js";
+import { bossEffects } from "./gym-boss-space.js";
+import { atmosphereEffects } from "./gym-atmosphere-space.js";
+import { freeWriting } from "./gym-decks.js";
 import * as T from "./three.bundle.js";
 import { world, nebula, palette } from "./gym-worlds.js";
 
@@ -21,7 +25,7 @@ function stardust(uniforms) {
     uniforms,transparent:true,depthWrite:false,blending:T.AdditiveBlending,
     vertexShader:`
       attribute vec2 seed;
-      uniform float time, speed, pulse, pixels, travel;
+      uniform float time, speed, pulse, pixels, travel, scenery;
       varying float light, tail, tone;
       void main(){
         vec3 p=position;
@@ -34,6 +38,11 @@ function stardust(uniforms) {
         tone=seed.y;
         tail=1.+speed*5.;
         gl_PointSize=min(96.,(1.2+pow(seed.x,7.)*6.)*near*tail*pixels*(1.+pulse*.55));
+        if(scenery>1.5 && seed.x>.91){
+          tone=1.7;
+          light*=2.;
+          gl_PointSize*=2.4;
+        }
         gl_Position=projectionMatrix*mv;
       }`,
     fragmentShader:`
@@ -49,7 +58,7 @@ function stardust(uniforms) {
 
 // Short-lived, additive points. Store only positions and colours, never text.
 // Project from the real caret through a raised arc to the chosen star.
-function sparks(scene, camera, canvas) {
+function sparks(scene, camera, canvas,root) {
   const count=480;
   const geometry=new T.BufferGeometry();
   const positions=new T.Float32BufferAttribute(new Float32Array(count*3),3);
@@ -82,7 +91,7 @@ function sparks(scene, camera, canvas) {
     burst(t,id,x,y,n,target) {
       for (let i=0;i<n;i++) {
         const a=Math.random()*tau, v=Math.random()*(target ? 26 : n>10 ? 210 : 44);
-        events.push({x,y,t,dx:Math.cos(a)*v,dy:Math.sin(a)*v,colour:palette[id] || palette[0],
+        events.push({x,y,t,dx:Math.cos(a)*v,dy:Math.sin(a)*v,colour:palette[[id,7,0,4][root.dataset.trail]] || palette[0],
           duration:target ? .43+i*.004 : .27+Math.random()*.52, target});
       }
       if (events.length>count) events=events.slice(-count);
@@ -109,13 +118,33 @@ export function universe(root,canvas,context) {
   const renderer=new T.WebGLRenderer({canvas,context,antialias:false,alpha:false});
   const scene=new T.Scene();
   const camera=new T.PerspectiveCamera(fov,1,.06,125);
-  const uniforms={time:{value:0},pulse:{value:0},speed:{value:0},pixels:{value:1},travel:{value:0},
+  const uniforms={scenery:{value:0},time:{value:0},pulse:{value:0},speed:{value:0},pixels:{value:1},travel:{value:0},
     tint:{value:new T.Vector3(...palette[2])}};
-  const worlds=palette.map((_,i)=>world(i,uniforms));
+  const worlds=new Map();
+  function load(id) {
+    if (worlds.has(id)) return;
+    const body=world(id,uniforms,root);
+    worlds.set(id,body);
+    scene.add(body.group);
+  }
+  const arcadeDraw=arcadeEffects(root,scene,camera,canvas);
+  const bossDraw=bossEffects(root,scene,camera,canvas);
+  const atmosphereDraw=atmosphereEffects(root,scene,camera,canvas);
+  const discoveries=new T.InstancedMesh(new T.IcosahedronGeometry(.038,1),
+    new T.MeshBasicMaterial({color:0xffdc90}),2048);
+  const star=new T.Object3D();
+  for (let i=0;i<2048;i++) {
+    const a=i*2.39996, r=.8+Math.sqrt(i%128)*.135;
+    star.position.set(Math.cos(a)*r,Math.sin(a)*r,Math.sin(a*7)*.32);
+    star.scale.setScalar(.56+.7*Math.cos(a)**2);
+    star.updateMatrix();
+    discoveries.setMatrixAt(i,star.matrix);
+  }
+  scene.add(discoveries);
   const sky=nebula(uniforms);
   const dust=stardust(uniforms);
-  const trail=sparks(scene,camera,canvas);
-  scene.add(sky,dust,...worlds.map(w=>w.group));
+  const trail=sparks(scene,camera,canvas,root);
+  scene.add(sky,dust);
   const mapNodes = () => [...root.querySelectorAll(root.dataset.overlay ? "[data-planet]" : ".g-art")];
   const path=new T.Line(new T.BufferGeometry(),new T.LineBasicMaterial({
     color:0xffcf92,transparent:true,opacity:.57,blending:T.AdditiveBlending,
@@ -147,12 +176,12 @@ export function universe(root,canvas,context) {
   chain.frustumCulled=false;
   scene.add(chain);
   function constellation(id,map) {
-    chain.visible=id!==2;
+    chain.visible=!freeWriting(id);
     if (!chain.visible) return;
     if (id==null) {
       chain.material.color.set(0xffcf92);
       map.forEach(({id},i)=>{
-        const {position}=worlds[id].group;
+        const {position}=worlds.get(id).group;
         links.setXYZ(i,position.x,position.y,0);
       });
       links.needsUpdate=true;
@@ -179,7 +208,7 @@ export function universe(root,canvas,context) {
     if (renderer.getPixelRatio()!==scale) renderer.setPixelRatio(scale);
     if (canvas.width!==Math.floor(w*scale) || canvas.height!==Math.floor(h*scale)) renderer.setSize(w,h,false);
   }
-  function draw({elapsed,mode,flight,pulse,yaw,pitch,still,home=0}) {
+  function draw({elapsed,mode,flight,pulse,yaw,pitch,still,approach,home=0}) {
     if (!w || !h || context.isContextLost()) return;
     const overlay = root.dataset.overlay;
     const map = (overlay === "bridge" || (!overlay && mode == null)) ? mapNodes().map((node,i)=>({
@@ -193,9 +222,14 @@ export function universe(root,canvas,context) {
     const u=(1-Math.cos(Math.PI*t))/2;
     const bank=Math.sin(u*Math.PI);
     const compact=w<=850 || h<=590;
-    const free=flight ? (flight.from===2 ? 1-u : 0)+(mode===2 ? u : 0) : Number(mode===2);
-    const aimX=compact ? .5 : .765+.085*free;
-    const aimY=compact ? .215 : .37+.07*free;
+    const free=flight ? (freeWriting(flight.from) ? 1-u : 0)+(freeWriting(mode) ? u : 0) : Number(freeWriting(mode));
+    let aimX=compact ? .5 : .765+.085*free;
+    let aimY=compact ? .215 : .37+.07*free;
+    if (approach) {
+      const {rect,progress}=approach;
+      aimX=aimX*progress+(rect.x+rect.width/2)/w*(1-progress);
+      aimY=aimY*progress+(rect.y+rect.height/2)/h*(1-progress);
+    }
     const distance=radius+bank*Math.max(8,14*h/w-5);
     const travel=span*u;
     camera.setViewOffset(w,h,(.5-aimX)*w*(1-bank),(.5-aimY)*h*(1-bank),w,h);
@@ -211,8 +245,9 @@ export function universe(root,canvas,context) {
     if (previousFlight && previousFlight!==flight) origin=(origin+span)%54;
     previousFlight=flight;
     uniforms.travel.value=origin+travel;
+    uniforms.scenery.value=Number(root.dataset.sky||0);
     uniforms.time.value=elapsed;
-    uniforms.speed.value=bank+home;
+    uniforms.speed.value=bank+home+(approach ? .68*Math.sin(approach.progress*Math.PI) : 0);
     uniforms.pulse.value=pulse;
     uniforms.tint.value.set(...palette[mode ?? 2]);
     path.visible=!!flight;
@@ -220,6 +255,9 @@ export function universe(root,canvas,context) {
       uniforms.tint.value.lerp(new T.Vector3(...palette[flight.from]),1-u);
       ship.position.set(travel,-bank*.64,bank*4);
     }
+    if (mode==null) map.forEach(item=>load(item.id));
+    else load(mode);
+    if (flight) load(flight.from);
     worlds.forEach(({group,update},id)=>{
       group.visible=mode==null ? map.some(item=>item.id===id) : id===mode || id===flight?.from;
       if (!group.visible) return;
@@ -230,14 +268,26 @@ export function universe(root,canvas,context) {
         group.scale.setScalar(r.width*.5*height/h);
       } else {
         const size=compact ? Math.min(.46,w/h*.65) : Math.min(1,w/h*.69);
-        group.scale.setScalar(size*(id===2 ? .84 : 1));
+        const targetSize=size*(freeWriting(id) ? .84 : 1);
+        group.scale.setScalar(!approach ? targetSize :
+          targetSize*approach.progress+approach.rect.width*.5*height/h*(1-approach.progress));
         group.position.set(flight && id===mode ? span : 0,0,0);
       }
     });
-    if (flight || (overlay && mode != null) || (overlay && w<701)) chain.visible=false;
+    const travelling = flight || approach || home || overlay;
+    if (approach || flight || (overlay && mode != null) || (overlay && w<701)) chain.visible=false;
     else constellation(mode,map);
     if (still) trail.clear();
     trail.draw(elapsed);
+    discoveries.visible=overlay==="galaxy";
+    if (discoveries.visible) {
+      discoveries.count=Math.min(2048,Number(root.dataset.stars));
+      discoveries.rotation.set(.65,.1,elapsed*.11);
+      discoveries.scale.setScalar(compact ? Math.min(.46,w/h*.65) : .94);
+    }
+    arcadeDraw(elapsed,travelling,still);
+    bossDraw(elapsed,travelling,still);
+    atmosphereDraw(elapsed,travelling,still);
     renderer.render(scene,camera);
   }
   return {draw,resize,burst:trail.burst,clear:trail.clear};
