@@ -3,6 +3,10 @@ Reviewed 20 October 2026. Dependencies installed separately are not relicensed
 as Verwrity code. Keep their full notices and any required corresponding source
 when distributing them or a bundled runtime.
 
+The Creativity Gym uses Three.js 0.188.0 (MIT).
+Source: https://github.com/mrdoob/three.js
+Full notice: third_party/three-LICENSE.txt
+
 Verwrity includes the following browser editor components:
 
 Tiptap 3.31.3

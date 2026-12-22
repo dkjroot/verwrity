@@ -1,0 +1,233 @@
+import * as T from "./three.bundle.js";
+import { world, nebula, palette } from "./gym-worlds.js";
+
+const tau = Math.PI * 2;
+const radius = 5;
+const fov = 48;
+const height = 2 * radius * Math.tan(fov*Math.PI/360);
+
+// Perspective particles. A star's apparent size and its trail both depend
+// on depth. The camera actually travels through this volume on every jump.
+function stardust(uniforms) {
+  const positions=[], seeds=[];
+  for (let i=0;i<11000;i++) {
+    positions.push(Math.random()*54-27, Math.random()*26-13, Math.random()*34-22);
+    seeds.push(Math.random(),Math.random());
+  }
+  const geometry=new T.BufferGeometry();
+  geometry.setAttribute("position",new T.Float32BufferAttribute(positions,3));
+  geometry.setAttribute("seed",new T.Float32BufferAttribute(seeds,2));
+  return new T.Points(geometry,new T.ShaderMaterial({
+    uniforms,transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+    vertexShader:`
+      attribute vec2 seed;
+      uniform float time, speed, pulse, pixels, travel;
+      varying float light, tail, tone;
+      void main(){
+        vec3 p=position;
+        p.x+=.17*sin(time*.45+seed.y*35.);
+        p.x=mod(p.x+27.-travel,54.)-27.;
+        p.z=mod(p.z+22.+time*.23,34.)-22.;
+        vec4 mv=modelViewMatrix*vec4(p,1.);
+        float near=clamp(8./-mv.z, .32, 3.);
+        light=(.57+.42*sin(seed.x*100.+time*1.8))*(.3+seed.y)*smoothstep(.2,2.,-mv.z);
+        tone=seed.y;
+        tail=1.+speed*5.;
+        gl_PointSize=min(96.,(1.2+pow(seed.x,7.)*6.)*near*tail*pixels*(1.+pulse*.55));
+        gl_Position=projectionMatrix*mv;
+      }`,
+    fragmentShader:`
+      varying float light, tail, tone;
+      void main(){
+        vec2 q=gl_PointCoord-.5;
+        q.y*=tail;
+        float s=max(0.,1.-length(q)*2.);
+        gl_FragColor=vec4(mix(vec3(.53,.76,1.),vec3(1.,.84,.6),tone),light*s*s*2.);
+      }`,
+  }));
+}
+
+// Short-lived, additive points. Store only positions and colours, never text.
+// Project from the real caret through a raised arc to the chosen star.
+function sparks(scene, camera, canvas) {
+  const count=480;
+  const geometry=new T.BufferGeometry();
+  const positions=new T.Float32BufferAttribute(new Float32Array(count*3),3);
+  const colours=new T.Float32BufferAttribute(new Float32Array(count*3),3);
+  geometry.setAttribute("position",positions);
+  geometry.setAttribute("glow",colours);
+  const points=new T.Points(geometry,new T.ShaderMaterial({
+    transparent:true,depthWrite:false,depthTest:false,blending:T.AdditiveBlending,
+    vertexShader:`
+      attribute vec3 glow;
+      varying vec3 colour;
+      void main(){
+        colour=glow;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        gl_PointSize=18.;
+      }`,
+    fragmentShader:`
+      varying vec3 colour;
+      void main(){
+        float a=max(0.,1.-length(gl_PointCoord-.5)*2.);
+        gl_FragColor=vec4(colour,a*a*a);
+      }`,
+  }));
+  points.frustumCulled=false;
+  points.renderOrder=5;
+  scene.add(points);
+  let events=[];
+  return {
+    clear(){ events=[]; },
+    burst(t,id,x,y,n,target) {
+      for (let i=0;i<n;i++) {
+        const a=Math.random()*tau, v=Math.random()*(target ? 26 : n>10 ? 210 : 44);
+        events.push({x,y,t,dx:Math.cos(a)*v,dy:Math.sin(a)*v,colour:palette[id] || palette[0],
+          duration:target ? .43+i*.004 : .27+Math.random()*.52, target});
+      }
+      if (events.length>count) events=events.slice(-count);
+    },
+    draw(time) {
+      events=events.filter(e=>time-e.t<e.duration);
+      const point=new T.Vector3();
+      events.forEach((e,i)=>{
+        const k=(time-e.t)/e.duration, to=e.target;
+        const x=e.x+e.dx*k+(to ? (to.x-e.x)*k : 0);
+        const y=e.y+e.dy*k+(to ? (to.y-e.y)*k-95*Math.sin(k*Math.PI) : 0);
+        point.set(x/canvas.clientWidth*2-1,1-y/canvas.clientHeight*2,.9).unproject(camera);
+        positions.setXYZ(i,point.x,point.y,point.z);
+        const gain=to ? 1-k*k : (1-k)*1.65;
+        colours.setXYZ(i,...e.colour.map(c=>(c+.19)*gain));
+      });
+      geometry.setDrawRange(0,events.length);
+      if (events.length) positions.needsUpdate=colours.needsUpdate=true;
+    },
+  };
+}
+
+export function universe(root,canvas,context) {
+  const renderer=new T.WebGLRenderer({canvas,context,antialias:false,alpha:false});
+  const scene=new T.Scene();
+  const camera=new T.PerspectiveCamera(fov,1,.06,125);
+  const uniforms={time:{value:0},pulse:{value:0},speed:{value:0},pixels:{value:1},travel:{value:0},
+    tint:{value:new T.Vector3(...palette[2])}};
+  const worlds=palette.map((_,i)=>world(i,uniforms));
+  const sky=nebula(uniforms);
+  const dust=stardust(uniforms);
+  const trail=sparks(scene,camera,canvas);
+  scene.add(sky,dust,...worlds.map(w=>w.group));
+  const map=[...root.querySelectorAll(".g-art")];
+  const path=new T.Line(new T.BufferGeometry(),new T.LineBasicMaterial({
+    color:0xffcf92,transparent:true,opacity:.57,blending:T.AdditiveBlending,
+  }));
+  scene.add(path);
+  const span=12;
+  const route=Array.from({length:97},(_,i)=>{
+    const u=i/96;
+    return new T.Vector3(span*u,-Math.sin(Math.PI*u)*.64,Math.sin(Math.PI*u)*4);
+  });
+  path.geometry.setFromPoints(route);
+  const beacons=new T.InstancedMesh(new T.IcosahedronGeometry(.035,1),
+    new T.MeshBasicMaterial({color:0xffda97}),25);
+  route.forEach((p,i)=>{ if (i%4===0) beacons.setMatrixAt(i/4,new T.Matrix4().makeTranslation(p.x,p.y,p.z)); });
+  path.add(beacons);
+  const ship=new T.Mesh(new T.IcosahedronGeometry(.074,2),
+    new T.MeshBasicMaterial({color:0xfff7dc}));
+  path.add(ship);
+
+  // The controls and their text remain native. Connect the map's worlds in
+  // space, or project the answer stars in front of them during a quick game.
+  const progress=root.querySelector("[data-progress]");
+  const chain=new T.Line(new T.BufferGeometry(),new T.LineBasicMaterial({
+    transparent:true,opacity:.48,depthWrite:false,
+  }));
+  const links=new T.Float32BufferAttribute(new Float32Array(5*3),3);
+  chain.geometry.setAttribute("position",links);
+  chain.renderOrder=4;
+  chain.frustumCulled=false;
+  scene.add(chain);
+  function constellation(id) {
+    chain.visible=id!==2;
+    if (!chain.visible) return;
+    if (id==null) {
+      chain.material.color.set(0xffcf92);
+      worlds.forEach(({group},i)=>links.setXYZ(i,group.position.x,group.position.y,0));
+      links.needsUpdate=true;
+      chain.geometry.setDrawRange(0,worlds.length);
+      return;
+    }
+    chain.material.color.setRGB(...palette[id]);
+    const point=new T.Vector3();
+    [...progress.children].forEach((star,i)=>{
+      const r=star.getBoundingClientRect();
+      point.set((r.x+r.width/2)/w*2-1,1-(r.y+r.height/2)/h*2,.88).unproject(camera);
+      links.setXYZ(i,point.x,point.y,point.z);
+    });
+    links.needsUpdate=true;
+    chain.geometry.setDrawRange(0,progress.childElementCount);
+  }
+
+  let w,h,origin=0,previousFlight;
+  function resize() {
+    w=canvas.clientWidth; h=canvas.clientHeight;
+    if (!w || !h) return;
+    const scale=Math.min(devicePixelRatio,1.5,Math.sqrt(1900000/(w*h)));
+    uniforms.pixels.value=scale;
+    if (renderer.getPixelRatio()!==scale) renderer.setPixelRatio(scale);
+    if (canvas.width!==Math.floor(w*scale) || canvas.height!==Math.floor(h*scale)) renderer.setSize(w,h,false);
+  }
+  function draw({elapsed,mode,flight,pulse,yaw,pitch,still}) {
+    if (!w || !h || context.isContextLost()) return;
+    const t=flight?.progress || 0;
+    const u=(1-Math.cos(Math.PI*t))/2;
+    const bank=Math.sin(u*Math.PI);
+    const compact=w<=850 || h<=590;
+    const free=flight ? (flight.from===2 ? 1-u : 0)+(mode===2 ? u : 0) : Number(mode===2);
+    const aimX=compact ? .5 : .765+.085*free;
+    const aimY=compact ? .215 : .37+.07*free;
+    const distance=radius+bank*Math.max(8,14*h/w-5);
+    const travel=span*u;
+    camera.setViewOffset(w,h,(.5-aimX)*w*(1-bank),(.5-aimY)*h*(1-bank),w,h);
+    camera.position.set(travel+yaw*.17,bank*.85+pitch*.12,distance);
+    camera.rotation.z=bank*.16;
+    if (mode==null) {
+      camera.clearViewOffset();
+      camera.position.set(0,0,radius);
+    }
+    camera.updateMatrixWorld();
+    sky.position.copy(camera.position);
+    dust.position.x=travel;
+    if (previousFlight && previousFlight!==flight) origin=(origin+span)%54;
+    previousFlight=flight;
+    uniforms.travel.value=origin+travel;
+    uniforms.time.value=elapsed;
+    uniforms.speed.value=bank;
+    uniforms.pulse.value=pulse;
+    uniforms.tint.value.set(...palette[mode ?? 2]);
+    path.visible=!!flight;
+    if (flight) {
+      uniforms.tint.value.lerp(new T.Vector3(...palette[flight.from]),1-u);
+      ship.position.set(travel,-bank*.64,bank*4);
+    }
+    worlds.forEach(({group,update},id)=>{
+      group.visible=mode==null || id===mode || id===flight?.from;
+      if (!group.visible) return;
+      update(elapsed);
+      if (mode==null) {
+        const r=map[id].getBoundingClientRect();
+        group.position.set((r.x+r.width/2-w/2)*height/h,(h/2-r.y-r.height/2)*height/h,0);
+        group.scale.setScalar(r.width*.5*height/h);
+      } else {
+        const size=compact ? Math.min(.46,w/h*.65) : Math.min(1,w/h*.69);
+        group.scale.setScalar(size*(id===2 ? .84 : 1));
+        group.position.set(flight && id===mode ? span : 0,0,0);
+      }
+    });
+    if (flight) chain.visible=false;
+    else constellation(mode);
+    if (still) trail.clear();
+    trail.draw(elapsed);
+    renderer.render(scene,camera);
+  }
+  return {draw,resize,burst:trail.burst,clear:trail.clear};
+}

@@ -15,17 +15,17 @@ const five = [
 ];
 
 const character = [
-  ["What's their name?", "Nationality?", "One personality trait?", "What happened that changed everything?"],
-  ["What name do they go by?", "What nationality do they claim?", "Their best quality?", "When did it cost them dearly?"],
-  ["Whose signature is this?", "Nationality on their passport?", "What do friends tease them about?", "What made them leave home?"],
-  ["What are they called?", "Nationality?", "Their most irritating trait?", "When did it save their skin?"],
-  ["Who just walked in?", "What nationality would they give?", "What's endearing about them?", "What happened on their worst birthday?"],
-  ["Name on the invitation?", "Nationality?", "What drives people away?", "What happened the day someone stayed?"],
-  ["Who's on the line?", "What nationality are they?", "Their saving grace?", "When did they last change their mind about someone?"],
-  ["Whose name is on the trophy?", "Nationality?", "What are they like in defeat?", "What did they lose by winning?"],
-  ["Who lives upstairs?", "What nationality do they give?", "What makes them a good neighbour?", "Why did they once have to move overnight?"],
-  ["Who sent the flowers?", "Nationality?", "One unexpected virtue?", "What did they do that they can't undo?"],
-];
+  ["Personality trait", "Turning point in their life"],
+  ["Best quality", "A sacrifice they made"],
+  ["Nervous habit", "Why they left home"],
+  ["Worst habit", "A time it saved them"],
+  ["Most likeable trait", "Worst birthday memory"],
+  ["Biggest flaw", "Why a friend left them"],
+  ["Greatest fear", "When that fear began"],
+  ["How they handle losing", "Biggest victory"],
+  ["Kindest gesture", "Why they moved away"],
+  ["Hidden talent", "Biggest regret"],
+].map(pair => ["Character name", "Nationality", ...pair]);
 
 const drift = [
   "What was in your pocket the last time you were on a train?",
@@ -42,15 +42,14 @@ const drift = [
 ];
 
 const bonus = [
-  "Someone they thought they'd never see again is at the door. What do they say?",
-  "What's the last thing they lied about?", "What do they carry for luck?",
-  "Who could persuade them to break a promise?", "What do they say too often?",
-  "How would they spend an unexpected £500?", "What do they think keeps them safe?",
-  "Who knows them by another name?", "What would they never sell?",
-  "What's the first thing they'd rescue from a fire?",
+  "Someone they miss", "Last lie they told", "Lucky charm",
+  "A promise they broke", "Favourite saying", "How they’d spend £500",
+  "Where they feel safe", "Childhood nickname", "Most prized possession",
+  "First thing they’d save from a fire",
 ];
 
-export function shuffleBag(items) {
+export function shuffleBag(items, first) {
+  if (first !== undefined && (!items.includes(first) || items.length < 2)) first = undefined;
   let bag = [], last;
   return () => {
     if (!bag.length) {
@@ -59,7 +58,13 @@ export function shuffleBag(items) {
         const j = Math.floor(Math.random() * (i + 1));
         [bag[i], bag[j]] = [bag[j], bag[i]];
       }
-      if (bag.length > 1 && bag.at(-1) === last) [bag[0], bag[bag.length - 1]] = [last, bag[0]];
+      // A deliberate map choice counts as the first stop of a fresh trip.
+      if (first !== undefined) {
+        bag.splice(bag.indexOf(first),1);
+        first = undefined;
+      } else if (bag.length > 1 && bag.at(-1) === last) {
+        [bag[0], bag[bag.length - 1]] = [last, bag[0]];
+      }
     }
     last = bag.pop();
     return last;
@@ -67,7 +72,6 @@ export function shuffleBag(items) {
 }
 
 const draw = [five, character, drift].map(shuffleBag);
-export const randomGame = shuffleBag([0, 1, 2]);
 export const anotherQuestion = shuffleBag(bonus);
 
 export function deal(mode, classic = false) {

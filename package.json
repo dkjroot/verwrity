@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "license": "GPL-3.0-only",
   "scripts": {
+    "build:gym": "esbuild verwrity/web/gym/three.js --bundle --format=esm --target=es2020 --supported:template-literal=false --minify --legal-comments=eof --outfile=verwrity/web/static/three.bundle.js",
     "test:ui-review": "node tests/browser/run-ui-review.cjs",
     "build:editor": "esbuild verwrity/web/editor/main.js --bundle --format=iife --target=es2020 --legal-comments=eof --outfile=verwrity/web/static/editor.bundle.js",
     "test:editor": "node tests/browser/editor.cjs",
@@ -44,6 +45,7 @@
     "@tiptap/core": "3.31.3",
     "@tiptap/pm": "3.31.3",
     "@tiptap/starter-kit": "3.31.3",
+    "three": "0.188.0",
     "tiptap-pagination-plus": "3.1.0"
   },
   "devDependencies": {

@@ -1,0 +1,185 @@
+// All the light and terrain is generated in object space. The same geometry
+// works at map scale, in transit and close enough to see the moons passing.
+import * as T from "./three.bundle.js";
+
+const vertex = `
+  varying vec3 p, n, eye;
+  void main(){
+    p = position;
+    vec4 v = modelViewMatrix * vec4(position,1.);
+    n = normalMatrix * normal;
+    eye = -v.xyz;
+    gl_Position = projectionMatrix * v;
+  }`;
+
+const noise = `
+  float hash(vec3 a){
+    a=fract(a*.1031);
+    a+=dot(a,a.yzx+33.33);
+    return fract((a.x+a.y)*a.z);
+  }
+  float noise3(vec3 p){
+    vec3 a=floor(p), f=fract(p);
+    f=f*f*(3.-2.*f);
+    vec3 u=vec3(1,0,0), v=u.yxz, w=u.yzx;
+    return mix(mix(mix(hash(a),hash(a+u),f.x),mix(hash(a+v),hash(a+v+u),f.x),f.y),
+      mix(mix(hash(a+w),hash(a+w+u),f.x),mix(hash(a+w+v),hash(a+1.),f.x),f.y),f.z);
+  }
+  float clouds(vec3 p){
+    float a=0., b=.53;
+    for(int i=0;i<5;i++){
+      a+=b*noise3(p);
+      p=p.yzx*2.07+vec3(11.2,2.1,3.);
+      b*=.51;
+    }
+    return a;
+  }`;
+
+function material(uniforms, shader, options = {}) {
+  return new T.ShaderMaterial({
+    uniforms, vertexShader:vertex,
+    fragmentShader: `
+      varying vec3 p, n, eye;
+      uniform float time, pulse;
+      uniform vec3 tint;
+      ${noise}
+      void main(){ ${shader} }
+    `, ...options,
+  });
+}
+
+export function nebula(uniforms) {
+  return new T.Mesh(new T.SphereGeometry(90,32,16),material(uniforms,`
+    vec3 d=normalize(p);
+    vec3 q=d*4.+vec3(.012*time,0.,0.);
+    float gas=clouds(q*1.6);
+    float dust=clouds(q*4.+4.*gas);
+    float w=abs(d.y-d.x*.32+.42*(gas-.47));
+    float band=exp(-w*6.);
+    float veins=pow(max(0.,dust+.25*gas-.19),3.)*band;
+    vec3 ink=mix(vec3(.17,.24,.59),tint,gas);
+    vec3 sky=vec3(.008,.015,.05)+ink*(.14*gas+veins*3.2)+vec3(.31,.23,.36)*veins;
+    gl_FragColor=vec4(sky,1.);
+  `,{side:T.BackSide,depthWrite:false}));
+}
+
+// Colours in display space, shared with the trail and particle shaders.
+export const palette = [[1,.39,.075],[.69,.39,1],[.08,.79,1]];
+
+const planet = `
+  vec3 normal=normalize(n);
+  float rim=1.-max(dot(normal,normalize(eye)),0.);
+  vec3 dir=normalize(vec3(-.83,.54,-.22));
+  float light=max(0.,dot(normal,dir));
+  vec3 q=normalize(p);
+  vec3 col;
+  #ifdef SUN
+    float heat=clouds(q*4.+time*.026);
+    float flame=clouds(q*12.+heat*4.-time*.05);
+    float cracks=pow(1.-abs(2.*flame-1.),9.);
+    col=mix(vec3(.19,.016,.025),vec3(1.5,.37,.025),smoothstep(.26,.73,heat));
+    col+=vec3(1.,.55,.15)*(cracks*.75+flame*flame*1.5+rim*rim);
+    col*=.6+.62*light;
+  #elif defined(VOID)
+    col=vec3(.002,.004,.018)+tint*pow(rim,5.)*.5;
+  #else
+    float height=clouds(q*3.7);
+    float cloud=clouds(q*vec3(6.,17.,6.)+height*4.+time*.013);
+    float shoreline=smoothstep(.43,.53,height+cloud*.08);
+    col=mix(vec3(.055,.099,.32),vec3(.46,.21,.71),shoreline);
+    col=mix(col,vec3(1.,.86,.94),smoothstep(.47,.76,cloud));
+    col*=.083+1.18*light;
+    col+=vec3(1.,.67,.36)*smoothstep(.72,.85,noise3(q*135.))*shoreline*(1.-light)*.9;
+    col+=vec3(.21,.32,.9)*pow(rim,2.)*(.28+light);
+  #endif
+  col+=(tint+.4)*pow(rim,3.)*(1.+pulse);
+  gl_FragColor=vec4(col,1.);
+`;
+
+const ring = `
+  float r=length(p.xy);
+  float s=(r-1.06)/1.12;
+  float a=atan(p.y,p.x);
+  float swirl=a-time*(.29/r)+r*5.;
+  float streak=noise3(vec3(cos(swirl)*2.,sin(swirl)*2.,r*79.));
+  float bands=.5+.5*sin(r*213.+streak*2.);
+  float opacity=(.17+.7*bands)*pow(streak+.19,2.);
+  #ifdef VOID
+    opacity+=1.8*exp(-s*5.)+.6*exp(-s*1.5)*bands;
+  #else
+    opacity*=smoothstep(.14,.3,s)*(1.-smoothstep(.46,.48,s)+smoothstep(.51,.52,s));
+  #endif
+  opacity*=1.-smoothstep(.64,1.,s);
+  vec3 col=mix(tint,vec3(1.),min(1.,opacity*.58));
+  gl_FragColor=vec4(col,min(1.,opacity)*(.85+pulse));
+`;
+
+const additive = {transparent:true, blending:T.AdditiveBlending, depthWrite:false};
+
+export function world(id, shared) {
+  const uniforms = {...shared, tint:{value:new T.Vector3(...palette[id])}};
+  const defines = id === 0 ? {SUN:1} : id === 2 ? {VOID:1} : {};
+  const group = new T.Group();
+  const globe = new T.Mesh(new T.SphereGeometry(1,80,48),material(uniforms,planet,{defines}));
+  globe.rotation.z = -.24;
+  group.add(globe);
+  // The far side of each shell is occluded by the globe. Fade to the
+  // silhouette from outside it, keeping the surface free of a flat halo.
+  const halo = new T.Mesh(new T.SphereGeometry(1.65,56,40),material(uniforms,`
+    float r=length(cross(normalize(n),normalize(eye)))*1.65;
+    float k=max(0.,r-1.);
+    float energy=exp(-k*6.)*.52+exp(-k*27.);
+    #ifdef SUN
+      energy*=.28+1.45*clouds(normalize(p)*9.-time*.13);
+    #endif
+    gl_FragColor=vec4(tint+.12,energy*(.7+pulse)*(1.-smoothstep(1.36,1.65,r)));
+  `,{...additive,defines,side:T.BackSide}));
+  group.add(halo);
+  const belt = new T.Group();
+  belt.rotation.order = "ZXY";
+  belt.rotation.z = id === 1 ? -.43 : .36;
+  belt.rotation.x = id === 2 ? 1.39 : 1.23;
+  group.add(belt);
+  if (id !== 0) {
+    belt.add(new T.Mesh(new T.RingGeometry(1.06,2.18,192),material(uniforms,ring,
+      {...additive,defines,side:T.DoubleSide,forceSinglePass:true})));
+  }
+  // Individual chunks of the asteroid belt, one instanced draw.
+  const rocks = new T.InstancedMesh(new T.IcosahedronGeometry(1,0),
+    new T.MeshBasicMaterial(),id === 2 ? 550 : 1250);
+  const rock = new T.Object3D();
+  for (let i=0;i<rocks.count;i++) {
+    const a=Math.random()*Math.PI*2;
+    const r=1.3+Math.random()**1.5*1.08;
+    rock.position.set(r*Math.cos(a),r*Math.sin(a),(Math.random()-.5)*(id === 0 ? .24 : .075));
+    rock.rotation.set(a,r,i);
+    const size=.0015+Math.random()**7*(id === 0 ? .034 : .01);
+    rock.scale.set(size*1.5,size,size*.8);
+    rock.updateMatrix();
+    rocks.setMatrixAt(i,rock.matrix);
+    rocks.setColorAt(i,new T.Color(...palette[id]).multiplyScalar(.04+Math.random()**3));
+  }
+  belt.add(rocks);
+  const moons = new T.Group();
+  if (id !== 2) {
+    const lunar = material(uniforms,`
+      float light=max(0.,dot(normalize(n),normalize(vec3(-1.,.7,.1))));
+      float rock=clouds(p*7.);
+      gl_FragColor=vec4(vec3(.034,.02,.063)+(tint+.42)*light*(.25+rock),1.);
+    `);
+    for (const [x,y,size] of [[-1.42,.26,.14],[1.25,-1.05,.075]]) {
+      const moon=new T.Mesh(new T.SphereGeometry(1,32,24),lunar);
+      moon.scale.setScalar(size);
+      moon.position.set(x,y,.24);
+      moons.add(moon);
+    }
+    group.add(moons);
+  }
+  return {group, update(t) {
+    globe.rotation.y=t*.065;
+    belt.rotation.z=(id === 1 ? -.43 : .36)+.07*Math.sin(t*.39);
+    rocks.rotation.z=t*(id === 2 ? .46 : .16);
+    moons.rotation.y=t*.19;
+    moons.rotation.z=.3*Math.sin(t*.22);
+  }};
+}

@@ -85,12 +85,14 @@ Verwrity remembers Normal and Focus separately in this browser. All five setting
 
 ### Creativity Gym
 
-On Windows and Linux, click **Gym** (the little star on the toolbar). No extra setup, AI model or internet connection needed. **Just get me writing** throws you straight into a random exercise. Or try **How are you feeling?** or pick a planet.
+On Windows and Linux, click **Gym** (the little star on the toolbar) and start typing. You go straight into a random exercise. The three games are shuffled each time round, so you get a go at each before any repeats. No extra setup, AI model or internet connection needed. The planets use Three.js and WebGL 2. If your browser can't draw them, you can still write.
 
-You'll fly from **Five Words** to **Character in a Flash** to **Into the Void** and round again. Enter on the last answer takes you straight on. Start typing during the flight if you're impatient. **Fly on** (Ctrl+Enter or Cmd+Enter) takes you to the next exercise at any point. **Star map** lets you choose where to go instead.
+Enter on the last answer takes you straight on. Start typing during the flight if you're impatient. **Fly on** (Ctrl+Enter or Cmd+Enter) skips to another game at any point. Want a particular game? Open **Star map** and pick a planet, or try **How are you feeling?** Picking a planet or a mood starts a fresh shuffle with that game first.
+
+Press Escape or click the sliders for **Game options**. That's where you'll find **New prompt** and the extras below.
 
 - **Five Words** gives you five goes at a question. A word, a phrase, something completely daft, whatever you like. Press Enter to move on, or pass. Click a star to change an answer.
-- **Character in a Flash** gives you four questions, one at a time. **Classic four** starts a new round with name, nationality, personality trait and a turning point. On the fourth question you can click **One more thing…** instead of pressing Enter for an extra question.
+- **Character in a Flash** asks for a name, a nationality and two more details. **Classic four** always finishes with a personality trait and a turning point. On the fourth question you can click **Extra question** instead of pressing Enter for one more go.
 - **Into the Void** lets you ramble on for as long as you like. Hide the prompt, try a minute's sprint or switch on **Fade lines** if you keep fiddling with the last paragraph. Enter starts a paragraph. You decide when to fly on.
 
 Click **Last stop** to read back what you just wrote. The heart beside it keeps that piece, even if you've already started typing the next one. **Love it** saves a scene in a separate **Writing Exercises** project in your library. Your novel stays open. If you miss the heart, click the little clock or press **Alt+H**. **Recent** includes unfinished attempts you've moved on from. Open one and click its heart. **Loved** shows the pieces you've kept.

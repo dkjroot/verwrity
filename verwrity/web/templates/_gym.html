@@ -1,15 +1,15 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='gym.css') }}">
 <dialog id="gym" aria-label="Creativity Gym">
-  <div class="g-sky" aria-hidden="true"></div>
   <canvas aria-hidden="true"></canvas>
   <div class="g-stage">
     <div class="g-bar">
-      <button data-exit><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H3m8-8-8 8 8 8"/></svg>Back to my novel</button>
-      <button data-games hidden>Star map</button>
+      <button data-exit aria-label="Back to my novel" title="Back to my novel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H3m8-8-8 8 8 8"/></svg><span>Back to my novel</span></button>
+      <button data-games hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="15" r="2"/><circle cx="13" cy="5" r="2"/><circle cx="19" cy="18" r="2"/><path d="M6 13l6-6m2 0 4 9M7 16l10 2"/></svg>Star map</button>
       <span class="g-spacer"></span>
+      <button data-settings aria-label="Game options" title="Game options (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h4m4 0h12M2 18h12m4 0h4M8 3v6m8 6v6"/></svg></button>
       <button data-sound aria-label="Sound" title="Sound" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9h5l5-5v16l-5-5H2zM16 8q4 4 0 8m3-11q7 7 0 14"/><path class="g-slash" d="M2 2l20 20"/></svg></button>
       <button data-motion aria-label="Motion" title="Motion" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><ellipse cx="12" cy="12" rx="12" ry="5" transform="rotate(-35 12 12)"/><path class="g-slash" d="M2 2l20 20"/></svg></button>
-      <button data-history title="History (Alt+H)" aria-keyshortcuts="Alt+h"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M3 10a9 9 0 1 1 1 7m8-10v6l4 2"/></svg>History</button>
+      <button data-history aria-label="History" title="History (Alt+H)" aria-keyshortcuts="Alt+h"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M3 10a9 9 0 1 1 1 7m8-10v6l4 2"/></svg><span>History</span></button>
     </div>
     <div class="g-content">
       <section data-map>
@@ -17,13 +17,12 @@
           <div class="g-brand"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="16"/><path d="m24 0 4 20 20 4-20 4-4 20-4-20-20-4 20-4Z" fill="currentColor"/><path d="M8 8l32 32M40 8 8 40"/></svg>Verwrity</div>
           <h1>Creativity Gym</h1>
           <div class="g-actions">
-            <button data-random class="g-gold" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l15-9Z" fill="currentColor"/></svg>Just get me writing</button>
+            <button data-random class="g-gold"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l15-9Z" fill="currentColor"/></svg>Just get me writing</button>
             <button data-mood>How are you feeling? <span>⌄</span></button>
           </div>
         </div>
         <div class="g-games">
           <div class="g-worlds">
-            <svg viewBox="0 0 1000 260" preserveAspectRatio="none" aria-hidden="true"><path d="M-100 220 Q 490 -70 1100 220"/></svg>
             {% for game, category in [('Five Words', 'Quick fire'), ('Character in a Flash', 'Character creation'), ('Into the Void', 'Freewriting')] %}
             <button data-game="{{ loop.index0 }}">
               <span class="g-art"></span>
@@ -35,20 +34,22 @@
         </div>
       </section>
       <section data-play hidden>
-        <div class="g-rule" data-mode></div>
-        <h2 data-question aria-live="polite"></h2>
+        <div class="g-prompt">
+          <div class="g-rule"><span data-mode></span><span data-step></span><span data-time></span></div>
+          <h2 data-question aria-live="polite"></h2>
+          <div class="g-ink">
+            <textarea dir="auto" rows="1" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" data-gramm="false" aria-label="Your writing" aria-describedby="gym-action" autofocus></textarea>
+          </div>
+          <div class="g-actions g-helm" id="gym-action">
+            <button data-prev aria-label="Previous answer" title="Previous answer">←</button>
+            <button data-next><span>↵</span> Next</button>
+            <button data-bonus>＋ Extra question</button>
+            <button data-finish aria-keyshortcuts="Control+Enter Meta+Enter">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 5 8 7-8 7m9-14 8 7-8 7"/></svg>Fly on <span data-key></span>
+            </button>
+          </div>
+        </div>
         <div data-progress></div>
-        <textarea dir="auto" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" data-gramm="false" aria-label="Your writing"></textarea>
-        <div class="g-actions g-helm">
-          <button data-prev>Previous</button><button data-next>Next</button>
-          <button data-bonus>One more thing…</button>
-          <button data-finish aria-keyshortcuts="Control+Enter Meta+Enter">Fly on</button>
-        </div>
-        <div class="g-actions g-tuning">
-          <button data-fade aria-pressed="false">Fade lines</button>
-          <button data-sprint>60s sprint</button><button data-blank>Blank page</button>
-          <button data-deal>New prompt</button><button data-classic aria-pressed="false">Classic four</button>
-        </div>
       </section>
     </div>
     <div data-wake hidden><button data-reread></button><div data-reward></div></div>
@@ -56,6 +57,11 @@
   </div>
   <dialog data-drawer aria-labelledby="gym-panel-title">
     <div class="g-bar"><h2 id="gym-panel-title"></h2><button data-dismiss aria-label="Close">×</button></div>
+    <div data-options hidden>
+      <button data-fade aria-pressed="false">Fade lines</button>
+      <button data-sprint>60s sprint</button><button data-blank>Blank page</button>
+      <button data-deal>New prompt</button><button data-classic aria-pressed="false">Classic four</button>
+    </div>
     <div data-panel></div>
   </dialog>
 </dialog>
