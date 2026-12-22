@@ -5,6 +5,7 @@
   <div class="g-stage">
     <div class="g-bar">
       <button data-exit><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H3m8-8-8 8 8 8"/></svg>Back to my novel</button>
+      <button data-games hidden>Star map</button>
       <span class="g-spacer"></span>
       <button data-sound aria-label="Sound" title="Sound" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9h5l5-5v16l-5-5H2zM16 8q4 4 0 8m3-11q7 7 0 14"/><path class="g-slash" d="M2 2l20 20"/></svg></button>
       <button data-motion aria-label="Motion" title="Motion" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><ellipse cx="12" cy="12" rx="12" ry="5" transform="rotate(-35 12 12)"/><path class="g-slash" d="M2 2l20 20"/></svg></button>
@@ -21,14 +22,13 @@
           </div>
         </div>
         <div class="g-games">
-          <div class="g-rule">Choose an exercise</div>
-          <div class="g-cards">
+          <div class="g-worlds">
+            <svg viewBox="0 0 1000 260" preserveAspectRatio="none" aria-hidden="true"><path d="M-100 220 Q 490 -70 1100 220"/></svg>
             {% for game, category in [('Five Words', 'Quick fire'), ('Character in a Flash', 'Character creation'), ('Into the Void', 'Freewriting')] %}
             <button data-game="{{ loop.index0 }}">
               <span class="g-art"></span>
-              <span class="g-type">0{{ loop.index }} &nbsp; / &nbsp; {{ category }}</span>
+              <span class="g-type">{{ category }}</span>
               <span class="g-name">{{ game }}</span>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 4 8 8-8 8"/></svg>
             </button>
             {% endfor %}
           </div>
@@ -39,22 +39,19 @@
         <h2 data-question aria-live="polite"></h2>
         <div data-progress></div>
         <textarea dir="auto" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" data-gramm="false" aria-label="Your writing"></textarea>
-        <div class="g-actions">
-          <button data-prev>Previous</button><button data-next class="g-gold">Next</button>
+        <div class="g-actions g-helm">
+          <button data-prev>Previous</button><button data-next>Next</button>
+          <button data-bonus>One more thing…</button>
+          <button data-finish aria-keyshortcuts="Control+Enter Meta+Enter">Fly on</button>
+        </div>
+        <div class="g-actions g-tuning">
           <button data-fade aria-pressed="false">Fade lines</button>
           <button data-sprint>60s sprint</button><button data-blank>Blank page</button>
-          <button data-finish>Finish</button>
+          <button data-deal>New prompt</button><button data-classic aria-pressed="false">Classic four</button>
         </div>
-        <div class="g-actions"><button data-deal>New prompt</button><button data-classic aria-pressed="false">Classic four</button><button data-games>Change game</button></div>
-      </section>
-      <section data-result hidden>
-        <div class="g-rule" data-result-game></div>
-        <h2 data-result-heading></h2>
-        <div data-reading tabindex="0" role="region" aria-label="Read again"></div>
-        <div data-reward></div>
-        <div class="g-actions"><button data-again class="g-gold">Another</button><button data-bonus>One more thing…</button><button data-continue>Carry on writing</button><button data-games>Change game</button></div>
       </section>
     </div>
+    <div data-wake hidden><button data-reread></button><div data-reward></div></div>
     <div class="g-foot"><span>Recent lasts until you leave or reload this page. Love it to keep it.</span><button data-clear-exit>Clear and return</button></div>
   </div>
   <dialog data-drawer aria-labelledby="gym-panel-title">

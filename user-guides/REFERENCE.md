@@ -85,13 +85,15 @@ Verwrity remembers Normal and Focus separately in this browser. All five setting
 
 ### Creativity Gym
 
-On Windows and Linux, click **Gym** (the little star on the toolbar). No extra setup, AI model or internet connection needed. **Just get me writing** throws you straight into a random exercise. Or try **How are you feeling?** or pick a picture.
+On Windows and Linux, click **Gym** (the little star on the toolbar). No extra setup, AI model or internet connection needed. **Just get me writing** throws you straight into a random exercise. Or try **How are you feeling?** or pick a planet.
+
+You'll fly from **Five Words** to **Character in a Flash** to **Into the Void** and round again. Enter on the last answer takes you straight on. Start typing during the flight if you're impatient. **Fly on** (Ctrl+Enter or Cmd+Enter) takes you to the next exercise at any point. **Star map** lets you choose where to go instead.
 
 - **Five Words** gives you five goes at a question. A word, a phrase, something completely daft, whatever you like. Press Enter to move on, or pass. Click a star to change an answer.
-- **Character in a Flash** gives you four questions, one at a time. **Classic four** starts a new round with name, nationality, personality trait and a turning point. Try **One more thing…** for an extra question.
-- **Into the Void** lets you ramble on for as long as you like. Hide the prompt, try a minute's sprint or switch on **Fade lines** if you keep fiddling with the last paragraph. **Finish** shows the lot again.
+- **Character in a Flash** gives you four questions, one at a time. **Classic four** starts a new round with name, nationality, personality trait and a turning point. On the fourth question you can click **One more thing…** instead of pressing Enter for an extra question.
+- **Into the Void** lets you ramble on for as long as you like. Hide the prompt, try a minute's sprint or switch on **Fade lines** if you keep fiddling with the last paragraph. Enter starts a paragraph. You decide when to fly on.
 
-**Love it** saves just that piece as a scene in a separate **Writing Exercises** project in your library. Your novel stays open. If you miss the heart, click the little clock or press **Alt+H**. **Recent** includes unfinished attempts you've moved on from. Open one and click its heart. **Loved** shows the pieces you've kept.
+Click **Last stop** to read back what you just wrote. The heart beside it keeps that piece, even if you've already started typing the next one. **Love it** saves a scene in a separate **Writing Exercises** project in your library. Your novel stays open. If you miss the heart, click the little clock or press **Alt+H**. **Recent** includes unfinished attempts you've moved on from. Open one and click its heart. **Loved** shows the pieces you've kept.
 
 Recent only lasts while this page is open. You can go back to your novel and pop into the gym again, but changing scene, reloading or closing the tab can lose anything you haven't loved. **Clear and return** forgets the unsaved pieces straight away once you confirm. It leaves Loved alone.
 

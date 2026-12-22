@@ -47,7 +47,7 @@ export function exerciseHistory(project, celebrate) {
     recent = [];
     epoch++;
   }
-  function controls(parent, entry, updated = () => {}) {
+  function controls(parent, entry, updated = () => {}, compact = false) {
     parent.replaceChildren();
     const actions = add(parent,"div","","g-actions");
     if (entry.saved) add(actions,"strong","♥ Loved").role = "status";
@@ -58,7 +58,7 @@ export function exerciseHistory(project, celebrate) {
         entry.busy = true;
         entry.failed = "";
         pending++;
-        controls(parent,entry,updated);
+        controls(parent,entry,updated,compact);
         updated();
         try {
           const response = await request(entry);
@@ -71,14 +71,18 @@ export function exerciseHistory(project, celebrate) {
         } finally {
           pending--;
           entry.busy = false;
+          // The player may already have finished another round. Don't put
+          // the old heart back over that newer snapshot when the save lands.
           if (ticket === epoch) {
-            controls(parent,entry,updated);
+            if (!compact) controls(parent,entry,updated);
             updated();
           }
         }
       },"g-heart");
       love.disabled = !!entry.busy;
     }
+    if (entry.failed) add(parent,"p",entry.failed,"g-error").role = "alert";
+    if (compact) return;
     const copy = button(actions,"Copy", async () => {
       try {
         await navigator.clipboard.writeText(entry.text);
@@ -87,7 +91,6 @@ export function exerciseHistory(project, celebrate) {
         copy.textContent = "Select the text to copy";
       }
     });
-    if (entry.failed) add(parent,"p",entry.failed,"g-error").role = "alert";
   }
   function show(panel, loved = false) {
     panel.replaceChildren();
@@ -142,5 +145,5 @@ export function exerciseHistory(project, celebrate) {
       });
     }
   }
-  return { remember, reset, show, controls, get busy() { return pending > 0; } };
+  return { remember, reset, show, controls, get last() { return recent[0]; }, get busy() { return pending > 0; } };
 }

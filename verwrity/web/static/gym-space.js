@@ -1,6 +1,7 @@
 // A small perspective renderer. The distant painted sky stays fixed while the
 // camera flies through the near stars and around the constellation.
 const tau = Math.PI * 2;
+const flightSeconds = 1.85;
 const colours = ["#ffb05f", "#d2a1ff", "#86eaff"];
 const paths = [
   [[-.96,.35,-.3],[-.61,-.44,.24],[0,.06,.05],[.47,-.72,-.08],[.91,.27,.31]],
@@ -14,6 +15,10 @@ export function starfield(root) {
   }));
   let w, h, frame, last = 0, elapsed = 0, surge = 0, live = false, still = false;
   let mode, count = 0, lights = [], sparks = [], formedAt = 0;
+  const chart = new Image();
+  const names = [...root.querySelectorAll(".g-name")].map(node => node.textContent);
+  const play = root.querySelector("[data-play]");
+  let flight;
   let mx = 0, my = 0, yaw = 0, pitch = 0;
   root.addEventListener("pointermove", e => {
     if (w && h) { mx = e.clientX / w - .5; my = e.clientY / h - .5; }
@@ -97,6 +102,78 @@ export function starfield(root) {
     });
     ctx.globalAlpha = 1;
   }
+  // Travel one sector of a tilted circular orbit. Both worlds, the
+  // luminous trail and its waypoints share the camera's perspective.
+  function passage(t) {
+    if (t >= 1) { land(); return; }
+    const u = (1-Math.cos(t*Math.PI))/2;
+    const turn = tau / names.length;
+    const bank = Math.sin(u*Math.PI);
+    const unit = Math.min(w*.32,h*.41);
+    function project(angle) {
+      const depth = 1-Math.cos(angle);
+      const k = 1/(1+depth*1.5);
+      return [w*(.5+.63*k*Math.sin(angle)),
+        h*.41+unit*k*(.55*depth-.4*Math.sin(angle)+bank*.18), k];
+    }
+    ctx.save();
+    ctx.globalCompositeOperation = "source-over";
+    ctx.globalAlpha = Math.min(1,t*7,(1-t)*4.5);
+    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = "#ffdfadbb";
+    ctx.beginPath();
+    for (let i=0; i<=120; i++) {
+      const [x,y] = project((i/120-u)*turn);
+      ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+    for (let i=1; i<24; i++) {
+      const [x,y,k] = project((i/24-u)*turn);
+      glow(x,y, k*(i%4 ? 5 : 13),"#ffe6bc");
+    }
+    for (const [id,angle] of [[flight.from,-turn*u],[mode,turn*(1-u)]]) {
+      const [x,y,k] = project(angle);
+      const r = unit*.49*k;
+      ctx.save();
+      ctx.translate(x,y);
+      ctx.shadowColor = colours[id];
+      ctx.shadowBlur = 30*k;
+      ctx.fillStyle = colours[id];
+      ctx.beginPath(); ctx.arc(0,0,r,0,tau); ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.save();
+      ctx.clip();
+      if (chart.naturalHeight) {
+        const size = chart.naturalWidth/3;
+        ctx.drawImage(chart,id*size,0,size,chart.naturalHeight,-r,-r,r*2,r*2);
+      }
+      const shade = ctx.createRadialGradient(-r*.36,-r*.4,0,0,0,r);
+      shade.addColorStop(0,"#ffffff10");
+      shade.addColorStop(.5,"#06092010");
+      shade.addColorStop(.96,"#020514cd");
+      shade.addColorStop(1,colours[id]);
+      ctx.fillStyle = shade; ctx.fillRect(-r,-r,2*r,2*r);
+      ctx.restore();
+      ctx.fillStyle = "#fff9ed";
+      ctx.shadowColor = "#020919"; ctx.shadowBlur = 8;
+      ctx.font = Math.max(16, unit*.11*k)+"px Georgia,serif";
+      ctx.textAlign = "center";
+      const maxWidth = Math.min(w*.4,2*Math.min(x,w-x)-12);
+      ctx.fillText(names[id],0,r+Math.max(21,unit*.14*k),maxWidth);
+      ctx.restore();
+    }
+    ctx.restore();
+    // The next input already has focus. A keystroke ends the flight early.
+    const arrival = Math.max(0,(t-.72)/.28);
+    play.style.opacity = arrival;
+    play.style.transform = "translate3d("+((1-arrival)*22)+"vw,"+((arrival-1)*8)+"vh,0) scale("+(.42+.58*arrival)+")";
+  }
+  function land() {
+    flight = null;
+    delete root.dataset.flying;
+    play.style.removeProperty("opacity");
+    play.style.removeProperty("transform");
+  }
   function paint(now) {
     const dt = last ? Math.min(.05,(now-last)/1000) : 0;
     last = now; elapsed += dt;
@@ -104,6 +181,8 @@ export function starfield(root) {
     yaw += (mx-yaw)*dt*3; pitch += (my-pitch)*dt*3;
     ctx.clearRect(0,0,w,h);
     ctx.globalCompositeOperation = "lighter";
+    const progress = flight ? Math.min(1,(elapsed-flight.start)/flightSeconds) : 0;
+    const sweep = Math.sin(progress*Math.PI);
     for (const s of stars) {
       s.z -= dt*(.022 + surge);
       if (s.z < 0) s.z += 1;
@@ -115,10 +194,11 @@ export function starfield(root) {
       ctx.lineWidth = Math.min(2.4,.7/depth);
       ctx.beginPath(); ctx.moveTo(px,py);
       const speed = (.0009+surge*.11)/depth;
-      ctx.lineTo(px+x*speed+.65,py+y*speed); ctx.stroke();
+      ctx.lineTo(px+x*speed+.65+sweep*13/depth,py+y*speed-sweep*5/depth); ctx.stroke();
     }
     ctx.globalAlpha = 1;
-    constellation();
+    if (flight) passage(progress);
+    else constellation();
     sparks = sparks.filter(s => (s.life -= dt) > 0);
     for (const s of sparks) {
       const k = (1-s.life) * s.v;
@@ -134,12 +214,22 @@ export function starfield(root) {
   }
   window.addEventListener("resize", refresh);
   return {
+    fly(from,to) {
+      if (still) return;
+      flight = {from,start:elapsed};
+      root.dataset.flying = names[to];
+      surge = .6;
+      play.style.opacity = 0;
+    },
+    land,
     run(active, reduced) {
+      if (root.open && !chart.src) chart.src = new URL("gym-realms.png",import.meta.url).href;
       live = active; still = reduced;
-      if (still || !root.open) { surge = 0; sparks = []; }
+      if (still || !root.open) { land(); surge = 0; sparks = []; }
       refresh();
     },
     set(nextMode, slots = []) {
+      if (nextMode == null) land();
       if (mode !== nextMode && !still) {
         surge = .88;
         formedAt = elapsed;
