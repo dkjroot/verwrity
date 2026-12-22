@@ -1,9 +1,9 @@
 // Keyboard-only travel through the three quick-fire regions.
 const assert = require("node:assert/strict");
-const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
+const { chromium } = require("playwright");
 
 (async () => {
-  const browser = await chromium.launch({headless:true,channel:process.env.BROWSER_CHANNEL || undefined});
+  const browser = await chromium.launch({headless:true});
   try {
     const p = await browser.newPage({viewport:{width:1280,height:800}});
     p.setDefaultTimeout(7000);

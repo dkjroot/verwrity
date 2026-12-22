@@ -11,9 +11,24 @@ export const libraryGames = [
   "Missing Sense","Emotional Weather","The Last Train","Lost Transmission",
   "Unreliable Translator","Unsettling Discoveries","Never the Twain","Character Interview",
 ];
+export const storyGames = ["The Impossible Object","Genre Collision","The Escalator","The Sentence Serpent"];
+// Only counts and a course through the forks reach the 3D renderer.
+export const regionVisuals = new WeakMap();
+
+const forks = [
+  ["A phone rings.","The lights go out."],
+  ["A stranger offers a deal.","A friend lies."],
+  ["A bell sounds underground.","Someone calls your name."],
+  ["The exit is blocked.","The ground shakes."],
+  ["A secret comes out.","A price doubles."],
+  ["Help arrives too late.","A witness disappears."],
+  ["Someone changes sides.","You get a second chance."],
+  ["You break a promise.","You keep a secret."],
+  ["You run out of time.","You take a risk."],
+];
 
 export function isRegion(mode) {
-  return mode >= 20 && mode <= 31 || mode >= 36 && mode <= 43;
+  return mode >= 20 && mode <= 31 || mode >= 36 && mode <= 47;
 }
 
 const diamond = [1,2,3,4,4,3,2,1], budgets = [200,100,50,25,6];
@@ -108,6 +123,31 @@ export function regionDeal(mode) {
       context = "Answer as a character of your choice.";
       prompts = card.steps;
       break;
+    case 44:
+      context = seed;
+      prompts = ["Who owns it?","What do they fear?","Who wants it?","When was it last used?","What happened next?"];
+      break;
+    case 45:
+      context = seed;
+      prompts = ["Write the opening paragraph as "+words[0]+"."];
+      break;
+    case 46:
+      context = seed;
+      prompts = [
+        "Who notices first?","Make it worse.","Who gets blamed?","Make their response backfire.",
+        "Involve the neighbours.","Cause a public outcry.","Bring the town to a halt.","Spread it nationwide.",
+        "Drag another country into it.","Start a global crisis.","Ruin the last rescue plan.","Put civilisation in danger.",
+      ];
+      break;
+    case 47: {
+      context = seed;
+      const n = Number(card.id.split("-")[1])-1;
+      const options = [forks[n%3],forks[3+Math.floor(n/3)%3],forks[6+Math.floor(n/9)%3]];
+      words.push(...options);
+      prompts = ["What do you do?",options[0][0],"What happens next?",options[1][0],
+        "How do you react?",options[2][0],"Write the last sentence."];
+      break;
+    }
   }
   return { mode, id:crypto.randomUUID(), prompts, context, seed, words, index:0,
     answers:prompts.map(()=>""), regionCue:[21,24,36,37].includes(mode) ? prompts[0] : mode===42 ? context : seed };
@@ -120,6 +160,10 @@ export function regionText(round) {
   if (mode === 20) return [round.seed,...answers].filter(Boolean).join(" → ");
   if (mode === 25) return prefix+answers.join("\n");
   if (mode === 42) return prefix+prompts.map((name,i)=>name+": "+answers[i]).join("\n");
+  if (mode === 46 || mode === 47) {
+    const cues = prompts.filter((_,i)=>answers[i].trim());
+    return prefix+answers.filter(Boolean).join(" ")+"\n\n"+cues.join("\n");
+  }
   if ([21,22,23,24,28].includes(mode)) return prefix+prompts[0]+"\n\n"+answers.join("\n");
   return prefix+prompts.map((label,i)=>label+"\n"+answers[i]).join("\n\n");
 }
@@ -158,6 +202,7 @@ export function regionUI({gym,input,prompt}) {
   let current = null;
   function clear() {
     current = null;
+    regionVisuals.delete(gym);
     bank.replaceChildren();
     status.textContent = action.textContent = "";
     action.hidden = true;
@@ -166,6 +211,10 @@ export function regionUI({gym,input,prompt}) {
   }
   function update() {
     if (current && [24,25,26,38].includes(current.mode)) status.textContent = tally(current,input.value);
+    if (current?.mode === 47) {
+      const state = regionVisuals.get(gym);
+      state.length = state.before+(input.value.match(/\S+/gu)?.length || 0);
+    }
   }
   input.addEventListener("input",update);
   gym.addEventListener("keydown",event=>{
@@ -253,6 +302,28 @@ export function regionUI({gym,input,prompt}) {
     }
     if (mode === 38) train(round);
     if (mode === 42) input.placeholder = "Write their note";
+    if (mode === 46 || mode === 47) {
+      input.placeholder = "Write one sentence";
+      const state = {mode,stage:index};
+      regionVisuals.set(gym,state);
+      if (mode === 47) {
+        state.before = answers.reduce((n,line,i)=>n+(i===index ? 0 : line.match(/\S+/gu)?.length || 0),0);
+        state.turn = round.words.reduce((n,pair,i)=>n+(index>i*2 && round.prompts[2*i+1]===pair[1] ? 1<<i : 0),0);
+        if (index%2) {
+          const pair = round.words[(index-1)/2];
+          const alternative = pair.find(option=>option!==round.prompts[index]);
+          action.hidden = false;
+          action.textContent = "Alt+0 Switch to “"+alternative+"”";
+          action.onclick = ()=>{
+            round.prompts[index] = alternative;
+            get("question").textContent = alternative;
+            input.setAttribute("aria-label",alternative);
+            draw(round);
+            input.focus({preventScroll:true});
+          };
+        }
+      }
+    }
     if (index && mode !== 20 && !(mode === 38 && index === 9)) {
       // Keep invented names in view for the definition and obituary.
       const source = [27,31].includes(mode) ? answers[0] : answers[index-1];

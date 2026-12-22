@@ -1,6 +1,7 @@
 import { arcadeEffects } from "./gym-arcade-space.js";
 import { bossEffects } from "./gym-boss-space.js";
 import { atmosphereEffects } from "./gym-atmosphere-space.js";
+import { regionEffects } from "./gym-regions-space.js";
 import { freeWriting } from "./gym-decks.js";
 import * as T from "./three.bundle.js";
 import { world, nebula, palette } from "./gym-worlds.js";
@@ -130,6 +131,7 @@ export function universe(root,canvas,context) {
   const arcadeDraw=arcadeEffects(root,scene,camera,canvas);
   const bossDraw=bossEffects(root,scene,camera,canvas);
   const atmosphereDraw=atmosphereEffects(root,scene,camera,canvas);
+  const regionDraw=regionEffects(root,scene,camera,canvas);
   const discoveries=new T.InstancedMesh(new T.IcosahedronGeometry(.038,1),
     new T.MeshBasicMaterial({color:0xffdc90}),2048);
   const star=new T.Object3D();
@@ -200,16 +202,30 @@ export function universe(root,canvas,context) {
   }
 
   let w,h,origin=0,previousFlight;
+  // Adapt only the 3D canvas. The native type, selection and caret keep
+  // their full resolution even on machines rendering WebGL in software.
+  let quality=1, slow=0, fast=0;
+  function adapt(dt) {
+    if (!dt) return;
+    slow=dt>.044 ? slow+1 : Math.max(0,slow-2);
+    fast=dt<.021 ? fast+1 : 0;
+    if (slow>=9 && quality>.5) quality-=.125;
+    else if (fast>=210 && quality<1) quality+=.125;
+    else return;
+    slow=fast=0;
+    resize();
+  }
   function resize() {
     w=canvas.clientWidth; h=canvas.clientHeight;
     if (!w || !h) return;
-    const scale=Math.min(devicePixelRatio,1.5,Math.sqrt(1900000/(w*h)));
+    const scale=Math.min(devicePixelRatio,1.5,Math.sqrt(1900000/(w*h)))*quality;
     uniforms.pixels.value=scale;
     if (renderer.getPixelRatio()!==scale) renderer.setPixelRatio(scale);
     if (canvas.width!==Math.floor(w*scale) || canvas.height!==Math.floor(h*scale)) renderer.setSize(w,h,false);
   }
-  function draw({elapsed,mode,flight,pulse,yaw,pitch,still,approach,home=0}) {
+  function draw({elapsed,mode,flight,pulse,yaw,pitch,still,approach,dt,home=0}) {
     if (!w || !h || context.isContextLost()) return;
+    if (!still) adapt(dt);
     const overlay = root.dataset.overlay;
     const map = (overlay === "bridge" || (!overlay && mode == null)) ? mapNodes().map((node,i)=>({
       node,id:Number(node.dataset.planet ?? node.parentElement.dataset.game ?? i)
@@ -268,7 +284,7 @@ export function universe(root,canvas,context) {
         group.scale.setScalar(r.width*.5*height/h);
       } else {
         const size=compact ? Math.min(.46,w/h*.65) : Math.min(1,w/h*.69);
-        const targetSize=size*(freeWriting(id) ? .84 : 1);
+        const targetSize=size*(freeWriting(id) || id===54 ? .84 : 1);
         group.scale.setScalar(!approach ? targetSize :
           targetSize*approach.progress+approach.rect.width*.5*height/h*(1-approach.progress));
         group.position.set(flight && id===mode ? span : 0,0,0);
@@ -288,6 +304,7 @@ export function universe(root,canvas,context) {
     arcadeDraw(elapsed,travelling,still);
     bossDraw(elapsed,travelling,still);
     atmosphereDraw(elapsed,travelling,still);
+    regionDraw(elapsed,travelling,still);
     renderer.render(scene,camera);
   }
   return {draw,resize,burst:trail.burst,clear:trail.clear};

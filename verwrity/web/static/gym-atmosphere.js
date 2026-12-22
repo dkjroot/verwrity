@@ -1,4 +1,5 @@
 export const atmosphereNames = ["Light Speed","The Garden","Orbital Mechanics","Fireworks"];
+export const vortexNames = ["One Breath","The Volcano","The Great Wall","The Rising Tide"];
 export const atmosphereVisuals = new WeakMap();
 
 const instructions = [
@@ -6,6 +7,10 @@ const instructions = [
   "A flower per sentence. A tree per paragraph.",
   "A moon per sentence. A planet per paragraph.",
   "Use punctuation to launch fireworks.",
+  "Write one long sentence. Use commas, brackets and dashes.",
+  "Each word reduces pressure. Write through the eruption.",
+  "Build a city one word at a time.",
+  "Finish a sentence to rise four metres.",
 ];
 const count = (n,label)=>n+" "+label+(n===1 ? "" : "s");
 const punctuation = /[.,!?;:…。！？、，：；]/gu;
@@ -32,17 +37,67 @@ export function atmosphere(gym,space,sound) {
     last = now;
     speed();
   }
+  function vent(dt) {
+    if (effect.erupting>0) {
+      effect.erupting = Math.max(0,effect.erupting-dt);
+    } else if (effect.words) {
+      effect.pressure += dt/18;
+      if (effect.pressure>=1) {
+        effect.pressure=0;
+        effect.erupting=1.6;
+        sound.play(0,true);
+      }
+    }
+    const value = effect.erupting ? "Eruption!" : "Pressure "+Math.floor(effect.pressure*100)+"%";
+    if (value!==gauge.textContent) {
+      gauge.textContent=value;
+      space.updateStill();
+    }
+  }
   function run(playing) {
     active = playing;
     clearInterval(interval);
     if (active && effect?.mode===32) {
       last = performance.now();
       interval = setInterval(coast,100);
+    } else if (active && effect?.mode===49) {
+      last=performance.now();
+      interval=setInterval(()=>{
+        const now=performance.now();
+        if (!composing && !document.hidden && document.hasFocus()) vent(Math.min(.5,(now-last)/1000));
+        last=now;
+      },100);
     }
+  }
+  function vortex() {
+    const text=input.value;
+    const words=(text.match(/[\p{L}\p{N}][\p{L}\p{N}\p{M}'’]*/gu)||[]).length;
+    if (effect.mode===48) {
+      effect.bends=(text.match(/[,，、]/g)||[]).length;
+      effect.loops=(text.match(/[(\[{（]/g)||[]).length;
+      effect.corners=(text.match(/[-–—]/g)||[]).length;
+      const complete=/[.!?。？！][”"’')\]]*\s*$/.test(text);
+      if (complete && !effect.complete) sound.play(2,true);
+      effect.complete=complete;
+      gauge.textContent=count(words,"word")+(complete ? " · Ribbon complete" : "");
+    } else if (effect.mode===49) {
+      effect.pressure=Math.max(0,effect.pressure-Math.max(0,words-effect.words)*.12);
+      vent(0);
+    } else if (effect.mode===50) {
+      gauge.textContent=count(words,"brick");
+    } else {
+      const sentences=(text.match(/[.!?…。！？]+/gu)||[]).length;
+      if (sentences>effect.sentences) sound.play(sentences);
+      effect.sentences=sentences;
+      gauge.textContent=count(sentences,"bubble")+" · "+(sentences*4)+" m up";
+    }
+    effect.words=words;
+    space.updateStill();
   }
   function update(inserted) {
     if (!effect || !active) return;
     const {mode} = effect;
+    if (mode>=48) { vortex(); return; }
     if (mode===32) {
       coast();
       throttle = Math.min(1,throttle+.18);
@@ -78,12 +133,13 @@ export function atmosphere(gym,space,sound) {
     run,
     start(round) {
       const {mode} = round;
-      if (mode<32 || mode>35) return;
-      effect = {mode,paragraphs:0,sentences:0,salvos:0,thrust:0};
+      if (!(mode>=32 && mode<=35 || mode>=48 && mode<=51)) return;
+      effect = {mode,paragraphs:0,sentences:0,salvos:0,thrust:0,words:0,pressure:0,erupting:0};
       atmosphereVisuals.set(gym,effect);
-      hint.textContent = instructions[mode-32];
+      hint.textContent = instructions[mode>=48 ? mode-44 : mode-32];
       status.hidden = false;
       if (mode===32) { throttle=0; speed(); }
+      else if (mode>=48) vortex();
       else gauge.textContent = "";
       run(active);
       space.updateStill();

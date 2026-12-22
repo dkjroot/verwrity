@@ -12,6 +12,7 @@ async function loadCards() {
       'import "./gym-arcade-words.js";',
       'import "./gym-boss.js";',
       'import "./gym-regions-cards.js";',
+      'import "./gym-workshop.js";',
     ].join("\n")},
     bundle:true, format:"esm", write:false
   });
@@ -37,7 +38,8 @@ function validate(cards) {
   const slots = {five:1, character:2, bonus:1, drift:1, meteors:1,
     plot11:5, plot12:4, plot13:5, "plot14.person":1, "plot14.place":1, "plot14.problem":1,
     plot15:2, plot16:1, plot17:1, kraken:1,
-    region36:2, region37:2, region38:1, region39:1, region40:2, region41:1, region42:3, region43:5};
+    region36:2, region37:2, region38:1, region39:1, region40:2, region41:1, region42:3, region43:5,
+    region44:1, region45:2, region46:1, region47:1, break:3, draft:1, frame:3};
   for (let mode=20;mode<=31;mode++) slots["region"+mode] = mode === 24 ? 6 : 1;
   const inventory = new Map(), lines = new Map(), fields = new Set(), terms = [];
   const normalize = text => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();

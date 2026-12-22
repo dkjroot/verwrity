@@ -13,6 +13,9 @@ const regions = [
   ["Deep Space",32,33,34,35],
   ["Observatory",36,37,38,39],
   ["Infinite Library",40,41,42,43],
+  ["Story Forge",44,45,46,47],
+  ["The Vortex",48,49,50,51],
+  ["Emergency Workshop",52,53,54,55],
 ];
 const destinations = regions.flatMap(([, ...ids])=>ids);
 export const modes = destinations.filter(id=>id!==18 && id!==19);
@@ -80,12 +83,17 @@ export function galaxy(gym,space,sound,choose,popup,dismiss) {
       sound.play(4);
     };
   }
-  function render(delta=0) {
+  let prefix="", lastKey=0;
+  function render(delta=0, match=null) {
     read();
-    page=delta ? (page+delta+regions.length)%regions.length : 0;
+    if (match===null) {
+      prefix="";
+      page=delta ? (page+delta+regions.length)%regions.length : 0;
+    } else page=regions.findIndex(row=>row.includes(match));
     const [region,...ids]=regions[page];
     get("region").textContent=region;
-    get("coordinates").textContent="Region "+(page+1)+" / "+regions.length+"   ·   Press 1–"+ids.length;
+    get("coordinates").textContent="Region "+(page+1)+" / "+regions.length+
+      (match===null ? "   ·   Press 1–"+ids.length+" or type a game name" : "   ·   Enter to play "+games[match]);
     planets.replaceChildren();
     planets.style.setProperty("--worlds",ids.length);
     ids.forEach((id,i)=>{
@@ -103,6 +111,7 @@ export function galaxy(gym,space,sound,choose,popup,dismiss) {
       planet.append(art,label,stars);
     });
     apply();
+    if (match!==null) planets.querySelector('[data-game="'+match+'"]').focus();
     if (delta) {
       sound.play(page);
       space.burst(innerWidth*.5,innerHeight*.55,50);
@@ -113,7 +122,30 @@ export function galaxy(gym,space,sound,choose,popup,dismiss) {
   get("east").onclick=()=>render(1);
   gym.addEventListener("keydown",event=>{
     if (map.hidden || get("drawer").open || event.altKey || event.ctrlKey || event.metaKey ||
-        event.shiftKey || event.isComposing || event.defaultPrevented) return;
+        event.isComposing || event.defaultPrevented) return;
+    // Only match prefixes of known game titles. Don't echo or store free
+    // text. Spacing, accented letters and a leading “The” are optional.
+    if (/^\p{L}$/u.test(event.key)) {
+      event.preventDefault();
+      if (event.repeat) return;
+      const now=performance.now();
+      const normal=s=>s.normalize("NFD").replace(/[^a-zA-Z]/g,"").toLowerCase();
+      const find=q=>destinations.find(id=>[games[id],games[id].replace(/^The /,"")].some(title=>normal(title).startsWith(q)));
+      const letter=normal(event.key);
+      if (!letter) return;
+      const q=(now-lastKey<1500 ? prefix : "")+letter;
+      prefix=find(q)===undefined ? letter : q;
+      lastKey=now;
+      const match=find(prefix);
+      if (match!==undefined) render(0,match);
+      return;
+    }
+    if (event.key===" " && prefix && performance.now()-lastKey<1500) {
+      event.preventDefault();
+      lastKey=performance.now();
+      return;
+    }
+    if (event.shiftKey) return;
     const action=event.key==="ArrowLeft" ? get("west") : event.key==="ArrowRight" ? get("east") :
       /^[1-4]$/.test(event.key) ? planets.children[Number(event.key)-1] : null;
     if (!action) return;

@@ -24,7 +24,10 @@ GAMES = {"Five Words", "Character in a Flash", "Into the Void",
          "The understudy", "The village fête", "The wedding guest", "Six-minute warm-up",
          "Light Speed", "The Garden", "Orbital Mechanics", "Fireworks",
          "Missing Sense", "Emotional Weather", "The Last Train", "Lost Transmission",
-         "Unreliable Translator", "Unsettling Discoveries", "Never the Twain", "Character Interview"}
+         "Unreliable Translator", "Unsettling Discoveries", "Never the Twain", "Character Interview",
+         "The Impossible Object", "Genre Collision", "The Escalator", "The Sentence Serpent",
+         "One Breath", "The Volcano", "The Great Wall", "The Rising Tide",
+         "Break Something", "Awful First Draft", "Step into the Frame", "Chain Reaction"}
 
 
 def exercise_scene(data) -> Scene:

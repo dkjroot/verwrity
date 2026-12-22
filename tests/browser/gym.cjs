@@ -1,10 +1,10 @@
 /* Exercise the real local archive and simulate a missing acknowledgement. */
 const assert = require("node:assert/strict");
-const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
+const { chromium } = require("playwright");
 
 (async () => {
   // Pure shuffle and rotation checks live in gym-catalogue.cjs.
-  const browser = await chromium.launch({ headless:true, channel:process.env.BROWSER_CHANNEL || undefined });
+  const browser = await chromium.launch({headless:true});
   try {
     const page = await browser.newPage({ viewport:{width:1440,height:900} });
     page.setDefaultTimeout(6000);

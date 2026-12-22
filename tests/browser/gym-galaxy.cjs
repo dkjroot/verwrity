@@ -1,6 +1,6 @@
-const {chromium}=require(process.env.PLAYWRIGHT_MODULE || 'playwright'), assert=require('node:assert/strict');
+const {chromium}=require('playwright'), assert=require('node:assert/strict');
 (async()=>{
-const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL || undefined,headless:true});
+const browser=await chromium.launch({headless:true});
 try{
   const p=await browser.newPage({viewport:{width:1280,height:800}});
   p.setDefaultTimeout(6500);

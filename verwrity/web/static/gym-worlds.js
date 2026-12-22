@@ -1,6 +1,7 @@
 // All the light and terrain is generated in object space. The same geometry
 // works at map scale, in transit and close enough to see the moons passing.
 import * as T from "./three.bundle.js";
+import { doorway } from "./gym-doorway.js";
 
 const vertex = `
   varying vec3 p, n, eye;
@@ -81,7 +82,10 @@ export const palette = [[1,.39,.075],[.69,.39,1],[.08,.79,1],
   [.87,.05,.08],[.62,.4,.71],
   [.13,.55,1],[.04,.42,.25],[.75,.32,.83],[.32,.13,.51],
   [.35,.55,.81],[.16,.79,.79],[.76,.57,.38],[.55,.31,.88],
-  [.61,.82,.3],[.1,.37,.65],[1,.27,.49],[.39,.73,1]];
+  [.61,.82,.3],[.1,.37,.65],[1,.27,.49],[.39,.73,1],
+  [.19,.74,1],[.95,.58,.22],[.98,.26,.13],[.15,.88,.39],
+  [.27,.11,.62],[.56,.11,.07],[.07,.3,.58],[.09,.54,.62],
+  [1,.37,.26],[.99,.68,.52],[.48,.28,.78],[1,.69,.2]];
 
 const planet = `
   vec3 normal=normalize(n);
@@ -188,9 +192,10 @@ function binary(shared, triple, root) {
 }
 
 export function world(id, shared, root) {
+  if (id===54) return doorway(shared);
   if ([6,11,14].includes(id)) return binary(shared,id===14,root);
   const uniforms = {...shared, tint:{value:new T.Vector3(...palette[id])}};
-  const defines = id === 0 ? {SUN:1} : [2,8,18,19,22,33,35].includes(id) ? {VOID:1} : {};
+  const defines = id === 0 ? {SUN:1} : [2,8,18,19,22,33,35,48,49,50,51].includes(id) ? {VOID:1} : {};
   const group = new T.Group();
   const globe = new T.Mesh(new T.SphereGeometry(1,80,48),material(uniforms,planet,{defines}));
   globe.rotation.z = -.24;

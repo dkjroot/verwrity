@@ -2,6 +2,7 @@ import { catalogue } from "./gym-catalogue.js";
 import { expeditions, nextStage } from "./gym-expeditions.js";
 import { bosses, bossDeal } from "./gym-boss.js";
 import { atmosphere } from "./gym-atmosphere.js";
+import { workshop, workshopDeal, workshopDeck } from "./gym-workshop.js";
 import { isRegion, regionUI, regionDeal, restartRegion } from "./gym-regions.js";
 import { arcade } from "./gym-arcade.js";
 import { plotUI, plotDeal, plotNext, restartPlot } from "./gym-plot.js";
@@ -29,6 +30,7 @@ const effects=[gamesArcade,boss,scenic];
 const trips = expeditions(gym,start,popup,dismiss,sound);
 const plot = plotUI({gym,input,prompt});
 const regions = regionUI({gym,input,prompt});
+const workshopUI = workshop(gym,input,start,shelf);
 let nextGame = shuffleBag(modes);
 let round, viewport, returnFocus, lastInput, panelFocus, reviewing = false;
 let reduced = false, sounding = true, classic = false;
@@ -84,6 +86,7 @@ function clearRound() {
   trips.clear();
   plot.clear();
   regions.clear();
+  workshopUI.clear();
   delete gym.dataset.free;
   round = null;
   get("wake").hidden = true;
@@ -226,8 +229,10 @@ function prompt() {
   get("finish").setAttribute("aria-keyshortcuts",free || !last ? "Control+Enter Meta+Enter" : "Enter");
   get("finish").classList.toggle("g-primary",last);
   for (const key of ["sprint","blank","fade"]) get(key).hidden = mode!==2;
+  if (mode===53 || mode===55) get("sprint").hidden=false;
   plot.draw(round);
   regions.draw(round);
+  workshopUI.draw(round);
   trips.draw(round);
   if (round.journey) {
     get("sprint").hidden=get("blank").hidden=get("favourite").hidden=true;
@@ -257,6 +262,7 @@ function exhausted(title,restart) {
 }
 
 function prepare(mode) {
+  if (mode>=52) return workshopDeal(mode);
   if (isRegion(mode)) return regionDeal(mode);
   if (deckFor(mode)) return deal(mode,classic);
   if (mode===18 || mode===19) return bossDeal(mode);
@@ -282,7 +288,8 @@ function start(mode, finished = false, prepared = null) {
   get("temporary").hidden = !catalogue.temporary;
   if (!next) {
     exhausted(games[mode],()=>{
-      if (isRegion(mode)) restartRegion(mode);
+      if (mode>=52) catalogue.restart(workshopDeck(mode));
+      else if (isRegion(mode)) restartRegion(mode);
       else if (mode===18 || mode===19) catalogue.restart(mode===18 ? "drift" : "kraken");
       else if (mode>=11 && mode<=17) restartPlot(mode);
       else catalogue.restart(deckFor(mode));
@@ -296,9 +303,10 @@ function start(mode, finished = false, prepared = null) {
   leaveRound(finished);
   round = next;
   space.set(mode);
-  if (round.journey && !round.untimed && round.duration && mode!==8) remaining=round.duration*1000;
+  if (!round.untimed && round.duration && mode!==8) remaining=round.duration*1000;
   get("time").textContent = remaining ? round.duration+"s" : "";
   get("sprint").textContent = "60s sprint";
+  if (mode===53 || mode===55) get("sprint").textContent="Stop timer";
   get("fade").setAttribute("aria-pressed",false);
   get("blank").textContent = "Blank page";
   renderWake();
@@ -423,9 +431,10 @@ get("blank").onclick = () => {
   dismiss();
 };
 get("sprint").onclick = () => {
-  remaining = remaining ? 0 : 60000;
-  get("sprint").textContent = remaining ? "Stop sprint" : "60s sprint";
-  get("time").textContent = remaining ? "60s" : "";
+  const duration=round.duration || 60;
+  remaining = remaining ? 0 : duration*1000;
+  get("sprint").textContent = remaining ? "Stop sprint" : duration+"s sprint";
+  get("time").textContent = remaining ? duration+"s" : "";
   dismiss();
 };
 
@@ -546,6 +555,7 @@ function dismiss() {
     exit(false,true);
     return;
   }
+  workshopUI.restore(round);
   if (round) renderWake();
   panelFocus?.focus({preventScroll:true});
   panelFocus = null;
@@ -558,8 +568,9 @@ get("mood").onclick = () => {
     ["I can’t be arsed",0,23],["I fancy meeting someone",1,12,11],
     ["I need a bit of peace and quiet",2,33,34],["I’ve got absolutely no ideas",14,16],
     ["I keep editing every bloody sentence",8,2],["Give me a challenge",10,15,17],
-    ["I want to write a whole story",13],
-    ["Everything I write is rubbish",28],["Entertain me",29,30,31],
+    ["I want to write a whole story",13,46,47],
+    ["Everything I write is rubbish",28,53],["Entertain me",29,30,31],
+    ["I’m stuck on a scene",52],
   ];
   for (const [label,...pool] of moods) {
     button(panel,label,()=>{ dismiss(); choose(pool[Math.floor(Math.random()*pool.length)]); });
@@ -607,7 +618,7 @@ for (const dialog of [gym,drawer]) dialog.addEventListener("cancel", e => {
   e.preventDefault(); escape();
 });
 const controls = {g:"exit",s:"sound",m:"motion",r:"reread",arrowup:"prev",h:"history",l:"reward",
-  b:"bridge",e:"expeditions",x:"path",c:"meet",k:"review",t:"games",f:"favourite"};
+  b:"bridge",e:"expeditions",x:"path",c:"meet",k:"review",t:"games",f:"favourite",y:"link-phrase"};
 // Focus moves to the novel on keydown. Keep a held submit key from
 // continuing into the manuscript before the writer releases it.
 gym.addEventListener("keydown", event => {

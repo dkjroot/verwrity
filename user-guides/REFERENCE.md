@@ -87,7 +87,7 @@ Verwrity remembers Normal and Focus separately in this browser. All five setting
 
 On Windows and Linux, press **Alt+G** or click **Gym** (the little star on the toolbar) and start typing. You go straight into a random exercise. The games are shuffled, so one with a bigger pile of prompts doesn't get more turns. Boss battles, expeditions and exercises with your novel's characters are yours to choose. Press **Alt+G** again to go back to your novel. No extra setup, AI model or internet connection needed. The planets use Three.js and WebGL 2. If your browser can't draw them, you can still write.
 
-Enter on the last answer takes you straight on. Start typing during the flight if you're impatient. **Fly on** (Ctrl+Enter or Cmd+Enter) skips to another game at any point. Want a particular game? Press **Alt+T** for the star map. Use the left and right arrows to change region, then the number beside a planet to fly there. Or try **How are you feeling?** Picking a planet or a mood starts a fresh shuffle with that game first.
+Enter on the last answer takes you straight on. Start typing during the flight if you're impatient. **Fly on** (Ctrl+Enter or Cmd+Enter) skips to another game at any point. Want a particular game? Press **Alt+T** for the star map. Type the start of a game's name and press Enter, or use the left and right arrows to change region, then the number beside a planet to fly there. You can leave out the ‘The’ in a name. Or try **How are you feeling?** Picking a planet or a mood starts a fresh shuffle with that game first.
 
 Press Escape or click the sliders for **Game options**. That's where you'll find **New prompt** and the extras below. Tab and Shift+Tab move between choices. The arrow keys work in the menus too. Enter picks one. Escape closes the panel.
 
@@ -118,6 +118,9 @@ This browser remembers game counts, favourites, decorations and which cards you'
 - In **Colliding Worlds**, lock the bits you like with **Alt+1**, **Alt+2** and **Alt+3**. **Alt+0** spins the others again. In **The Butterfly Effect**, **Alt+0** switches the suggested ending off or on.
 - In **The Fractal Tree** and **Evolution**, **Alt+Down** makes a branch from your answer. **Alt+0** takes you back up. You can keep the whole tree with one heart.
 - **Alt+0** also shrinks you to six inches tall in **Unusual Uses**, or hides the matches in **Forbidden Word**. In **The Last Train**, press it at the ninth stop to write a scene using the words you've collected. **Alt+1** to **Alt+9** put a word at the caret. **Alt+0** shows you the next set.
+- In **Story Forge**, tap **Alt+0** at a fork in **The Sentence Serpent** to change what happens next. See how much trouble you can cause in twelve sentences in **The Escalator**.
+- In **The Vortex**, try building a city with your words, taking a shipwreck to the surface or keeping a volcano quiet. **One Breath** turns a sentence into a ribbon. If you type a full stop in an abbreviation, just carry on.
+- **Emergency Workshop** is one left turn from the first region. **Break Something** helps you unstick a scene. **Awful First Draft** gives you five minutes to make a mess. **Step into the Frame** takes you up a floating staircase. In **Chain Reaction**, write for 90 seconds, select a phrase and press **Alt+Y** to start the next round with that phrase in view. Each new heart saves just the new writing. Escape opens the timer controls. Nobody's going to confiscate the keyboard when the time's up.
 - In **Boss battles**, try shattering **The White Page** with 50 words. Or rewrite a scene without its three clichés and press **Alt+J** to have a go at the **Cliché Kraken**. You can keep the writing whether you win or give up.
 
 #### Fancy a trip?

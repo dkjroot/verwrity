@@ -2,8 +2,9 @@ import { catalogue } from "./gym-catalogue.js";
 import { plotGames, plotText } from "./gym-plot.js";
 import { expeditionText } from "./gym-expeditions.js";
 import { bossNames } from "./gym-boss.js";
-import { atmosphereNames } from "./gym-atmosphere.js";
-import { regionGames, regionText, libraryGames } from "./gym-regions.js";
+import { atmosphereNames, vortexNames } from "./gym-atmosphere.js";
+import { regionGames, regionText, libraryGames, storyGames } from "./gym-regions.js";
+import { workshopNames, workshopText } from "./gym-workshop.js";
 
 export function shuffleBag(items, first) {
   if (first !== undefined && (!items.includes(first) || items.length < 2)) first = undefined;
@@ -32,13 +33,13 @@ export const anotherQuestion = () => catalogue.take("bonus")?.steps[0] ?? null;
 export function deckFor(mode) {
   if (mode === 0) return "five";
   if (mode === 1 || mode === SECOND) return "character";
-  if ([2,8,9,32,33,34,35].includes(mode)) return "drift";
+  if ([2,8,9,32,33,34,35,48,49,50,51].includes(mode)) return "drift";
 }
-export const freeWriting = mode => [2,8,9,10,18,19,32,33,34,35].includes(mode);
+export const freeWriting = mode => deckFor(mode)==="drift" || [10,18,19,53,55].includes(mode);
 export const games = ["Five Words","Character in a Flash","Into the Void",
   "Second character","Before we met","Three beats","Six lines","The first inch",
   "The Pursuit","Escape Velocity","Meteor Shower",...plotGames,...bossNames,...regionGames,
-  ...atmosphereNames,...libraryGames];
+  ...atmosphereNames,...libraryGames,...storyGames,...vortexNames,...workshopNames];
 export const SECOND = 3, BACKSTORY = 4, SCENE = 5, DIALOGUE = 6, ACTION = 7;
 
 export function deal(mode, classic = false) {
@@ -79,7 +80,7 @@ export function storyRound(mode, names, homeward = true) {
 
 export function snapshot(round, finished) {
   const { id, mode, prompts, answers } = round;
-  const plot = expeditionText(round) || plotText(round) || regionText(round);
+  const plot = expeditionText(round) || plotText(round) || regionText(round) || workshopText(round);
   if (!plot && !answers.some(value => value.trim())) return null;
   const character = mode === 1 || mode === SECOND;
   const game = round.journey?.name || (character ? games[1] : games[mode]);

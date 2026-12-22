@@ -2,6 +2,10 @@
 #gym[data-mode-id="33"] { --accent:#acffcb; }
 #gym[data-mode-id="34"] { --accent:#ffd291; }
 #gym[data-mode-id="35"] { --accent:#ffb3db; }
+#gym[data-mode-id="48"] { --accent:#dac4ff; }
+#gym[data-mode-id="49"] { --accent:#ffb090; }
+#gym[data-mode-id="50"] { --accent:#ffc579; }
+#gym[data-mode-id="51"] { --accent:#94f2f4; }
 #gym [data-atmosphere] {
   display:flex; gap:4px 18px; flex-wrap:wrap; margin-top:14px;
   font-size:clamp(.95rem,1.15vw,1.2rem); color:var(--accent);

@@ -41,7 +41,7 @@ export function starfield(root) {
         play.style.opacity=Math.max(0,(k-.4)/.6);
       }
     }
-    scene?.draw({elapsed,mode,flight,pulse,yaw,pitch,still,approach});
+    scene?.draw({elapsed,mode,flight,pulse,yaw,pitch,still,approach,dt});
     if (live && !still && root.dataset.renderer==="three") frame=requestAnimationFrame(paint);
   }
   // Only the 3D canvas follows the player out of the modal. No text is

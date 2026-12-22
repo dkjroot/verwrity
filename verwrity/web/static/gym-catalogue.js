@@ -1,4 +1,5 @@
 import { openingPacks } from "./gym-catalogue-cards.js";
+import { expansionPacks } from "./gym-catalogue-expansion.js";
 
 // Pack IDs + row numbers are permanent. Append new cards at the end of a
 // pack, or start a new pack. Never renumber to accommodate an insertion.
@@ -90,4 +91,6 @@ export function rotation(storage = () => window.localStorage, random = Math.rand
 }
 
 export const catalogue = rotation();
-openingPacks((...args) => catalogue.add(...pack(...args)));
+for (const register of [openingPacks, expansionPacks]) {
+  register((...args) => catalogue.add(...pack(...args)));
+}

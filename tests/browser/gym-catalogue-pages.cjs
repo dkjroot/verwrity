@@ -1,9 +1,9 @@
 /* Same browser profile, two open tabs, a reload and an explicit replay. */
 const assert = require("node:assert/strict");
-const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
+const { chromium } = require("playwright");
 
 (async () => {
-  const browser = await chromium.launch({headless:true,channel:process.env.BROWSER_CHANNEL || undefined});
+  const browser = await chromium.launch({headless:true});
   try {
     const url = process.env.VERWRITY_TEST_URL || "http://127.0.0.1:8765";
     const context = await browser.newContext();

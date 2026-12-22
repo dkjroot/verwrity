@@ -382,3 +382,69 @@ register(43,"b","interview","invented lives","playful",2,[
   ["Where would you build a secret door?","What lies behind it?","Who gets a key?","What should stay outside?","When would you seal it up?"],
   ["Which rumour about you would you start?","How would you spread it?","Who would believe it?","Who would challenge it?","What would make it come true?"],
 ]);
+
+// Story seeds. The forks and rising stakes are common rules.
+register(44,"a","invention","objects and time","uncanny",2,[
+  "A photograph of tomorrow","A compass that points to your next mistake",
+  "A diary written by your future guests","A clock that stops one person ageing",
+  "A receipt for a day you haven’t lived yet","A mirror that shows your parents as children",
+  "A newspaper that reports decisions nobody made","A bell that rings before you lose something",
+  "A calendar with a second February","A ticket for the last train out of yesterday",
+  "A coat that ages in your place","A pen that crosses out the future",
+]);
+register(44,"b","invention","impossible physics","strange",2,[
+  "A suitcase that weighs more when empty","A ladder with a different sky on every rung",
+  "A glass of water with its own tide","A blanket with a different winter on each side",
+  "A violin that turns music into weather","A pencil that draws real doors",
+  "A book whose pages weigh as much as their subjects","A coin that lands on both sides",
+  "A paper aeroplane with a room inside","A spoon that stirs a distant ocean",
+  "A key that locks a sound inside a room","A matchbox containing a solar eclipse",
+]);
+register(45,"a","genre","ordinary rituals","comic",2,[
+  ["A village baking competition","gothic horror"],["A school sports day","a spy thriller"],
+  ["A driving lesson","a western"],["A dental check-up","a political satire"],
+  ["A jumble sale","a murder mystery"],["A council meeting","an epic fantasy"],
+  ["A family holiday","a courtroom drama"],["A darts tournament","a space opera"],
+  ["An allotment inspection","a heist story"],["A trip to the launderette","a ghost story"],
+  ["A bus replacement service","a survival thriller"],["A night in a call centre","a fairy tale"],
+]);
+register(45,"b","genre","extraordinary events","playful",2,[
+  ["An alien invasion","a romantic comedy"],["The fall of an empire","a school story"],
+  ["A duel at dawn","a domestic drama"],["A voyage to the sun","a detective novel"],
+  ["A royal execution","a farce"],["A dragon hunt","a travel memoir"],
+  ["A secret mission","a family saga"],["The end of the world","a workplace comedy"],
+  ["A vampire convention","a sports drama"],["A prison break","a period romance"],
+  ["A pirate mutiny","a coming-of-age story"],["A witch trial","a science fiction novel"],
+]);
+register(46,"a","causality","domestic faults","comic",2,[
+  "Someone eats the last slice of cheese.","A sock falls off the washing line.",
+  "A teaspoon goes missing.","Somebody changes the Wi-Fi password.",
+  "The toaster burns one corner of the bread.","A cat refuses to come inside.",
+  "A child draws on the kitchen wall.","A milk carton leaks in the fridge.",
+  "A rug is put back upside down.","A chair starts to wobble.",
+  "The vacuum cleaner swallows a coin.","A door won’t quite shut.",
+]);
+register(46,"b","causality","small public failures","dry",2,[
+  "A cyclist rings a bell.","A bakery runs out of paper bags.",
+  "A train arrives a minute early.","A referee loses a whistle.",
+  "A librarian moves a shelf.","A postbox is painted the wrong colour.",
+  "A street performer drops a juggling ball.","A waiter brings an extra napkin.",
+  "A delivery van blocks a driveway.","A café puts up the price of tea.",
+  "A museum guard yawns.","Somebody parks across two spaces.",
+]);
+register(47,"a","adventure","questions of trust","tense",2,[
+  "A stranger has the other half of your letter.","An old rival offers you a lift.",
+  "The witness wants to meet alone.","Your partner has sold a family secret.",
+  "A friend returns your spare key wrapped in foil.","An anonymous bidder buys your childhood home.",
+  "A journalist has your medical records.","An accomplice wants out of the deal.",
+  "Your guide refuses to go any further.","A stranger claims to be your new bodyguard.",
+  "A child asks you to keep watch.","You are mistaken for the guest of honour.",
+]);
+register(47,"b","adventure","unknown territory","strange",2,[
+  "You wake up inside a sealed exhibition.","A trapdoor leads into a busy restaurant.",
+  "An empty swimming pool fills with flowers.","A distress flare rises from the cemetery.",
+  "You reach the last occupied house in the valley.","A procession winds through a ruined hospital.",
+  "A hot air balloon lands in a prison yard.","You spot a familiar face in a wax museum.",
+  "You find a lit candle in an abandoned mine.","A chalk arrow points into a hedge.",
+  "You follow your own footprints into a wood.","A vending machine dispenses a human voice.",
+]);

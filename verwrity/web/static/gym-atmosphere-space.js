@@ -1,5 +1,6 @@
 import * as T from "./three.bundle.js";
 import { atmosphereVisuals } from "./gym-atmosphere.js";
+import { vortexModel } from "./gym-atmosphere-vortex.js";
 
 const tau = Math.PI*2;
 const additive = {transparent:true,depthWrite:false,blending:T.AdditiveBlending};
@@ -225,7 +226,8 @@ export function atmosphereEffects(root,scene,camera,canvas) {
     const state = atmosphereVisuals.get(root);
     if (!state || inFlight) { last=null; return; }
     if (!effects.has(state.mode)) {
-      const model = [warp,garden,orbit,fireworks][state.mode-32]();
+      const model = state.mode>=48 ? vortexModel(state.mode,jewels) :
+        [warp,garden,orbit,fireworks][state.mode-32]();
       effects.set(state.mode,model);
       scene.add(model.body);
     }
