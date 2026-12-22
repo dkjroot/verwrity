@@ -90,12 +90,12 @@ const assert=require("node:assert/strict");
       await travel("step into");
       await write("private-frame");
       const frame=await gym.getAttribute("data-frame");
-      assert(["island","whale","clock"].includes(frame));
+      assert(["island","whale","clock","conservatory","signal"].includes(frame));
       scenes.add(frame);
       assert((await get("context").textContent()).includes(frame));
       await page.waitForTimeout(260);
     }
-    assert.equal(scenes.size,3);
+    assert.equal(scenes.size,5);
     await keys("Control+Enter");
     await love();
     assert(saves[2].text.includes("private-frame"));
@@ -105,7 +105,7 @@ const assert=require("node:assert/strict");
     await keys("Alt+g");
     assert(!requests.some(s=>/private-(gem|frame|pit)/.test(s)));
     assert(!/private-(gem|frame|pit)/.test(await page.evaluate(()=>JSON.stringify([localStorage,sessionStorage]))));
-    console.log("PASS: word association finale, three levels of the pit, diamond variants and three worlds in the frame");
+    console.log("PASS: word association finale, three levels of the pit, diamond variants and five worlds in the frame");
     assert.deepEqual(errors,[]);
   } finally { await browser.close(); }
 })().catch(error=>{ console.error(error); process.exitCode=1; });

@@ -2,10 +2,12 @@ import { hangar, hearts } from "./gym-fleet.js";
 import { chainSky } from "./gym-chain-space.js";
 import { biomes } from "./gym-biomes.js";
 import { quickEffects } from "./gym-quick-space.js";
+import { plotEffects } from "./gym-plot-space.js";
 import { arcadeEffects } from "./gym-arcade-space.js";
 import { bossEffects } from "./gym-boss-space.js";
 import { atmosphereEffects } from "./gym-atmosphere-space.js";
 import { regionEffects } from "./gym-regions-space.js";
+import { galaxyVisuals } from "./gym-galaxy.js";
 import { freeWriting } from "./gym-decks.js";
 import * as T from "./three.bundle.js";
 import { world, nebula, skyPass, palette } from "./gym-worlds.js";
@@ -44,10 +46,10 @@ function stardust(uniforms) {
         tail=1.+speed*5.;
         gl_PointSize=min(96.,(1.2+pow(seed.x,7.)*6.)*near*tail*pixels*(1.+pulse*.55));
         if(scenery>2.5 && scenery<4.5) light*=.39;
-        if(scenery>1.5 && scenery<2.5 && seed.x>.91){
+        if((scenery>1.5 && scenery<2.5 || scenery>5.5) && seed.x>.91){
           tone=1.7;
-          light*=2.;
-          gl_PointSize*=2.4;
+          light*=1.9;
+          gl_PointSize*=2.2;
         }
         gl_Position=projectionMatrix*mv;
       }`,
@@ -95,9 +97,11 @@ function sparks(scene, camera, canvas,root) {
   return {
     clear(){ events=[]; },
     burst(t,id,x,y,n,target) {
+      const base=palette[id] || palette[0];
       for (let i=0;i<n;i++) {
         const a=Math.random()*tau, v=Math.random()*(target ? 26 : n>10 ? 210 : 44);
-        events.push({x,y,t,dx:Math.cos(a)*v,dy:Math.sin(a)*v,colour:palette[[id,7,0,4][root.dataset.trail]] || palette[0],
+        const choice=[base,palette[7],palette[0],palette[4]][root.dataset.trail] || palette[0];
+        events.push({x,y,t,dx:Math.cos(a)*v,dy:Math.sin(a)*v,colour:choice,
           duration:target ? .43+i*.004 : .27+Math.random()*.52, target});
       }
       if (events.length>count) events=events.slice(-count);
@@ -122,10 +126,141 @@ function sparks(scene, camera, canvas,root) {
   };
 }
 
+// Regional constellation sky for My galaxy (Alt+Z). Uses only completion
+// counts, favourite IDs and boss crowns — zero saved prose or labels.
+function constellationDome(root,scene) {
+  const group=new T.Group();
+  scene.add(group);
+  const stars=new T.InstancedMesh(new T.IcosahedronGeometry(.042,1),
+    new T.MeshBasicMaterial({color:0xffffff}),2048);
+  stars.frustumCulled=false;
+  const crowns=new T.InstancedMesh(new T.RingGeometry(.075,.096,32),
+    new T.MeshBasicMaterial({color:0xffd884,side:T.DoubleSide}),16);
+  crowns.frustumCulled=false;
+  const links=new T.InstancedMesh(new T.IcosahedronGeometry(.5,0),new T.MeshBasicMaterial({
+    color:0xffd796,transparent:true,opacity:.46,blending:T.AdditiveBlending,depthWrite:false,
+  }),128);
+  links.frustumCulled=false;
+  group.add(stars,crowns,links);
+
+  const dummy=new T.Object3D(), colour=new T.Color();
+  let signature="";
+  function rebuild() {
+    const info=galaxyVisuals.get(root);
+    const total=Math.min(2048,Number(root.dataset.stars || 0));
+    if (!info) {
+      stars.count=total;
+      crowns.count=0;
+      links.count=0;
+      links.visible=false;
+      for (let i=0;i<total;i++) {
+        const a=i*2.39996, r=.8+Math.sqrt(i%128)*.135;
+        dummy.position.set(Math.cos(a)*r,Math.sin(a)*r,Math.sin(a*7)*.32);
+        dummy.scale.setScalar(.56+.7*Math.cos(a)**2);
+        dummy.rotation.set(0,0,0);
+        dummy.updateMatrix();
+        stars.setMatrixAt(i,dummy.matrix);
+        stars.setColorAt(i,colour.setHex(0xffdc90));
+      }
+      if (total) {
+        stars.instanceMatrix.needsUpdate=true;
+        stars.instanceColor.needsUpdate=true;
+      }
+      return;
+    }
+    const {sectors,counts,crowned,favourites}=info;
+    let starIdx=0, crownIdx=0, linkIdx=0;
+    const litWorlds=[];
+    sectors.forEach((ids,s)=>{
+      const ring=s<8 ? 1.15 : 1.72;
+      const baseAngle=(s<8 ? s/8 : (s-8)/(sectors.length-8))*tau+(s>=8 ? .21 : 0);
+      const cx=Math.cos(baseAngle)*ring, cy=Math.sin(baseAngle)*ring*.78;
+      const cz=Math.sin(baseAngle*2+s)*.38-.25;
+      let prev=null;
+      ids.forEach((id,k)=>{
+        if (starIdx>=2048) return;
+        const sub=k*tau/Math.max(1,ids.length)+s*.7;
+        const spread=.19+.03*ids.length;
+        const x=cx+Math.cos(sub)*spread;
+        const y=cy+Math.sin(sub)*spread*.85;
+        const z=cz+Math.cos(sub+s)*.11;
+        const visits=counts[id] || 0;
+        const fav=favourites.includes(id);
+        const rgb=palette[id] || palette[0];
+        dummy.position.set(x,y,z);
+        dummy.rotation.set(s,k,0);
+        dummy.scale.setScalar(visits ? Math.min(1.85,.92+Math.log2(visits+1)*.32)+(fav ? .22 : 0) : .34);
+        dummy.updateMatrix();
+        stars.setMatrixAt(starIdx,dummy.matrix);
+        if (visits) {
+          stars.setColorAt(starIdx,colour.setRGB(Math.min(1,rgb[0]+.22),Math.min(1,rgb[1]+.22),Math.min(1,rgb[2]+.22)));
+          litWorlds.push({x,y,z,rgb,visits});
+          if (prev && linkIdx<128) {
+            const dist=Math.hypot(x-prev.x,y-prev.y,z-prev.z);
+            dummy.position.set((prev.x+x)*.5,(prev.y+y)*.5,(prev.z+z)*.5);
+            dummy.scale.set(1,1,1);
+            dummy.lookAt(x,y,z);
+            dummy.scale.set(.016,.016,dist);
+            dummy.updateMatrix();
+            links.setMatrixAt(linkIdx++,dummy.matrix);
+          }
+          prev={x,y,z};
+        } else {
+          stars.setColorAt(starIdx,colour.setRGB(.14,.21,.36));
+        }
+        starIdx++;
+        if (crowned.includes(id) && crownIdx<16) {
+          dummy.position.set(x,y,z);
+          dummy.rotation.set(.3,0,s);
+          dummy.scale.setScalar(1.25);
+          dummy.updateMatrix();
+          crowns.setMatrixAt(crownIdx++,dummy.matrix);
+        }
+      });
+    });
+    // Distribute remaining discovery stars around explored constellations.
+    const extra=Math.max(0,Math.min(2048-starIdx,total-litWorlds.length));
+    for (let i=0;i<extra && litWorlds.length;i++) {
+      const host=litWorlds[i%litWorlds.length];
+      const a=i*2.39996, d=.09+Math.sqrt((i%29)+1)*.048;
+      dummy.position.set(host.x+Math.cos(a)*d,host.y+Math.sin(a)*d,host.z+Math.sin(a*3)*.08);
+      dummy.scale.setScalar(.36+.26*(i%3));
+      dummy.updateMatrix();
+      stars.setMatrixAt(starIdx,dummy.matrix);
+      stars.setColorAt(starIdx,colour.setRGB(...host.rgb));
+      starIdx++;
+    }
+    stars.count=starIdx;
+    crowns.count=crownIdx;
+    crowns.visible=crownIdx>0;
+    links.count=linkIdx;
+    links.visible=linkIdx>0;
+    if (starIdx) {
+      stars.instanceMatrix.needsUpdate=true;
+      stars.instanceColor.needsUpdate=true;
+    }
+    if (crownIdx) crowns.instanceMatrix.needsUpdate=true;
+    if (linkIdx) links.instanceMatrix.needsUpdate=true;
+  }
+
+  return (visible,elapsed,compact,w,h,still)=>{
+    group.visible=visible;
+    if (!visible) return;
+    const info=galaxyVisuals.get(root);
+    const nextSig=root.dataset.stars+":"+(info ? info.stamp : "raw");
+    if (nextSig!==signature) {
+      signature=nextSig;
+      rebuild();
+    }
+    group.rotation.set(.28,.12*Math.sin((still ? 0 : elapsed)*.22),(still ? 0 : elapsed)*.075);
+    group.scale.setScalar(compact ? Math.min(.48,w/h*.68) : .96);
+  };
+}
+
 // These exercises have their own focal object instead of a permanent globe.
 function standalone(mode) {
-  return (mode>=18 && mode<=31) || mode===33 || mode===34 ||
-    (mode>=36 && mode<=51) || mode>=55;
+  return [12,13,15,16,17].includes(mode) || (mode>=18 && mode<=31) || mode===33 || mode===34 ||
+    (mode>=36 && mode<=51) || (mode>=55 && mode!==63);
 }
 
 export function universe(root,canvas,context) {
@@ -142,8 +277,6 @@ export function universe(root,canvas,context) {
     scene.add(body.group);
   }
   const arcadeDraw=arcadeEffects(root,scene,camera,canvas);
-  // Move the exercise as one object. The individual renderers keep their
-  // normal projection, materials and instancing throughout the handoff.
   const stage=new T.Group();
   scene.add(stage);
   let stageMode, departureScale=1;
@@ -151,17 +284,8 @@ export function universe(root,canvas,context) {
   const bossDraw=bossEffects(root,stage,camera,canvas);
   const atmosphereDraw=atmosphereEffects(root,stage,camera,canvas);
   const regionDraw=regionEffects(root,stage,camera,canvas);
-  const discoveries=new T.InstancedMesh(new T.IcosahedronGeometry(.038,1),
-    new T.MeshBasicMaterial({color:0xffdc90}),2048);
-  const star=new T.Object3D();
-  for (let i=0;i<2048;i++) {
-    const a=i*2.39996, r=.8+Math.sqrt(i%128)*.135;
-    star.position.set(Math.cos(a)*r,Math.sin(a)*r,Math.sin(a*7)*.32);
-    star.scale.setScalar(.56+.7*Math.cos(a)**2);
-    star.updateMatrix();
-    discoveries.setMatrixAt(i,star.matrix);
-  }
-  scene.add(discoveries);
+  const plotDraw=plotEffects(root,stage,camera,canvas);
+  const drawGalaxyDome=constellationDome(root,scene);
   const sky=nebula(uniforms);
   const dust=stardust(uniforms);
   const trail=sparks(scene,camera,canvas,root);
@@ -188,8 +312,6 @@ export function universe(root,canvas,context) {
   const biomeDraw=biomes(root,scene,camera);
   const quickDraw=quickEffects(root,stage,camera,canvas);
 
-  // The controls and their text remain native. Connect the map's worlds in
-  // space, or project the answer stars in front of them during a quick game.
   const progress=root.querySelector("[data-progress]");
   const chain=new T.Line(new T.BufferGeometry(),new T.LineBasicMaterial({
     transparent:true,opacity:.48,depthWrite:false,
@@ -212,7 +334,7 @@ export function universe(root,canvas,context) {
       chain.geometry.setDrawRange(0,map.length);
       return;
     }
-    chain.material.color.setRGB(...palette[id]);
+    chain.material.color.setRGB(...(palette[id] || palette[0]));
     const point=new T.Vector3();
     [...progress.children].forEach((star,i)=>{
       const r=star.getBoundingClientRect();
@@ -223,12 +345,8 @@ export function universe(root,canvas,context) {
     chain.geometry.setDrawRange(0,progress.childElementCount);
   }
 
-  let w,h,origin=0,previousFlight;
-  // Adapt only the 3D canvas. The native type, selection and caret keep
-  // their full resolution even on machines rendering WebGL in software.
+  let w,h,origin=0,previousFlight,mapSlew=0,targetSlew=0,lastSector=0;
   let quality=.625, total=0, frames=0, fast=0, pending, late=0;
-  // A busy GPU can queue work even when requestAnimationFrame is on time.
-  // Poll a sample without waiting for it. Never read pixels in the app.
   function sample() {
     if (!pending) return;
     if (context.isContextLost()) { pending=null; return; }
@@ -238,8 +356,6 @@ export function universe(root,canvas,context) {
   }
   function adapt(dt) {
     if (!dt) return;
-    // Alternating quick and missed frames can look smooth to a counter
-    // of consecutive misses. Use a window and recover more gradually.
     total+=dt;
     if (++frames<12) return;
     const mean=total/frames;
@@ -260,7 +376,7 @@ export function universe(root,canvas,context) {
     if (renderer.getPixelRatio()!==scale) renderer.setPixelRatio(scale);
     if (canvas.width!==Math.floor(w*scale) || canvas.height!==Math.floor(h*scale)) renderer.setSize(w,h,false);
   }
-  function draw({elapsed,mode,flight,pulse,yaw,pitch,still,approach,dt,interval=0,home=0,reveal=1}) {
+  function draw({elapsed,mode,flight,pulse,yaw,pitch,still,approach,dt=0,interval=0,home=0,reveal=1}) {
     if (!w || !h || context.isContextLost()) return;
     if (!still) adapt(Math.min(.1,interval/1000));
     const overlay = root.dataset.overlay;
@@ -272,6 +388,20 @@ export function universe(root,canvas,context) {
       mode = chart ? null : overlay === "history" ? 5 : 1;
       flight = null;
     }
+    // Smoothly pan across the starfield when paging regions on the Star Map.
+    const sector=Number(root.dataset.sector || 0);
+    const totalSectors=Number(root.dataset.sectorTotal || 17);
+    if (sector!==lastSector) {
+      let diff=sector-lastSector;
+      if (diff>totalSectors/2) diff-=totalSectors;
+      if (diff<-totalSectors/2) diff+=totalSectors;
+      targetSlew+=diff*3.2;
+      lastSector=sector;
+    }
+    const slewBefore=mapSlew;
+    mapSlew=still ? targetSlew : mapSlew+(targetSlew-mapSlew)*(1-Math.exp(-(dt || .016)*7));
+    const slewSpeed=still ? 0 : Math.min(1,Math.abs(targetSlew-slewBefore)*.28);
+
     const t=flight?.progress || 0;
     const u=(1-Math.cos(Math.PI*t))/2;
     const bank=Math.sin(u*Math.PI);
@@ -291,7 +421,7 @@ export function universe(root,canvas,context) {
     camera.rotation.z=bank*.16-home*.23;
     if (mode==null || overlay==="hearts") {
       camera.clearViewOffset();
-      camera.position.set(0,0,radius);
+      camera.position.set(mode==null && !overlay ? yaw*.14 : 0,mode==null && !overlay ? pitch*.1 : 0,radius);
     }
     camera.updateMatrixWorld();
     sky.position.copy(camera.position);
@@ -300,16 +430,15 @@ export function universe(root,canvas,context) {
     if (previousFlight && previousFlight!==flight) origin=(origin+span)%54;
     if (flight && flight!==previousFlight) departureScale=stage.scale.x;
     previousFlight=flight;
-    uniforms.travel.value=origin+travel;
+    uniforms.travel.value=(origin+travel+mapSlew)%54;
     uniforms.scenery.value=Number(root.dataset.sky||0);
     uniforms.time.value=elapsed;
-    uniforms.speed.value=bank+home+(approach ? .68*Math.sin(approach.progress*Math.PI) : 0);
+    uniforms.speed.value=bank+home+slewSpeed+(approach ? .68*Math.sin(approach.progress*Math.PI) : 0);
     uniforms.pulse.value=pulse;
-    uniforms.tint.value.set(...palette[mode ?? 2]);
+    uniforms.tint.value.set(...(palette[mode ?? 2] || palette[2]));
     path.visible=!!flight;
     if (flight) {
-      uniforms.tint.value.lerp(new T.Vector3(...palette[flight.from]),1-u);
-
+      uniforms.tint.value.lerp(new T.Vector3(...(palette[flight.from] || palette[2])),1-u);
     }
     const travelling = flight || approach || home || overlay;
     const solo=standalone(mode);
@@ -335,8 +464,6 @@ export function universe(root,canvas,context) {
           targetSize*approach.progress+approach.rect.width*.5*height/h*(1-approach.progress));
         group.position.set(flight && id===mode ? span : 0,0,0);
         if (id===mode && retreat>0) {
-          // Pull away above the model, then let the last speck shrink
-          // out of view. The globe, halo and moons share this transform.
           group.position.x+=size*retreat*3.8;
           group.position.y=size*retreat*2.7;
           group.position.z=-18*retreat*retreat;
@@ -348,12 +475,7 @@ export function universe(root,canvas,context) {
     else constellation(mode,map);
     if (still) trail.clear();
     trail.draw(elapsed);
-    discoveries.visible=overlay==="galaxy";
-    if (discoveries.visible) {
-      discoveries.count=Math.min(2048,Number(root.dataset.stars));
-      discoveries.rotation.set(.65,.1,elapsed*.11);
-      discoveries.scale.setScalar(compact ? Math.min(.46,w/h*.65) : .94);
-    }
+    drawGalaxyDome(overlay==="galaxy",elapsed,compact,w,h,still);
     const port=mode!=null && !overlay && !home && !approach ? {
       radius:compact ? Math.min(.46,w/h*.65) : Math.min(1,w/h*.69),
       free:!!free, solo:solo || mode===54, chain:mode===55, aspect:w/h,
@@ -363,13 +485,12 @@ export function universe(root,canvas,context) {
     arcadeDraw(elapsed,travelling,still);
     const leaving=departing && stageMode===flight.from && t<.27;
     const hidden=solo ? !reveal || overlay || home : travelling;
-    // Retain the last pose for the first part of departure. The old
-    // exercise has already been cleared, so don't read its state again.
     if (!leaving) {
       drawChain(elapsed,mode===55 && !hidden,compact,still);
       bossDraw(elapsed,hidden,still);
       atmosphereDraw(elapsed,hidden,still);
       regionDraw(elapsed,hidden,still);
+      plotDraw(elapsed,hidden,still);
       quickDraw(elapsed,hidden,still);
       stageMode=hidden ? null : mode;
     }
@@ -378,8 +499,6 @@ export function universe(root,canvas,context) {
     stage.scale.setScalar(zoom);
     stage.position.set(0,0,0);
     if (stage.visible && zoom<1) {
-      // The helix is in world space. Other models sit on the same
-      // projected plane near the camera, regardless of viewport size.
       if (stageMode===55) stage.position.x=leaving ? 0 : travel;
       else {
         focus.set(0,0,.91).unproject(camera);
@@ -388,7 +507,7 @@ export function universe(root,canvas,context) {
       }
     }
     biomeDraw(elapsed,overlay && overlay!=="galaxy" ? -1 : uniforms.scenery.value,still,w,h,flight);
-    paintSky(camera,quality,canvas.width,canvas.height,mode,!!(flight || approach || home || still));
+    paintSky(camera,quality,canvas.width,canvas.height,mode,!!(flight || approach || home || still || slewSpeed>.01));
     renderer.render(scene,camera);
     if (!still && !home && !pending) pending=context.fenceSync(context.SYNC_GPU_COMMANDS_COMPLETE,0);
   }
@@ -398,8 +517,6 @@ export function universe(root,canvas,context) {
     trail.clear();
   }
   function frameRate(action) {
-    // Keep the flight smooth, but leave headroom for the editor and
-    // compositor when even a reduced canvas is keeping the device busy.
     if (action) return quality<=.75 ? 30 : 60;
     return quality<=.625 ? 20 : 30;
   }

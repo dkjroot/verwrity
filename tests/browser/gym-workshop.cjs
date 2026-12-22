@@ -53,7 +53,7 @@ try{
   await press("Enter");
   assert.equal(await gym.getAttribute("data-mode-id"),"54");
   await p.waitForTimeout(950);
-  assert.match(await get("context").textContent(),/island|whale|clock/);
+  assert.match(await get("context").textContent(),/island|whale|clock|conservatory|signal/);
   await answer("Rough stone");
   await answer("A whisper");
   await answer("A pulse");
@@ -92,11 +92,11 @@ try{
     await press("Control+Enter");
   }
   assert.deepEqual(visited.sort((a,b)=>a-b),tour);
-  assert.equal(tour.length,49);
+  assert.equal(tour.length,53);
   await press("Alt+g");
   assert(!requests.some(s=>s.includes("private-")));
   assert(!/private-phrase|private-first-draft/.test(await p.evaluate(()=>JSON.stringify(localStorage))));
-  console.log("PASS: Emergency Workshop, interactive doorway, chain selection, discarded cues, separate hearts and 49-game random tour");
+  console.log("PASS: Emergency Workshop, interactive doorway, chain selection, discarded cues, separate hearts and 53-game random tour");
   assert.deepEqual(errors,[]);
 }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

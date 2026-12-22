@@ -6,6 +6,9 @@ import { storyPacks } from "./gym-catalogue-story.js";
 import { plotPacks } from "./gym-catalogue-plot.js";
 import { libraryPacks } from "./gym-catalogue-library.js";
 import { sprintsPacks } from "./gym-catalogue-sprints.js";
+import { darksidePacks } from "./gym-catalogue-darkside.js";
+import { horizonPacks } from "./gym-catalogue-horizon.js";
+import { chroniclePacks } from "./gym-catalogue-chronicle.js";
 
 // Pack IDs + row numbers are permanent. Append new cards at the end of a
 // pack, or start a new pack. Never renumber to accommodate an insertion.
@@ -32,9 +35,6 @@ export function rotation(storage = () => window.localStorage, random = Math.rand
     }
   }
 
-  // Each card has its own marker. Two open tabs can deal different cards
-  // without one overwriting the other's progress. The short shared trail is
-  // only a preference for variety, never the source of truth for a repeat.
   function sync(entries) {
     if (temporary) return;
     try {
@@ -60,21 +60,15 @@ export function rotation(storage = () => window.localStorage, random = Math.rand
     const trail = recent.map(id => cards.get(id));
     const families = new Set(trail.slice(0,3).map(card => card.family));
     const subjects = new Set(trail.map(card => card.subject));
-    // Smaller decks can share a single family. Still vary the subject and
-    // keep recently shown ingredients out of a deliberate replay if possible.
     const prefer = (pool, condition) => {
       const subset = pool.filter(condition);
       return subset.length ? subset : pool;
     };
-    // Some games have several settings. Balance them within the unseen
-    // pool, while keeping exhaustion and explicit replay deck-wide.
     let pool = preferred ? prefer(choices,card=>preferred(card,choices)) : choices;
     pool = prefer(pool, card => card.id !== recent[0]);
     pool = prefer(pool, card => !recent.includes(card.id));
     pool = prefer(pool, card => !families.has(card.family));
     pool = prefer(pool, card => !subjects.has(card.subject));
-    // A bridge can introduce its rules with one specific authored card.
-    // Never override exclusions for a partly used pack or repeat on replay.
     const starter = firstId && choices.length === decks.get(deck).length &&
       firstId !== recent[0] && choices.find(entry => entry.id === firstId);
     const card = starter || pool[Math.floor(random()*pool.length)];
@@ -106,7 +100,8 @@ export function rotation(storage = () => window.localStorage, random = Math.rand
 export const catalogue = rotation();
 for (const register of [
   openingPacks, expansionPacks, workshopPacks, collisionsPacks,
-  storyPacks, plotPacks, libraryPacks, sprintsPacks
+  storyPacks, plotPacks, libraryPacks, sprintsPacks,
+  darksidePacks, horizonPacks, chroniclePacks
 ]) {
   register((...args) => catalogue.add(...pack(...args)));
 }

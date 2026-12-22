@@ -41,7 +41,7 @@ const assert=require("node:assert/strict");
     assert(!requests.some(r=>r.includes("/gym/loved")));
     const stats=()=>page.evaluate(()=>JSON.parse(localStorage.getItem("verwrity.gym.sky.1")));
     await keys("ArrowLeft","ArrowDown","ArrowRight","ArrowDown","ArrowRight");
-    assert.equal((await stats()).sky,5);
+    assert.equal((await stats()).sky,6);
     assert.equal((await stats()).trail,1);
     await keys("ArrowDown","ArrowDown","ArrowRight","ArrowDown","ArrowRight","ArrowDown","ArrowLeft","ArrowDown","ArrowLeft");
     const data=await stats();

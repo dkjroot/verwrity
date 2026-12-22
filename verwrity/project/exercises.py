@@ -13,6 +13,7 @@ from verwrity.project.library import ProjectLibrary
 _GYM = UUID("1ade38f6-dfc8-4016-bf2e-a48519db48b8")
 GAMES = {"Five Words", "Character in a Flash", "Into the Void",
          "Before we met", "Three beats", "Six lines", "The first inch",
+         "The Object Between Them",
          "The Pursuit", "Escape Velocity", "Meteor Shower",
          "Subtext", "Borrowed Eyes", "Five Sentences", "Colliding Worlds",
          "The Butterfly Effect", "The Fractal Tree", "Evolution",
@@ -21,7 +22,8 @@ GAMES = {"Five Words", "Character in a Flash", "Into the Void",
          "Shrinking Universe", "Invention of Words", "Terrible Ideas",
          "Ministry of Completely Unnecessary Things", "Villainous Customer Services",
          "Obituaries for Inanimate Objects", "The Wreck of the Persephone",
-         "The understudy", "The village fête", "The wedding guest", "Six-minute warm-up",
+         "The understudy", "The village fête", "The wedding guest",
+         "Six-minute warm-up", "Three-minute warm-up",
          "The last lighthouse", "The art of the theft", "A voice from tomorrow",
          "The dragon’s pension", "The overnight bus",
          "The Inner Critic", "The Great Procrastinator", "The Adverb Hydra",
@@ -31,7 +33,8 @@ GAMES = {"Five Words", "Character in a Flash", "Into the Void",
          "Unreliable Translator", "Unsettling Discoveries", "Never the Twain", "Character Interview",
          "The Impossible Object", "Genre Collision", "The Escalator", "The Sentence Serpent",
          "One Breath", "The Volcano", "The Great Wall", "The Rising Tide",
-         "Break Something", "Awful First Draft", "Step into the Frame", "Chain Reaction"}
+         "Break Something", "Awful First Draft", "Step into the Frame", "Chain Reaction",
+         "The Redactor", "Margin Notes", "The Alibi", "Empty Room"}
 
 
 def exercise_scene(data) -> Scene:

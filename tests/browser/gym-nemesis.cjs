@@ -30,7 +30,7 @@ const {sparkKey}=require("./gym-keyboard.cjs");
     };
     async function deal(id) {
       await press("Alt+t");
-      for(let i=0;i<(id<60?14:15);i++) await press("ArrowRight");
+      for(let i=0;i<(id<60?15:16);i++) await press("ArrowRight");
       await press(String(id<60?id-55:id-59));
       assert.equal(await gym.getAttribute("data-mode-id"),id+"");
       await focus();

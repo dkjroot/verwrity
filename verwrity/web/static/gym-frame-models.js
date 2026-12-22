@@ -6,6 +6,7 @@ import * as T from "./three.bundle.js";
 const tau=Math.PI*2;
 const gold=[.98,.51,.12], light=[1.7,1.16,.46], iron=[.08,.12,.23];
 const cream=[.88,.89,.91], red=[.93,.12,.095], black=[.021,.025,.06];
+const glass=[.12,.56,.62], leaf=[.16,.84,.52], timber=[.34,.2,.13];
 
 function part(parent,shared,sway=false) {
   const positions=[],colours=[];
@@ -172,8 +173,6 @@ function carriage(shared,engine) {
   const group=new T.Group(), unit=part(group,shared);
   const enamel=[.71,.108,.083];
   const end=engine ? .078 : .199;
-  // A rolled roof over a band of lit windows. On the locomotive the
-  // roof curves down towards a brass lamp over the front bogie.
   const sections=[[-.2,.203,.081],[end,.203,.081]];
   if (engine) sections.push([.146,.171,.079],[.212,.104,.056]);
   const profile=[[0,1],[.75,.97],[1,.79],[1,.34],[1,.24],[.95,0]];
@@ -256,5 +255,114 @@ export function clock(shared) {
       car.position.set(radius*Math.sin(a),.062,radius*Math.cos(a));
       car.rotation.y=a;
     });
+  }};
+}
+
+// Single-batch orbital glass conservatory overgrown with luminous vines.
+export function conservatory(shared) {
+  const group=new T.Group(), dome=part(group,shared);
+  dome.tube(iron,0,-.48,0,1.08,1.02,.14,"y",24);
+  dome.tube(gold,0,-.39,0,1.01,.99,.045,"y",24);
+  const sides=12, tiers=6;
+  const ringPoint=(tier,i,inset=1)=>{
+    const v=tier/tiers;
+    const r=(v<.34 ? .94 : .94*Math.cos((v-.34)/.66*Math.PI*.48))*inset;
+    const y=-.36+v*1.18;
+    const a=tau*i/sides;
+    return [r*Math.cos(a),y,r*Math.sin(a)];
+  };
+  for (let tier=0;tier<tiers;tier++) {
+    for (let i=0;i<sides;i++) {
+      const a=ringPoint(tier,i), b=ringPoint(tier,i+1);
+      const c=ringPoint(tier+1,i+1), d=ringPoint(tier+1,i);
+      const pane=(tier+i)%3===0 ? [.18,.68,.72] : glass;
+      dome.face(pane,a,b,c,d);
+      const r1=ringPoint(tier,i,1.025), r2=ringPoint(tier+1,i,1.025);
+      const r3=ringPoint(tier+1,i+.09,1.025), r4=ringPoint(tier,i+.09,1.025);
+      dome.face(tier===2 ? gold : iron,r1,r4,r3,r2);
+    }
+  }
+  dome.tube(gold,0,.86,0,.22,.19,.12,"y",12);
+  dome.tube(light,0,.97,0,.12,.12,.18,"y",12);
+  dome.tube(iron,0,1.11,0,.21,.02,.14,"y",12);
+  dome.box(gold,0,-.06,.96,.34,.58,.06);
+  dome.box(light,0,-.06,.98,.24,.48,.04);
+  // Curving bioluminescent vines pressing against the inside of the glass.
+  for (let v=0;v<7;v++) {
+    const start=v*tau/7;
+    for (let s=0;s<9;s++) {
+      const u=s/9, u2=(s+1)/9;
+      const a1=start+u*1.7, a2=start+u2*1.7;
+      const r1=.22+.58*Math.sin(u*Math.PI*.82), r2=.22+.58*Math.sin(u2*Math.PI*.82);
+      const y1=-.34+u*.98, y2=-.34+u2*.98;
+      dome.face(s%3===2 ? [1.22,1.42,.58] : leaf,
+        [r1*Math.cos(a1),y1,r1*Math.sin(a1)],
+        [r1*Math.cos(a1+.11),y1,r1*Math.sin(a1+.11)],
+        [r2*Math.cos(a2+.09),y2,r2*Math.sin(a2+.09)],
+        [r2*Math.cos(a2),y2,r2*Math.sin(a2)]);
+    }
+  }
+  dome.finish();
+  const flora=part(group,shared);
+  flora.tube([.58,1.35,.88],0,.12,0,.18,.04,.68,"y",10);
+  flora.tube(light,0,.48,0,.09,.09,.12,"y",10);
+  const core=flora.finish();
+  return {group,update(t){
+    group.rotation.set(.2+.04*Math.sin(t*.42),t*.14,.03*Math.cos(t*.5));
+    core.rotation.y=-t*.35;
+    core.position.y=.04*Math.sin(t*1.6);
+  }};
+}
+
+// Single-batch elevated railway signal box at a starlit junction.
+export function signal(shared) {
+  const group=new T.Group(), model=part(group,shared);
+  // Crossing star-rails below the stilts.
+  for (const angle of [-.46,.46]) {
+    const c=Math.cos(angle), s=Math.sin(angle);
+    const pt=(u,w,y)=>[u*c-w*s,y,u*s+w*c];
+    for (const railOffset of [-.11,.11]) {
+      model.face(cream,pt(-1.35,railOffset-.018,-.62),pt(1.35,railOffset-.018,-.62),
+        pt(1.35,railOffset+.018,-.62),pt(-1.35,railOffset+.018,-.62));
+    }
+    for (let i=-7;i<=7;i++) {
+      const u=i*.175;
+      model.face(timber,pt(u-.03,-.18,-.635),pt(u+.03,-.18,-.635),
+        pt(u+.03,.18,-.635),pt(u-.03,.18,-.635));
+    }
+  }
+  // Iron stilts & cross-braces supporting the cabin.
+  for (const x of [-.38,.38]) for (const z of [-.26,.26]) {
+    model.box(iron,x,-.24,z,.055,.74,.055);
+  }
+  model.box(iron,0,-.24,.26,.78,.035,.035,.64);
+  model.box(iron,0,-.24,-.26,.78,.035,.035,-.64);
+  // Brick & timber cabin with lit wrap-around windows and pulled levers.
+  model.box([.52,.19,.14],0,.22,0,.92,.26,.62);
+  model.box(gold,0,.36,0,.96,.04,.66);
+  model.box(timber,0,.56,0,.88,.36,.58);
+  for (const side of [-1,1]) {
+    for (const wx of [-.26,0,.26]) model.box(light,wx,.57,side*.295,.2,.22,.02);
+    model.box(light,side*.445,.57,0,.02,.22,.38);
+  }
+  // Pitched slate roof and chimney.
+  const ridge=[0,.98,0];
+  const corners=[[-.52,.73,-.36],[.52,.73,-.36],[.52,.73,.36],[-.52,.73,.36]];
+  for (let i=0;i<4;i++) model.face(iron,ridge,corners[i],corners[(i+1)%4]);
+  model.box([.52,.19,.14],-.28,.96,-.14,.11,.26,.11);
+  // Tall semaphore post beside the junction.
+  model.box(cream,.78,.12,.22,.055,1.48,.055);
+  model.tube([.32,1.5,.88],.78,.72,.26,.055,.055,.04,"z",12);
+  model.finish();
+
+  const armBuilder=part(group,shared);
+  armBuilder.box(red,.22,0,0,.48,.085,.028);
+  armBuilder.box(cream,.31,0,.005,.07,.086,.03);
+  armBuilder.tube(light,0,0,.02,.048,.048,.04,"z",10);
+  const arm=armBuilder.finish();
+  arm.position.set(.78,.72,.25);
+  return {group,update(t){
+    group.rotation.set(.21+.035*Math.sin(t*.38),-.32+.18*Math.sin(t*.31),0);
+    arm.rotation.z=-.38+.28*Math.sin(t*1.15);
   }};
 }

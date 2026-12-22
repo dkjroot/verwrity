@@ -47,8 +47,10 @@ function validate(cards) {
     plot11:5, plot12:4, plot13:5, "plot14.person":1, "plot14.place":1, "plot14.problem":1,
     plot15:2, plot16:1, plot17:1, kraken:1, hydra:1, exposition:1, plothole:1,
     region36:2, region37:2, region38:1, region39:1, region40:2, region41:1, region42:3, region43:5,
-    region44:1, region45:2, region46:1, region47:1, break:3, draft:1, frame:3,
-    home4:3, home5:3, home6:1, meet6:1, home7:1};
+    region44:1, region45:2, region46:1, region47:1,
+    region64:1, region65:2, region66:3, region67:1,
+    break:3, draft:1, frame:3,
+    home4:3, home5:3, home6:1, meet6:1, home7:1, home63:3};
   for (let mode=20;mode<=31;mode++) slots["region"+mode] = mode === 24 ? 6 : 1;
   const inventory = new Map(), lines = new Map(), fields = new Set(), terms = [];
   const normalize = text => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
@@ -149,9 +151,9 @@ function tour(modules,cards) {
     else if (mode>=52) use(workshopDeck(mode));
     else use(deckFor(mode));
   }
-  assert.equal(counts.size,49);
-  assert.equal(Math.min(...counts.values()),89);
-  assert.equal(Math.max(...counts.values()),90);
+  assert.equal(counts.size,53);
+  assert.equal(Math.min(...counts.values()),82);
+  assert.equal(Math.max(...counts.values()),83);
   console.log("PASS: "+round+" shuffled games across "+counts.size+" worlds, "+seen.size+" distinct cards without replay.");
 }
 

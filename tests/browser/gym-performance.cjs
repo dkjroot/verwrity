@@ -80,7 +80,7 @@ const {sparkKey}=require("./gym-keyboard.cjs");
     await page.waitForTimeout(3000);
     const deck=ids.length?ids.map(id=>[id,0]):[
       ...Array.from({length:info.games},(_,i)=>[i,0]),
-      ...[1,2,3,4,5].map(sky=>[0,sky]),[54,0],[54,0]];
+      ...[1,2,3,4,5,6].map(sky=>[0,sky]),[54,0],[54,0],[54,0],[54,0]];
     const results=[];
     for (const [id,sky] of deck) {
       const row=await page.evaluate(async({id,sky})=>{
@@ -136,7 +136,7 @@ const {sparkKey}=require("./gym-keyboard.cjs");
       console.log(JSON.stringify(row));
       assert.deepEqual(errors,[]);
     }
-    if (!ids.length) assert.deepEqual(results.filter(x=>x.id===54).map(x=>x.model).sort(),["clock","island","whale"]);
+    if (!ids.length) assert.deepEqual(results.filter(x=>x.id===54).map(x=>x.model).sort(),["clock","conservatory","island","signal","whale"]);
     const slow=results.sort((a,b)=>a.fps-b.fps || b.p95-a.p95).slice(0,5);
     console.log("PASS: "+results.length+" scenes. Lowest FPS: "+slow.map(x=>x.name+" (sky "+x.sky+") "+x.fps).join(", "));
   } finally {await browser.close();}

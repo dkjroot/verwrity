@@ -5,6 +5,8 @@ import { heartAtlas } from "./gym-hearts.js";
 import { crowns } from "./gym-boss.js";
 import { scores } from "./gym-audio.js";
 
+export const galaxyVisuals = new WeakMap();
+
 const regions = [
   ["Spark Fields",0,1,2],
   ["Asteroid Belt",8,9,10],
@@ -19,16 +21,16 @@ const regions = [
   ["Infinite Library",40,41,42,43],
   ["Story Forge",44,45,46,47],
   ["The Vortex",48,49,50,51],
+  ["The Dark Side",64,65,66,67],
   ["Emergency Workshop",52,53,54,55],
   ["Boss battles · The gauntlet",56,57,58,59],
   ["Boss battles · Final frontier",60,61,62],
 ];
 const destinations = regions.flatMap(([, ...ids])=>ids);
-export const modes = destinations.filter(id=>!bossModes.includes(id));
-
+export const modes = destinations.filter(id=>!bossModes.includes(id)).sort((a,b)=>a-b);
 
 const localKey = "verwrity.gym.sky.1";
-const skies = ["Deep space","Aurora","Fireflies","The Abyss","Rain on glass","Solar eclipse"];
+const skies = ["Deep space","Aurora","Fireflies","The Abyss","Rain on glass","Solar eclipse","Infinite Library"];
 const trails = ["Planet colours","Stardust","Embers","Sea glass"];
 
 // The existing stars are shared by every companion. Changing species,
@@ -58,6 +60,7 @@ function awards({counts,crowns}) {
   if (counts[33]>=5) medals.push("Green fingers");
   if (counts[8] && counts[9] && counts[10]) medals.push("Asteroid pilot");
   if (counts[48] && counts[49] && counts[50] && counts[51]) medals.push("Storm chaser");
+  if (counts[64] && counts[65] && counts[66] && counts[67]) medals.push("Night owl");
   if (Object.values(counts).some(n=>n>=10)) medals.push("Local resident");
   if (modes.every(id=>counts[id])) medals.push("Around the galaxy");
   if (crowns.length===bossModes.length) medals.push("Nine lives");
@@ -72,7 +75,13 @@ function empty() {
 export function galaxy(gym,space,sound,choose,popup,dismiss,shelf) {
   const get = key => gym.querySelector("[data-"+key+"]");
   const map = get("map"), planets = map.querySelector(".g-worlds");
+  const sectorNav = map.querySelector(".g-sector");
+  const strip = document.createElement("div");
+  strip.className = "g-sector-strip";
+  strip.dataset.sectorStrip = "";
+  sectorNav.after(strip);
   let data=empty(), page=0, temporary=false, music=0;
+  const sectors = regions.map(([, ...ids])=>ids);
   function read() {
     if (temporary) return;
     try {
@@ -95,6 +104,14 @@ export function galaxy(gym,space,sound,choose,popup,dismiss,shelf) {
     const stars=Object.values(data.counts).reduce((sum,n)=>sum+n,0);
     gym.dataset.stars=stars;
     gym.dataset.petStage=growth.findLastIndex(n=>stars>=n);
+    sound.sky?.(data.sky);
+    galaxyVisuals.set(gym,{
+      sectors,
+      counts:{...data.counts},
+      crowned:[...data.crowns],
+      favourites:[...data.favourites],
+      stamp:JSON.stringify([data.counts,data.crowns,data.favourites]),
+    });
     space.updateStill();
   }
   function store() {
@@ -126,16 +143,37 @@ export function galaxy(gym,space,sound,choose,popup,dismiss,shelf) {
     };
   }
   let prefix="", lastKey=0;
+  function jumpTo(target) {
+    const delta=(target-page+regions.length)%regions.length;
+    if (!delta) return;
+    render(delta<=regions.length/2 ? delta : delta-regions.length);
+  }
   function render(delta=0, match=null) {
     read();
     if (match===null) {
       prefix="";
       page=delta ? (page+delta+regions.length)%regions.length : 0;
     } else page=regions.findIndex(row=>row.includes(match));
+    gym.dataset.sector=page;
+    gym.dataset.sectorTotal=regions.length;
     const [region,...ids]=regions[page];
     get("region").textContent=region;
     get("coordinates").textContent="Region "+(page+1)+" / "+regions.length+
       (match===null ? "   ·   Press 1–"+ids.length+" or type a game name" : "   ·   Enter to play "+games[match]);
+    strip.replaceChildren();
+    regions.forEach(([title,...worldIds],idx)=>{
+      const litCount=worldIds.filter(id=>data.counts[id]).length;
+      const dot=document.createElement("button");
+      dot.type="button";
+      dot.tabIndex=-1;
+      dot.dataset.sectorDot=idx;
+      dot.className=litCount===worldIds.length ? "g-sector-full" : litCount ? "g-sector-lit" : "";
+      dot.setAttribute("aria-current",idx===page);
+      dot.title=title+" ("+litCount+"/"+worldIds.length+" explored)";
+      dot.setAttribute("aria-label",dot.title);
+      dot.onclick=()=>jumpTo(idx);
+      strip.append(dot);
+    });
     planets.replaceChildren();
     planets.style.setProperty("--worlds",ids.length);
     ids.forEach((id,i)=>{
@@ -156,7 +194,7 @@ export function galaxy(gym,space,sound,choose,popup,dismiss,shelf) {
     if (match!==null) planets.querySelector('[data-game="'+match+'"]').focus();
     if (delta) {
       sound.play(page);
-      space.burst(innerWidth*.5,innerHeight*.55,50);
+      space.burst(innerWidth*.5,innerHeight*.55,34);
       if (!map.contains(document.activeElement)) get("random").focus();
     }
   }
@@ -165,8 +203,6 @@ export function galaxy(gym,space,sound,choose,popup,dismiss,shelf) {
   gym.addEventListener("keydown",event=>{
     if (map.hidden || get("drawer").open || event.altKey || event.ctrlKey || event.metaKey ||
         event.isComposing || event.defaultPrevented) return;
-    // Only match prefixes of known game titles. Don't echo or store free
-    // text. Spacing, accented letters and a leading “The” are optional.
     if (/^\p{L}$/u.test(event.key)) {
       event.preventDefault();
       if (event.repeat) return;

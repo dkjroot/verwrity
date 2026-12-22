@@ -1,4 +1,4 @@
-import { mac, shortcut, keyHint, previousKey, setupKeys } from "./gym-keys.js";
+import { mac, shortcut, ariaKey, keyHint, previousKey, setupKeys } from "./gym-keys.js";
 import { catalogue } from "./gym-catalogue.js";
 import { expeditions, nextStage } from "./gym-expeditions.js";
 import { bosses, bossDeal, bossDeck } from "./gym-boss.js";
@@ -32,14 +32,35 @@ const boss = bosses(gym,space,sound);
 const scenic = atmosphere(gym,space,sound);
 const effects=[gamesArcade,boss,scenic];
 const trips = expeditions(gym,start,popup,dismiss,sound,space);
-const plot = plotUI({gym,input,prompt});
-const regions = regionUI({gym,input,prompt});
+const plot = plotUI({gym,input,prompt,space});
+const regions = regionUI({gym,input,prompt,space,sound});
 const workshopUI = workshop(gym,input,start,shelf,space,sound);
 const daily=dailyShuffle(modes);
 let nextGame = daily, moodTrip=false;
 let round, viewport, returnFocus, lastInput, panelFocus, reviewing = false;
 let reduced = false, sounding = true, classic = false;
 let remaining = 0, tick = 0, clock, bonusHeld = false;
+
+// Classify only the instantaneous insertion kind (0..8) for musical chords.
+// Never store, log or transmit the writer's characters.
+function tapKind(event) {
+  if (!event || event.isComposing) return -1;
+  const type = String(event.inputType || "");
+  if (type.startsWith("delete")) return -1;
+  if (type === "insertLineBreak" || type === "insertParagraph") return 8;
+  const data = event.data;
+  if (typeof data !== "string" || !data) return -1;
+  const ch = data.length > 1 ? data.trimEnd().slice(-1) || " " : data;
+  if (ch === "\n") return 8;
+  if ("!！".includes(ch)) return 7;
+  if ("?？".includes(ch)) return 6;
+  if (".。".includes(ch)) return 5;
+  if ('"“”‘’«»「」『』'.includes(ch)) return 4;
+  if ("-–—()[]{}…".includes(ch)) return 3;
+  if (",;:、，；：".includes(ch)) return 2;
+  if (/\s/u.test(ch)) return 1;
+  return 0;
+}
 
 function celebrate(node, n) {
   const rect = node.getBoundingClientRect();
@@ -221,8 +242,6 @@ function prompt() {
   const steps = get("progress");
   steps.replaceChildren();
   steps.hidden = free;
-  // The Bottomless Pit can grow indefinitely. Keep one level on screen
-  // and use the global answer number for editing, display and saving.
   const offset=mode===22 ? Math.floor(index/10)*10 : 0;
   const visible=mode===22 ? 10 : answers.length;
   if (!free) answers.slice(offset,offset+visible).forEach((_,slot) => {
@@ -244,6 +263,7 @@ function prompt() {
   get("next").lastChild.textContent = answers[index].trim() ? " Next" : " Pass";
   get("bonus").hidden = ![1,SECOND].includes(mode) || !last || answers.length !== 4;
   get("meet").hidden = mode !== 1 || !last;
+  get("interview").hidden = mode !== 1 || !last;
   get("review").hidden = !round.homeward || !last;
   get("forward").textContent = last && round.homeward ? "Back to novel" :
     last && mode === SECOND ? "Six lines" : "Fly on";
@@ -285,16 +305,14 @@ function exhausted(title,restart) {
 
 function prepare(mode) {
   if (bossModes.includes(mode)) return bossDeal(mode);
-  if (mode>=52) return workshopDeal(mode);
   if (isRegion(mode)) return regionDeal(mode);
+  if (mode>=52) return workshopDeal(mode);
   if (deckFor(mode)) return deal(mode,classic);
   if (mode>=11 && mode<=17) return plotDeal(mode);
   if (mode===10) return {mode,id:crypto.randomUUID(),prompts:["Use each word as it arrives."],answers:[""],index:0};
   throw new Error("Unknown Gym mode");
 }
 function randomRound(finished=false) {
-  // A depleted deck shouldn't keep interrupting the random journey. It
-  // remains available for deliberate replay from the map.
   let last;
   for (let i=0;i<2*modes.length;i++) {
     const id=nextGame();
@@ -311,8 +329,8 @@ function start(mode, finished = false, prepared = null) {
   if (!next) {
     exhausted(games[mode],()=>{
       if (bossModes.includes(mode)) catalogue.restart(bossDeck(mode));
-      else if (mode>=52) catalogue.restart(workshopDeck(mode));
       else if (isRegion(mode)) restartRegion(mode);
+      else if (mode>=52) catalogue.restart(workshopDeck(mode));
       else if (mode>=11 && mode<=17) restartPlot(mode);
       else catalogue.restart(deckFor(mode));
       start(mode,finished);
@@ -369,8 +387,6 @@ get("next").onclick = () => {
 };
 input.onkeydown = event => {
   if (event.isComposing || event.defaultPrevented) return;
-  // Both Shift+= and the number pad produce "+". Only reserve it while
-  // the extra question is offered. A held key must not fill the next answer.
   if (event.key === "+" && !event.ctrlKey && !event.metaKey && !event.altKey &&
       (!get("bonus").hidden || (event.repeat && bonusHeld))) {
     event.preventDefault();
@@ -391,10 +407,16 @@ input.onkeydown = event => {
 };
 input.addEventListener("keyup", () => { bonusHeld = false; });
 input.addEventListener("blur", () => { bonusHeld = false; });
-input.oninput = () => {
+input.addEventListener("compositionend", event => {
+  const kind = tapKind({data:event.data, inputType:"insertCompositionText"});
+  if (kind >= 0) sound.tap(kind);
+});
+input.oninput = event => {
   space.land();
   const { index, answers, mode } = round;
   answers[index] = input.value;
+  const kind = tapKind(event);
+  if (kind >= 0) sound.tap(kind);
   if (mode===55 && !round.untimed && !round.started && input.value.trim()) {
     round.started=true;
     remaining=round.duration*1000;
@@ -420,8 +442,6 @@ function sendStar() {
   space.burst(x,y,38,{x:slot.x+slot.width/2,y:slot.y+slot.height/2});
 }
 
-// Mirror only to measure the native caret, including wrapping. Never rewrite
-// the textarea or move selection to animate the ink.
 function caret(offset = input.selectionStart) {
   const mirror = document.createElement("div");
   const style = getComputedStyle(input);
@@ -430,8 +450,6 @@ function caret(offset = input.selectionStart) {
     font:style.font,lineHeight:style.lineHeight,padding:style.padding,whiteSpace:"pre-wrap",
     direction:style.direction,overflowWrap:"anywhere",width:input.clientWidth+"px"});
   const tip = document.createElement("span");
-  // Keep the rest of the word in the mirror. Otherwise a chaser inside
-  // a softly wrapped word can appear at the end of the line above.
   const suffix = input.value.slice(offset);
   const first = suffix && String.fromCodePoint(suffix.codePointAt(0));
   tip.textContent = first || "\u200b";
@@ -481,8 +499,6 @@ get("sprint").onclick = () => {
   dismiss();
 };
 
-// The previous heart belongs to the snapshot in Recent, never the live
-// textarea. Rebuild it after browsing, deleting or saving history entries.
 function renderWake() {
   const item = shelf.last;
   const reward = get("reward");
@@ -507,6 +523,15 @@ function readRound(item) {
   const controls = document.createElement("div");
   panel.append(controls);
   const back=reviewing ? button(panel,"Back to my novel",dismiss) : get("dismiss");
+  const copyReturn = button(panel,keyHint("Alt+C · Copy & return to novel"),async()=>{
+    if (shelf.busy) return;
+    try { await navigator.clipboard?.writeText(item.text); } catch {}
+    const fromReview = reviewing;
+    dismiss();
+    if (!fromReview && gym.open) exit();
+  });
+  copyReturn.dataset.copyReturn = "";
+  copyReturn.setAttribute("aria-keyshortcuts",ariaKey("c"));
   shelf.controls(controls,item,moveFocus=>{
     if (moveFocus) back.focus({preventScroll:true});
   });
@@ -517,9 +542,20 @@ get("meet").onclick = () => {
   sendStar();
   const second = deal(SECOND,classic);
   if (!second) return exhausted(games[1],()=>{ catalogue.restart("character"); get("meet").click(); });
-  // Resolve the first name from Recent only if that round still exists.
   second.partner = round.id;
   start(SECOND,true,second);
+};
+get("interview").onclick = () => {
+  sendStar();
+  const interview = regionDeal(43);
+  if (!interview) return exhausted(games[43],()=>{ restartRegion(43); get("interview").click(); });
+  const chosenName = round.answers[0].trim();
+  if (chosenName) {
+    interview.interviewFrom = round.id;
+    interview.context = chosenName+" · Answer in their voice.";
+    interview.regionCue = chosenName;
+  }
+  start(43,true,interview);
 };
 function finish(skip = false) {
   sendStar();
@@ -597,13 +633,12 @@ function dismiss() {
   if (reviewing) {
     reviewing = false;
     panelFocus = null;
-    // The reviewed snapshot (and any save acknowledgement) is already
-    // in Recent. Never replace it with a second, unsaved snapshot.
     clearRound();
     exit(false,true);
     return;
   }
   workshopUI.restore(round);
+  regions.restore(round,shelf);
   if (round) renderWake();
   panelFocus?.focus({preventScroll:true});
   panelFocus = null;
@@ -613,12 +648,12 @@ get("dismiss").onclick = dismiss;
 get("mood").onclick = () => {
   popup("How are you feeling?");
   const moods = [
-    ["I can’t be arsed",0,23,20],["I fancy meeting someone",1,43,12,11],
-    ["I need a bit of peace and quiet",2,33,34],["I’ve got absolutely no ideas",14,16,44,20],
-    ["I keep editing every bloody sentence",8,2,48],["Give me a challenge",10,15,17,24],
-    ["I want to write a whole story",13,46,47],
-    ["Everything I write is rubbish",28,53,21],["Entertain me",29,30,31],
-    ["I’m stuck on a scene",52,39,12],
+    ["I can’t be arsed",0,23,20],["I fancy meeting someone",1,43,12,11,66],
+    ["I need a bit of peace and quiet",2,33,34,67],["I’ve got absolutely no ideas",14,16,44,20],
+    ["I keep editing every bloody sentence",8,2,48],["Give me a challenge",10,15,17,24,64],
+    ["I want to write a whole story",13,46,47,66],
+    ["Everything I write is rubbish",28,53,21],["Entertain me",29,30,31,65],
+    ["I’m stuck on a scene",52,39,12,67],
   ];
   const hint=document.createElement("p");
   hint.textContent=keyHint("Start with a few games to suit you, then back to random. Alt+T leaves the route.");
@@ -675,9 +710,7 @@ for (const dialog of [gym,drawer]) dialog.addEventListener("cancel", e => {
   e.preventDefault(); escape();
 });
 const controls = {g:"exit",s:"sound",m:"motion",r:"reread",[previousKey.toLowerCase()]:"prev",h:"history",l:"reward",
-  b:"bridge",e:"expeditions",x:"path",c:"meet",k:"review",t:"games",f:"favourite",y:"link-phrase"};
-// Focus moves to the novel on keydown. Keep a held submit key from
-// continuing into the manuscript before the writer releases it.
+  b:"bridge",e:"expeditions",x:"path",c:"meet",i:"interview",k:"review",t:"games",f:"favourite",y:"link-phrase"};
 gym.addEventListener("keydown", event => {
   if (event.key !== "Enter" || event.repeat || event.isComposing) return;
   const held = new AbortController();
@@ -693,9 +726,6 @@ gym.addEventListener("keydown", event => {
 gym.addEventListener("keydown", event => {
   event.stopPropagation();
   if (event.isComposing || event.defaultPrevented) return;
-  // After rapid modal changes Chromium can dispatch a non-cancelable
-  // dialog cancel. Handle Escape before that default action can close
-  // the Gym underneath the options we just opened.
   if (event.key === "Escape") {
     event.preventDefault();
     if (!event.repeat) escape();
@@ -718,8 +748,12 @@ gym.addEventListener("keydown", event => {
     if (!event.repeat) get("mood").click();
     return;
   }
-  if (!Object.hasOwn(controls,key)) return;
   if (drawer.open && get("options").hidden) {
+    if (key === "c" && panel.querySelector("[data-copy-return]")) {
+      event.preventDefault();
+      if (!event.repeat) panel.querySelector("[data-copy-return]").click();
+      return;
+    }
     if (key === "l") {
       event.preventDefault();
       const piece = document.activeElement.closest("details") || panel.querySelector("details[open]") ||
@@ -739,12 +773,11 @@ gym.addEventListener("keydown", event => {
     }
     return;
   }
+  if (!Object.hasOwn(controls,key)) return;
   const control = get(controls[key]);
   if (key==="f" ? !round || control.hidden : control.closest("[hidden]")) return;
   event.preventDefault();
   if (event.repeat) return;
-  // These shortcuts are shown in Game options. Dismissing it rebuilds
-  // the last heart, so resolve that particular button afterwards.
   if (drawer.open) dismiss();
   if (drawer.open) return;
   if (key === "l") control.querySelector(".g-heart")?.click();

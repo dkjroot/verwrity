@@ -1,5 +1,6 @@
 import { shortcut, plainKey, ariaKey, keyHint } from "./gym-keys.js";
 import { button } from "./gym-history.js";
+import { catalogue } from "./gym-catalogue.js";
 import { branchingJourneys } from "./gym-expeditions-routes.js";
 
 // A journey carries its route and printed cues only. Every stage gets a
@@ -8,6 +9,31 @@ const free=(question,seconds=0)=>({mode:2,question,seconds});
 const list=(question,count=5,seconds=0)=>({mode:0,question,count,seconds});
 const talk=(question,...pair)=>({mode:6,question,pair});
 const chase=question=>({mode:8,question,seconds:90});
+
+// Warm-up flights draw unseen prompts from the live catalogue on every visit,
+// falling back cleanly to the starter cue only if a pack is exhausted.
+function freshWarmupQuestion(kind,fallback) {
+  if (kind==="five") return catalogue.take("five")?.steps[0] || fallback;
+  if (kind==="assoc") {
+    const seed=catalogue.take("region20")?.steps[0];
+    return seed ? "Start with ‘"+seed+"’. Write the first word that comes to mind, then keep going." : fallback;
+  }
+  if (kind==="uses") {
+    const item=catalogue.take("region21")?.steps[0];
+    return item ? "Five unusual uses for "+item+"." : fallback;
+  }
+  if (kind==="bad") {
+    const bad=catalogue.take("region28")?.steps[0];
+    return bad ? "Five deliberately terrible ideas · "+bad+"." : fallback;
+  }
+  if (kind==="collide") {
+    const trio=["plot14.person","plot14.place","plot14.problem"].map(d=>catalogue.take(d)?.steps[0]);
+    return trio.every(Boolean) ? "Bring these together in one scene · "+trio.join(" · ") : fallback;
+  }
+  if (kind==="drift") return catalogue.take("drift")?.steps[0] || fallback;
+  return fallback;
+}
+
 const journeys=[
   {
     name:"The Wreck of the Persephone",
@@ -75,29 +101,40 @@ const journeys=[
   },
   {
     name:"Six-minute warm-up",
-    teaser:"Five short exercises, from a handful of snow to a duel.",
+    teaser:"Five fresh catalogue exercises, from a thirty-second list to lift-off.",
     stages:[
-      list("Five words to describe a handful of snow.",5,30),
-      free("Start with ‘thaw’. Write the first word that comes to mind, then the next.",60),
-      list("Five ridiculous excuses for being late to a duel.",5,60),
-      free("Connect a hat, a spoon and a broken compass in one scene.",90),
-      {mode:9,question:"Write whatever comes next.",seconds:120},
+      {...list("Five words to describe a handful of snow.",5,30),fresh:"five"},
+      {...free("Start with ‘thaw’. Write the first word that comes to mind, then the next.",60),fresh:"assoc"},
+      {...list("Five ridiculous excuses for being late to a duel.",5,60),fresh:"bad"},
+      {...free("Connect a hat, a spoon and a broken compass in one scene.",90),fresh:"collide"},
+      {mode:9,question:"Write whatever comes next.",seconds:120,fresh:"drift"},
     ],
   },
   ...branchingJourneys({free,list,talk,chase}),
 ];
 
+const quickWarmupTrip={
+  name:"Three-minute warm-up",
+  teaser:"Three fresh exercises to loosen your shoulders and return to your novel.",
+  stages:[
+    {...list("Five things left on a kitchen table.",5,30),fresh:"five"},
+    {...list("Five unusual uses for a brass key.",5,60),fresh:"uses"},
+    {...free("Start halfway through a conversation.",90),fresh:"drift"},
+  ],
+};
+
 export function stageOf(id,index,path=0,untimed=false) {
-  const trip=journeys[id];
-  const stop=trip.stages[index];
+  const trip=id===10 ? quickWarmupTrip : journeys[id];
+  const stop=trip?.stages[index];
   if (!stop) return null;
   const variant=Array.isArray(stop) ? stop[path] : null;
   const stage=variant ? variant.stage : stop;
-  const {mode,pair,count,seconds}=stage;
+  const {mode,pair,count,seconds,fresh}=stage;
   const chosen=trip.paths?.[path];
   const carry=chosen && index>trip.fork;
   const change=carry && index===trip.fork+1;
-  const question=change && chosen.question || stage.question;
+  const authored=change && chosen.question || stage.question;
+  const question=fresh ? freshWarmupQuestion(fresh,authored) : authored;
   const relic=variant || (carry && chosen);
   const base=[relic && relic.relic+" · "+relic.effect, pair && question].filter(Boolean).join(" — ");
   const context=stage.twists ? base+" · "+stage.twists[0] : base;
@@ -125,8 +162,6 @@ export function expeditionText(round) {
       prompts[0]+"\n\n"+answers.join("\n")].filter(Boolean).join("\n\n");
 }
 
-// The preview uses only stage types and authored route choices. A fork
-// is marked on the stage where the player can change course.
 function chart(path,trip) {
   path.replaceChildren();
   const symbols={0:[0,20,25],2:[2,34,32,35],6:[6,11],8:[8],9:[9]};
@@ -198,6 +233,24 @@ export function expeditions(gym, start, popup, dismiss, sound, space) {
       launch.append(length);
       return launch;
     });
+    const quick=button(routes,keyHint("Alt+D · Three-minute warm-up"),()=>{
+      dismiss();
+      if (get("drawer").open) return;
+      const next=stageOf(10,0,0,untimed);
+      start(next.mode,false,next);
+    });
+    quick.dataset.tripQuick="";
+    quick.setAttribute("aria-keyshortcuts",ariaKey("d"));
+    quick.addEventListener("focus",()=>{
+      hint.textContent=quickWarmupTrip.teaser;
+      chart(path,quickWarmupTrip);
+      space.updateStill();
+    });
+    quick.addEventListener("pointerenter",()=>{
+      hint.textContent=quickWarmupTrip.teaser;
+      chart(path,quickWarmupTrip);
+      space.updateStill();
+    });
     const pace=button(routes,keyHint("Alt+U · Timers on"),()=>{
       untimed=!untimed;
       pace.textContent=untimed ? keyHint("Alt+U · Untimed") : keyHint("Alt+U · Timers on");
@@ -219,7 +272,8 @@ export function expeditions(gym, start, popup, dismiss, sound, space) {
         if (i>=0 && !e.repeat) options[(i+5)%options.length].focus();
         return;
       }
-      const target=modified ? e.key.toLowerCase()==="u" && pace :
+      const lower=e.key.toLowerCase();
+      const target=modified ? (lower==="u" ? pace : lower==="d" ? quick : null) :
         /^[0-9]$/.test(e.key) && options[e.key==="0" ? 9 : Number(e.key)-1];
       if (!target) return;
       e.preventDefault();

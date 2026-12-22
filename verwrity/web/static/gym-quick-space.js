@@ -6,7 +6,7 @@ const tau=Math.PI*2;
 const {sin,cos}=Math;
 const gold=[1.14,.78,.39], ice=[.38,.81,1.09], copper=[.83,.39,.28], plum=[.34,.29,.53];
 const teal=[.16,.57,.61], ink=[.035,.066,.125], silver=[.51,.64,.79], white=[1.38,1.36,1.17];
-const pearl=[.94,.88,.74];
+const pearl=[.94,.88,.74], coral=[1.04,.46,.56];
 const hues=[gold,ice,copper,teal,plum,silver];
 const clamp=x=>Math.max(0,Math.min(1,x));
 const ease=x=>x*x*(3-2*x);
@@ -80,7 +80,6 @@ function pieces() {
 }
 
 function chain({ball,gem},{t,lit,age}) {
-  // The final bead is still forming while the writer is typing.
   for(let i=0;i<=6;i++) {
     const n=i*16;
     const active=!i || lit[i-1];
@@ -98,7 +97,6 @@ function chain({ball,gem},{t,lit,age}) {
       ball(1.26*cos(p),y+age[i]*.352/.6,.67*sin(p),white,.1);
     }
   }
-  // The optional scene links the two ends of the association chain.
   if (lit.length===7) for(let j=1;j<36;j++) {
     const u=j/36;
     const a=t*.46+9.792*u;
@@ -137,8 +135,6 @@ function fleet({gem,ball,ring},{t,lit,age,tiny}) {
 }
 
 function cavern({gem,ball},{t,stage}) {
-  // The vanishing point shifts from chamber to chamber. A ledge grows
-  // from the centre and breaks past the viewer on every descent.
   const first=Math.floor(stage);
   ball(0,0,-.93,ink,1.31,1.31,.08);
   for(let layer=0;layer<9;layer++) {
@@ -174,7 +170,6 @@ function seed({ball,gem},{t,length}) {
 
 function ripple({ring,gem},{t,matches,since}) {
   if (!matches) {
-    // Keep a quiet beacon in view between forbidden-word pulses.
     gem(0,0,0,ice,.14,.32,.16,t*.19,.2,t*.55);
     ring(0,0,0,teal,.78,.78,1,t*.18,1.16);
     ring(0,0,0,silver,.94,.94,1,-t*.13,-1.03);
@@ -240,8 +235,6 @@ function glyph({box,ball},{t,lit,length}) {
 }
 
 function trophy({ball,box,ring,gem},{t,lit,filled}) {
-  // A suspended shard and an open laurel. The three lights in the
-  // plinth follow the answers in Terrible Ideas.
   const brass=filled===3 ? gold : [.65,.45,.25];
   box(0,-.97,0,ink,.65,.16,.25);
   box(0,-.86,.25,brass,.59,.018,.032);
@@ -316,7 +309,6 @@ function train(art,state) {
 function senses({gem,ball,ring},{t,length}) {
   const focus=1-Math.exp(-length/28);
   const r=1.15-.44*focus;
-  // Four lenses close. The surviving one gathers the light.
   for(let i=0;i<5;i++) {
     const a=tau*i/5+.15*t;
     const x=r*sin(a), y=r*cos(a);
@@ -363,7 +355,6 @@ function radio({box,ball,gem,ring},{t,length}) {
 }
 
 function translator({box,gem,ring},{t,length}) {
-  // An incoming rigid script dissolves into a second orbit of symbols.
   const arrival=1-Math.exp(-length/32);
   for(const side of [-1,1]) {
     const cx=.57*side;
@@ -383,7 +374,6 @@ function translator({box,gem,ring},{t,length}) {
 }
 
 function discovery({ball,gem,ring},{t,stage,length}) {
-  // A dark lens opens inside a rotating iris of overlapping vanes.
   const uncover=clamp((stage+Math.min(1,length/23))/3);
   const open=.06+.55*uncover;
   ball(0,0,0,ink,1.07,1.07,.25);
@@ -460,9 +450,113 @@ function genres({box,gem},{t,length}) {
   }
 }
 
+// Mode 64 · The Redactor: 5x4 monolith grid; redacted tiles sink into shadow,
+// surviving tiles step forward in gold like a constellation cipher.
+function redactorModel({box,gem,ring},{t,stage,length,redacted,redactTotal}) {
+  const activeStage=stage>.5;
+  const total=Math.max(1,redactTotal || 20);
+  const cutRatio=activeStage ? clamp(redacted/total) : 0;
+  const draftFill=clamp(length/90);
+  box(0,0,-.18,ink,1.18,.94,.06);
+  ring(0,0,-.12,activeStage ? gold : silver,1.34,1.34,1,t*.12,.35);
+  for (let row=0;row<4;row++) {
+    for (let col=0;col<5;col++) {
+      const idx=row*5+col;
+      const x=(col-2)*.42, y=(1.5-row)*.38;
+      const order=((idx*7+3)%20)/20;
+      const struck=activeStage && order<cutRatio;
+      const ready=activeStage || order<draftFill+.08;
+      const z=struck ? -.09 : activeStage ? .16+.04*sin(t*2+idx) : .04;
+      const tint=struck ? [.03,.05,.09] : activeStage ? gold : ready ? ice : plum;
+      box(x,y,z,tint,.16,.095,.055,0,0,struck ? 0 : .05*sin(t+idx));
+      if (activeStage && !struck) gem(x,y,z+.09,white,.036);
+    }
+  }
+}
+
+// Mode 65 · Margin Notes: open diptych codex with printed bars and biro sparks.
+function marginModel({box,gem},{t,lit,stage}) {
+  const marginTurn=Math.round(stage)%2===1;
+  const sway=.12*sin(t*.6)+(marginTurn ? -.14 : .14);
+  for (const side of [-1,1]) {
+    const x=side*.56;
+    box(x,0,0,ink,.52,.84,.05,0,0,side*-.28+sway*.3);
+    box(x,0,.04,side<0 ? pearl : [.98,.92,.82],.48,.78,.035,0,0,side*-.28+sway*.3);
+  }
+  for (let i=0;i<3;i++) {
+    const y=.44-i*.44;
+    const printed=!!lit[i*2];
+    const scribbled=!!lit[i*2+1];
+    box(-.54,y+.06,.12,printed ? ice : silver,.32,.038,.025);
+    box(-.54,y-.05,.12,printed ? silver : plum,.25,.028,.022);
+    const tilt=.14*(i-1);
+    box(.56,y,.14,scribbled ? coral : plum,.3,.036,.028,tilt);
+    if (scribbled) {
+      for (let k=0;k<4;k++) {
+        const a=t*1.6+i*2+k*1.5;
+        gem(.58+.24*cos(a),y+.11*sin(a),.22,gold,.038,.062,.032,a);
+      }
+    }
+  }
+}
+
+// Mode 66 · The Alibi: twin balance scales and intersecting searchlight rings.
+function alibiModel({box,ball,gem,ring},{t,lit,stage}) {
+  const tilt=lit[2] ? 0 : lit[1] ? -.26 : lit[0] ? .26 : .14*sin(t*1.1);
+  box(0,-.52,0,silver,.06,.64,.06);
+  box(0,-1.1,0,ink,.58,.08,.28);
+  box(0,.14,0,gold,1.18,.042,.048,tilt);
+  ball(0,.14,.06,white,.09);
+  for (const side of [-1,1]) {
+    const idx=side<0 ? 0 : 1;
+    const px=side*1.04*cos(tilt), py=.14+side*1.04*sin(tilt)-.44;
+    const tint=lit[idx] ? (side<0 ? ice : copper) : silver;
+    box(px,py+.22,0,silver,.018,.22,.018);
+    ring(px,py,0,tint,.32,.32,1,0,1.35);
+    if (lit[idx] || Math.round(stage)===idx) {
+      gem(px,py+.1,0,tint,.14,.21,.14,t*.5*side);
+    }
+    ring(side*.34,-.18,-.12,tint,.88,.88,1,t*.22*side,.78*side);
+  }
+  if (lit[2] || Math.round(stage)===2) {
+    const pulse=.22+.03*sin(t*3);
+    gem(0,.54,.12,gold,pulse,pulse*1.55,pulse,t*.7,.3,t*.5);
+    ring(0,.54,.12,white,.42,.42,1,-t*.4,.4);
+  }
+}
+
+// Mode 67 · Empty Room: stone doorway arch & sundial orb sweeping three eras.
+function emptyRoomModel({box,ball,gem,ring},{t,stage,lit}) {
+  const era=clamp(stage/2);
+  const sunAngle=Math.PI*(1-era);
+  const sx=1.18*cos(sunAngle), sy=-.18+1.06*sin(sunAngle);
+  const sunTint=era<.35 ? ice : era<.7 ? gold : [.78,.52,1.15];
+  ball(sx,sy,-.12,sunTint,.19+.02*sin(t*2.4));
+  ring(sx,sy,-.12,white,.31,.31,1,t*.4,.5);
+  // Plinth and empty doorway threshold.
+  box(0,-.88,0,ink,.98,.08,.56);
+  ring(0,-.82,0,gold,.76,.76,1,0,1.52);
+  for (const side of [-1,1]) {
+    box(side*.42,-.24,0,silver,.095,.62,.12);
+    if (era>.65 || lit[2]) {
+      for (let v=0;v<4;v++) {
+        gem(side*(.48+.05*sin(v*2)),-.68+v*.26,.12,teal,.055,.09,.045,side*.4);
+      }
+    }
+  }
+  box(0,.42,0,silver,.56,.085,.14);
+  // Shadow beam sweeping across the floor as the decades pass.
+  box(-.48*cos(sunAngle),-.81,.08,plum,.44,.014,.065,0,0,sunAngle*.5);
+  for (let i=0;i<3;i++) {
+    const a=Math.PI*(1-i/2);
+    ball(.76*cos(a),-.8,.48*sin(a),lit[i] ? hues[i] : silver,lit[i] ? .068 : .038);
+  }
+}
+
 const models={20:chain,21:fleet,22:cavern,23:seed,24:ripple,25:diamond,26:galaxy,
   27:glyph,28:trophy,29:seal,30:headset,31:candles,36:senses,37:storm,38:train,
-  39:radio,40:translator,41:discovery,42:partners,43:interview,44:paradox,45:genres};
+  39:radio,40:translator,41:discovery,42:partners,43:interview,44:paradox,45:genres,
+  64:redactorModel,65:marginModel,66:alibiModel,67:emptyRoomModel};
 
 export function quickEffects(root,scene,camera,canvas) {
   const progress=root.querySelector("[data-progress]");
@@ -485,8 +579,6 @@ export function quickEffects(root,scene,camera,canvas) {
     last=time;
     state.t+=dt;
     state.filled=0;
-    // Read flags and counters only. No prompts, answers or glyphs are
-    // copied here. The native labels remain the source of truth.
     const steps=progress.children;
     state.lit.length=steps.length;
     let index=0;
@@ -503,6 +595,8 @@ export function quickEffects(root,scene,camera,canvas) {
     state.tiny=!context.hidden;
     state.pattern=Number(root.dataset.pattern || 0);
     state.length=input.textLength;
+    state.redacted=Number(root.dataset.redacted || 0);
+    state.redactTotal=Number(root.dataset.redactTotal || 0);
     if (mode===24) {
       const n=Number(tally.dataset.matches ?? !tally.matches(":empty"));
       state.since=n>(state.matches||0) && !still ? 0 : state.since+dt;

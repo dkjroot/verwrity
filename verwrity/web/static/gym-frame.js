@@ -5,6 +5,8 @@ const scenes = {
   island:"A staircase floats in space. At the top, a glowing door stands on an island of rock.",
   whale:"A blue whale swims through the stars. A striped lighthouse shines on its back.",
   clock:"A red train circles a giant brass clock. A pendulum swings beneath the tracks.",
+  conservatory:"A glass conservatory drifts in orbit. Glowing vines press against the dome from inside.",
+  signal:"A wooden signal box stands where two starlit railways cross. Every lever has been pulled.",
 };
 const sceneOf = card=>card.frame || "island";
 

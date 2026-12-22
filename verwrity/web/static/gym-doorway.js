@@ -1,11 +1,11 @@
 import * as T from "./three.bundle.js";
-import { whale, clock } from "./gym-frame-models.js";
+import { whale, clock, conservatory, signal } from "./gym-frame-models.js";
 
 // Keep the last miniature visible during departure and on the map.
 // Only visiting another Frame builds a different model.
 export function doorway(shared,root) {
   const group=new T.Group();
-  const builders={island,whale,clock};
+  const builders={island,whale,clock,conservatory,signal};
   const models=new Map();
   let current;
   return {group,update(t,turn,still) {
@@ -13,7 +13,7 @@ export function doorway(shared,root) {
     if (current!==target) {
       if (current) models.get(current).group.visible=false;
       if (!models.has(target)) {
-        const model=builders[target](shared);
+        const model=(builders[target] || island)(shared);
         models.set(target,model);
         group.add(model.group);
       }

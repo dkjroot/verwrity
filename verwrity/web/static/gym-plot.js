@@ -4,6 +4,7 @@ import "./gym-plot-cards.js";
 
 export const plotGames = ["Subtext","Borrowed Eyes","Five Sentences","Colliding Worlds",
   "The Butterfly Effect","The Fractal Tree","Evolution"];
+export const plotVisuals = new WeakMap();
 const SUBTEXT = 11, EYES = 12, FIVE = 13, WORLDS = 14, BUTTERFLY = 15, TREE = 16, EVOLUTION = 17;
 const slots = ["plot14.person","plot14.place","plot14.problem"];
 
@@ -63,6 +64,30 @@ function butterfly(round) {
   round.context = round.begin + (round.target ? " End with this outcome — "+round.end : "");
 }
 
+// Extract only topology and boolean occupancy for the 3D tree/helix models.
+function treeTopology(round) {
+  if (!round.root) return [];
+  const result=[];
+  const queue=[{node:round.root,parentIndex:0}];
+  while (queue.length && result.length<64) {
+    const {node,parentIndex}=queue.shift();
+    for (let slot=0;slot<node.answers.length && result.length<64;slot++) {
+      const child=node.children[slot];
+      const idx=result.length+1;
+      result.push({
+        depth:node.depth,
+        slot,
+        parent:parentIndex,
+        lit:!!node.answers[slot].trim(),
+        active:node===round.node && slot===round.index,
+        branched:!!child,
+      });
+      if (child && node.depth<3) queue.push({node:child,parentIndex:idx});
+    }
+  }
+  return result;
+}
+
 export function plotDeal(mode) {
   if (mode === WORLDS) return collision();
   const steps = catalogue.take(plotDeck(mode))?.steps;
@@ -95,8 +120,6 @@ export function plotDeal(mode) {
   }
 }
 
-// Link printed premises only. The next game's snapshot must never scoop up
-// the dialogue or any writing from an earlier, independently discardable stop.
 export function plotNext(round, skip) {
   if (!round.workout || skip || round.index !== round.answers.length-1) return null;
   if (round.mode === SUBTEXT) {
@@ -112,8 +135,6 @@ export function plotNext(round, skip) {
   return null;
 }
 
-// Walk the whole tree, including siblings of the active node. No recursion
-// limit or duplicate archive copies of the parent answer in each branch.
 function treeText(round) {
   const lines = [round.plotCue];
   const pending = [{node:round.root, index:0}];
@@ -148,7 +169,7 @@ export function plotText(round) {
   return prefix+prompts.map((question,i)=>question+"\n"+answers[i]).join("\n\n");
 }
 
-export function plotUI({gym,input,prompt}) {
+export function plotUI({gym,input,prompt,space}) {
   const find = key=>gym.querySelector("[data-"+key+"]");
   const actions = document.createElement("div");
   actions.className = "g-plot-actions";
@@ -157,6 +178,26 @@ export function plotUI({gym,input,prompt}) {
   wheels.className = "g-plot-wheels";
   find("context").after(wheels);
   const keys = new Map();
+  let current = null;
+
+  function syncVisual() {
+    if (!current || current.mode < SUBTEXT || current.mode > EVOLUTION) {
+      plotVisuals.delete(gym);
+      return;
+    }
+    plotVisuals.set(gym,{
+      mode:current.mode,
+      index:current.index,
+      revealed:current.revealed || current.index+1,
+      target:!!current.target,
+      length:input.textLength,
+      lit:current.answers.map(a=>!!a.trim()),
+      depth:current.node?.depth || 0,
+      nodes:treeTopology(current),
+    });
+    space?.updateStill();
+  }
+  input.addEventListener("input",syncVisual);
 
   function control(parent, key, label, act) {
     const button = document.createElement("button");
@@ -186,6 +227,8 @@ export function plotUI({gym,input,prompt}) {
   });
 
   function clear() {
+    current = null;
+    plotVisuals.delete(gym);
     actions.replaceChildren();
     wheels.replaceChildren();
     keys.clear();
@@ -242,6 +285,7 @@ export function plotUI({gym,input,prompt}) {
     clear();
     const {mode,index,answers} = round;
     if (mode < SUBTEXT || mode > EVOLUTION) return;
+    current = round;
     gym.dataset.plot = "";
     const context = find("context");
     context.textContent = round.context;
@@ -298,6 +342,7 @@ export function plotUI({gym,input,prompt}) {
         star.classList.toggle("g-branched",!!node.children[i]);
       }
     }
+    syncVisual();
   }
   return {draw,clear};
 }

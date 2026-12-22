@@ -40,6 +40,34 @@ const assert=require("node:assert/strict");
     for (const mix of mixes.slice(0,-1)) assert(mix.peak>0 && mix.peak<.5,mix.name);
     for (const mix of mixes.slice(1,-1)) assert(mix.bed>0,mix.name);
     assert.equal(new Set(mixes.slice(0,-1).map(mix=>mix.bed)).size,mixes.length-1);
-    console.log("PASS: stereo flight cue, three distinct synth scores, silence on pause, peak "+Math.max(...mixes.map(m=>m.peak)).toFixed(3));
+    const taps=await p.evaluate(async()=>{
+      const {chimes}=await import("/static/gym-audio.js");
+      const results=[];
+      for (let kind=0;kind<=9;kind++) {
+        const offline=new OfflineAudioContext(2,48000*2,48000);
+        window.AudioContext=function(){ return offline; };
+        const sound=chimes();
+        sound.toggle(kind<9);
+        sound.active(true);
+        sound.sky(kind%7);
+        sound.tap(kind%9);
+        const buffer=await offline.startRendering();
+        sound.active(false);
+        let peak=0,energy=0;
+        for (let ch=0;ch<2;ch++) {
+          const samples=buffer.getChannelData(ch);
+          for (let j=0;j<samples.length;j++) {
+            peak=Math.max(peak,Math.abs(samples[j]));
+            energy+=samples[j]*samples[j];
+          }
+        }
+        results.push({kind,peak,energy:+energy.toFixed(6)});
+      }
+      return results;
+    });
+    for (const t of taps.slice(0,9)) assert(t.peak>0 && t.peak<.45,"tap "+t.kind+" peak "+t.peak);
+    assert.equal(taps[9].peak,0);
+    assert(new Set(taps.slice(0,9).map(t=>t.energy)).size>=7);
+    console.log("PASS: stereo flight cue, four synth scores, punctuation chord taps, silence on pause, peak "+Math.max(...mixes.map(m=>m.peak)).toFixed(3));
   } finally { await browser.close(); }
 })().catch(error=>{ console.error(error); process.exitCode=1; });

@@ -65,6 +65,12 @@ export function nebula(uniforms) {
       float curtain=pow(noise3(vec3(d.x*90.,q.z*2.,time*.1)),2.);
       sky=sky*.64+mix(vec3(.03,.9,.61),vec3(.56,.3,.93),smoothstep(.0,.3,y))*
           exp(-abs(y)*6.)*smoothstep(-.024,.01,y)*(.28+curtain);
+    } else if (scenery>5.5) {
+      // Infinite Library: vaulted mahogany-indigo dome and warm lantern shafts.
+      float arch=pow(max(0.,sin(d.x*11.)),6.)*smoothstep(-.35,.55,d.y);
+      float glow=exp(-abs(d.y+.12)*3.2)*(.35+.65*gas);
+      sky=sky*.28+vec3(.045,.022,.038)+vec3(.42,.22,.09)*glow+vec3(.55,.34,.14)*arch*.42;
+      sky+=vec3(.78,.52,.22)*veins*1.35;
     } else if (scenery>4.5) {
       vec2 arc=d.xy-vec2(-.11,.12);
       float angle=atan(arc.y,arc.x);
@@ -128,9 +134,6 @@ export function skyPass(sky,scene,renderer) {
   return (camera,quality,w,h,mode,moving)=>{
     const scale=quality<=.625 ? .42 : quality<1 ? .6 : .82;
     const width=Math.max(1,Math.round(w*scale)), height=Math.max(1,Math.round(h*scale));
-    // Translation alone doesn't change the view from inside the sphere.
-    // Keep camera moves and fast rain live. Refresh the other skies
-    // immediately on resize, change of scene or the end of a flight.
     const offset=camera.view?.enabled ? camera.view.offsetX : 0;
     if (!moving && offset===previousOffset && scenery.value!==4 && previousMode===mode && previousSky===scenery.value &&
         target.width===width && target.height===height && time.value-last<.12) return;
@@ -160,7 +163,8 @@ export const palette = [[1,.39,.075],[.69,.39,1],[.08,.79,1],
   [.27,.11,.62],[.56,.11,.07],[.07,.3,.58],[.09,.54,.62],
   [1,.37,.26],[.99,.68,.52],[.48,.28,.78],[1,.69,.2],
   [.96,.11,.18],[1,.57,.08],[.19,.92,.47],[.71,.22,.99],
-  [.19,.69,1],[.19,.24,.71],[.96,.75,.3]];
+  [.19,.69,1],[.19,.24,.71],[.96,.75,.3],
+  [.96,.64,.38],[.95,.78,.24],[.98,.46,.56],[.34,.88,.76],[.66,.58,1]];
 
 const planet = `
   vec3 normal=normalize(n);
@@ -269,14 +273,14 @@ function binary(shared, triple, root) {
 export function world(id, shared, root) {
   if (id===54) return doorway(shared,root);
   if ([6,11,14].includes(id)) return binary(shared,id===14,root);
-  const uniforms = {...shared, tint:{value:new T.Vector3(...palette[id])}};
-  const defines = id === 0 ? {SUN:1} : id>=56 || [2,8,18,19,22,33,35,48,49,50,51].includes(id) ? {VOID:1} : {};
+  const tintRGB = palette[id] || palette[0];
+  const uniforms = {...shared, tint:{value:new T.Vector3(...tintRGB)}};
+  const defines = id === 0 ? {SUN:1} :
+    (id>=56 && id!==63) || [2,8,18,19,22,33,35,48,49,50,51].includes(id) ? {VOID:1} : {};
   const group = new T.Group();
   const globe = new T.Mesh(new T.SphereGeometry(1,80,48),material(uniforms,planet,{defines}));
   globe.rotation.z = -.24;
   group.add(globe);
-  // The far side of each shell is occluded by the globe. Fade to the
-  // silhouette from outside it, keeping the surface free of a flat halo.
   const halo = new T.Mesh(new T.SphereGeometry(1.65,56,40),material(uniforms,`
     float r=length(cross(normalize(n),normalize(eye)))*1.65;
     float k=max(0.,r-1.);
@@ -296,7 +300,6 @@ export function world(id, shared, root) {
     belt.add(new T.Mesh(new T.RingGeometry(1.06,2.18,192),material(uniforms,ring,
       {...additive,defines,side:T.DoubleSide,forceSinglePass:true})));
   }
-  // Individual chunks of the asteroid belt, one instanced draw.
   const rocks = new T.InstancedMesh(new T.IcosahedronGeometry(1,0),
     new T.MeshBasicMaterial(),id === 2 ? 550 : 1250);
   const fullCount=rocks.count;
@@ -310,7 +313,7 @@ export function world(id, shared, root) {
     rock.scale.set(size*1.5,size,size*.8);
     rock.updateMatrix();
     rocks.setMatrixAt(i,rock.matrix);
-    rocks.setColorAt(i,new T.Color(...palette[id]).multiplyScalar(.04+Math.random()**3));
+    rocks.setColorAt(i,new T.Color(...tintRGB).multiplyScalar(.04+Math.random()**3));
   }
   belt.add(rocks);
   const moons = new T.Group();

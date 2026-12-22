@@ -1,5 +1,5 @@
 import { shortcut, plainKey, ariaKey, keyHint } from "./gym-keys.js";
-import { games, BACKSTORY, SCENE, DIALOGUE, ACTION, storyRound } from "./gym-decks.js";
+import { games, BACKSTORY, SCENE, DIALOGUE, ACTION, OBJECT, storyRound } from "./gym-decks.js";
 import { button } from "./gym-history.js";
 import { catalogue } from "./gym-catalogue.js";
 import { homewardDeck } from "./gym-homeward.js";
@@ -20,8 +20,8 @@ export function bridgePicker(panel, project, launch, straightBack) {
   const routes = document.createElement("div");
   routes.className = "g-routes";
   picker.append(routes);
-  const types = [BACKSTORY,SCENE,DIALOGUE,ACTION];
-  const hints = ["Backstory","Scene outline","Dialogue","Opening action"];
+  const types = [BACKSTORY,SCENE,DIALOGUE,ACTION,OBJECT];
+  const hints = ["Backstory","Scene outline","Dialogue","Opening action","Prop in scene"];
   const choices = types.map((mode,i) => {
     const choice = button(routes,games[mode],() => {
       const round=storyRound(mode,fields.map(field => field.value));
@@ -41,7 +41,7 @@ export function bridgePicker(panel, project, launch, straightBack) {
     choice.prepend(globe,hint);
     return choice;
   });
-  note(keyHint("Press 1–4 to start, or add names first · Alt+N"));
+  note(keyHint("Press 1–5 to start, or add names first · Alt+N"));
   const replay=note("");
   for (const role of ["Main character","Second speaker"]) {
     const label = document.createElement("label");
@@ -137,7 +137,7 @@ export function bridgePicker(panel, project, launch, straightBack) {
       else cast.click();
     };
     else if (!modified && i >= 0 && key === "enter") action = () => (fields[i+1] || choices[0]).focus();
-    else if (!modified && i < 0 && /^[1-4]$/.test(key)) action = () => choices[Number(key)-1].click();
+    else if (!modified && i < 0 && /^[1-5]$/.test(key)) action = () => choices[Number(key)-1].click();
     if (!action) return;
     event.preventDefault();
     if (!event.repeat) action();

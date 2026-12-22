@@ -10,7 +10,7 @@ import { plotGames, plotText } from "./gym-plot.js";
 import { expeditionText } from "./gym-expeditions.js";
 import { bossNames, nemesisNames } from "./gym-boss.js";
 import { atmosphereNames, vortexNames } from "./gym-atmosphere.js";
-import { regionGames, regionText, libraryGames, storyGames } from "./gym-regions.js";
+import { regionGames, regionText, libraryGames, storyGames, darkSideGames } from "./gym-regions.js";
 import { workshopNames, workshopText } from "./gym-workshop.js";
 
 // Only the default shuffle resumes across desk visits. Deliberate map
@@ -24,8 +24,6 @@ export function shuffleBag(items, first, priority=[], random=Math.random, storag
   const key="verwrity.gym.shuffle.1";
   let bag = [], last;
   return () => {
-    // Read on each draw so alternating tabs can share the same trip.
-    // Ignore unknown games, duplicate entries and broken local data.
     if (storage) {
       try {
         const saved=JSON.parse(storage().getItem(key));
@@ -42,13 +40,10 @@ export function shuffleBag(items, first, priority=[], random=Math.random, storag
         const j = Math.floor(random() * (i + 1));
         [bag[i], bag[j]] = [bag[j], bag[i]];
       }
-      // One visit can start with a few games to suit a chosen mood. The
-      // rest of the bag is still shuffled, with no game dealt twice.
       if (priority.length) {
         bag.sort((a,b)=>Number(priority.includes(a))-Number(priority.includes(b)));
         priority=[];
       }
-      // A deliberate map choice counts as the first stop of a fresh trip.
       if (first !== undefined) {
         bag.splice(bag.indexOf(first),1);
         first = undefined;
@@ -76,8 +71,9 @@ export const freeWriting = mode => deckFor(mode)==="drift" || [10,53,55].include
 export const games = ["Five Words","Character in a Flash","Into the Void",
   "Second character","Before we met","Three beats","Six lines","The first inch",
   "The Pursuit","Escape Velocity","Meteor Shower",...plotGames,...bossNames,...regionGames,
-  ...atmosphereNames,...libraryGames,...storyGames,...vortexNames,...workshopNames,...nemesisNames];
-export const SECOND = 3, BACKSTORY = 4, SCENE = 5, DIALOGUE = 6, ACTION = 7;
+  ...atmosphereNames,...libraryGames,...storyGames,...vortexNames,...workshopNames,...nemesisNames,
+  "The Object Between Them",...darkSideGames];
+export const SECOND = 3, BACKSTORY = 4, SCENE = 5, DIALOGUE = 6, ACTION = 7, OBJECT = 63;
 
 export function deal(mode, classic = false) {
   const deck = deckFor(mode);
@@ -90,13 +86,16 @@ export function deal(mode, classic = false) {
 }
 
 export function storyRound(mode, names, homeward = true) {
-  const lead = names[0]?.trim() || (mode === DIALOGUE ? "The visitor" : "Viewpoint character");
-  const other = names[1]?.trim() || "The host";
+  const first = names[0]?.trim();
+  const second = names[1]?.trim();
+  const lead = first || (mode === DIALOGUE ? "The visitor" : "Viewpoint character");
+  const other = second || "The host";
   const pair = lead.toLowerCase() === other.toLowerCase() ? [lead+" (visitor)",other+" (host)"] : [lead,other];
   const cue=homewardCue(mode,homeward,pair);
   if (!cue) return null;
   const prompts=mode===DIALOGUE ? Array.from({length:6},(_,i)=>pair[i%2]) : cue;
-  const context=mode===DIALOGUE ? cue : lead;
+  const context=mode===DIALOGUE ? cue :
+    mode===OBJECT && first && second ? pair[0]+" · "+pair[1] : lead;
   return {mode, context, prompts, homeward, answers:prompts.map(()=>""), index:0, id:crypto.randomUUID()};
 }
 
@@ -114,8 +113,6 @@ export function snapshot(round, finished) {
     text = (round.context ? round.context + "\n\n" : "") +
       prompts.map((prompt, i) => prompt + "\n" + answers[i]).join("\n\n");
   } else text = (prompts[0] ? prompts[0] + "\n\n" : "") + answers.join("\n");
-  // The optional link is page-only. The heart transmits only this round's
-  // formatted text, never a character sheet from another round.
   const name = character ? answers[0].trim() : "";
   return { id, game, text, name, time: new Date().toISOString(), finished,
     cue: name || round.plotCue || round.regionCue || prompts[0] || "Blank page" };

@@ -13,6 +13,7 @@ export const libraryGames = [
   "Unreliable Translator","Unsettling Discoveries","Never the Twain","Character Interview",
 ];
 export const storyGames = ["The Impossible Object","Genre Collision","The Escalator","The Sentence Serpent"];
+export const darkSideGames = ["The Redactor","Margin Notes","The Alibi","Empty Room"];
 // Only counts and a course through the forks reach the 3D renderer.
 export const regionVisuals = new WeakMap();
 
@@ -29,7 +30,7 @@ const forks = [
 ];
 
 export function isRegion(mode) {
-  return mode >= 20 && mode <= 31 || mode >= 36 && mode <= 47;
+  return (mode >= 20 && mode <= 31) || (mode >= 36 && mode <= 47) || (mode >= 64 && mode <= 67);
 }
 
 const diamond = [1,2,3,4,4,3,2,1], budgets = [200,100,50,25,6];
@@ -149,9 +150,34 @@ export function regionDeal(mode) {
         "How do you react?",options[2][0],"Write the last sentence."];
       break;
     }
+    case 64:
+      context = seed;
+      prompts = ["Write a quick paragraph — don’t hold back","Strike out words to uncover a hidden message"];
+      break;
+    case 65:
+      context = seed+" · Margin notes by "+words[0];
+      prompts = [
+        "Printed page · Opening clause","Margin note · "+words[0],
+        "Printed page · Strict rule","Margin note · "+words[0],
+        "Printed page · Final warning","Margin note · "+words[0],
+      ];
+      break;
+    case 66:
+      context = seed;
+      prompts = [
+        words[0]+"’s statement",
+        words[1]+"’s statement · Agree on all but one physical detail",
+        "The exhibit · One object proving both are covering for someone else",
+      ];
+      break;
+    case 67:
+      context = seed+" · Tell the story with no people in frame.";
+      prompts = ["Before anyone arrives","Five seconds after it happens","Twenty years later"];
+      break;
   }
   return { mode, id:crypto.randomUUID(), prompts, context, seed, words, index:0,
-    answers:prompts.map(()=>""), regionCue:[21,24,36,37].includes(mode) ? prompts[0] : mode===42 ? context : seed };
+    answers:prompts.map(()=>""),
+    regionCue:[21,24,36,37].includes(mode) ? prompts[0] : [42,65].includes(mode) ? context : seed };
 }
 
 export function regionText(round) {
@@ -168,9 +194,24 @@ export function regionText(round) {
     const cues = prompts.filter((_,i)=>answers[i].trim());
     return prefix+answers.filter(Boolean).join(" ")+"\n\n"+cues.join("\n");
   }
+  if (mode === 64) {
+    const raw = answers[0]?.trim(), hidden = answers[1]?.trim();
+    if (raw && hidden) return prefix+"Hidden message\n"+hidden+"\n\nOriginal paragraph\n"+raw;
+    return prefix+(hidden || raw);
+  }
+  if (mode === 65) {
+    const pairs = [];
+    for (let i=0;i<prompts.length;i+=2) {
+      const printed = answers[i]?.trim(), scribble = answers[i+1]?.trim();
+      if (!printed && !scribble) continue;
+      const lines = [];
+      if (printed) lines.push(printed);
+      if (scribble) lines.push("  ↳ ["+round.words[0]+"]: "+scribble);
+      pairs.push(lines.join("\n"));
+    }
+    return prefix+pairs.join("\n\n");
+  }
   if (mode===22) {
-    // A writer may leave halfway through a new level. Preserve deliberate
-    // gaps and line endings, without appending unused levels to the prose.
     const last=answers.findLastIndex(line=>line.trim());
     return prompts[0]+"\n\n"+answers.slice(0,last+1).join("\n");
   }
@@ -178,8 +219,6 @@ export function regionText(round) {
   return prefix+prompts.map((label,i)=>label+"\n"+answers[i]).join("\n\n");
 }
 
-// These counters are local, ephemeral game rules. They don't grade an
-// answer, veto a pass or affect whether the writer can keep the piece.
 function tally(round, value, status) {
   if (round.mode === 24) {
     status.dataset.matches="0";
@@ -195,7 +234,7 @@ function tally(round, value, status) {
   return count+" / "+wordLimit(target);
 }
 
-export function regionUI({gym,input,prompt}) {
+export function regionUI({gym,input,prompt,space,sound}) {
   const get = key=>gym.querySelector("[data-"+key+"]");
   const status = document.createElement("span");
   status.dataset.tally = "";
@@ -211,17 +250,22 @@ export function regionUI({gym,input,prompt}) {
   bank.className = "g-train-bank";
   get("question").after(bank);
 
-  let current = null;
+  let current = null, shortcutTargets = [];
   function clear() {
     current = null;
+    shortcutTargets = [];
     regionVisuals.delete(gym);
     bank.replaceChildren();
+    delete bank.dataset.redactBank;
     status.textContent = action.textContent = "";
     action.hidden = true;
     action.onclick = null;
     delete gym.dataset.regionGame;
     delete gym.dataset.depth;
     delete gym.dataset.pattern;
+    delete gym.dataset.redacted;
+    delete gym.dataset.redactTotal;
+    delete gym.dataset.marginSide;
     delete status.dataset.matches;
   }
   function update() {
@@ -230,18 +274,22 @@ export function regionUI({gym,input,prompt}) {
       const state = regionVisuals.get(gym);
       state.length = state.before+(input.value.match(/\S+/gu)?.length || 0);
     }
+    if (current?.mode === 64 && current.index === 0) {
+      const n = input.value.match(/\S+/gu)?.length || 0;
+      status.textContent = n ? n+(n===1 ? " word ready to redact" : " words ready to redact") : "";
+    }
   }
   input.addEventListener("input",update);
   gym.addEventListener("keydown",event=>{
     if (!current || get("drawer").open || !shortcut(event)) return;
+    const list = shortcutTargets.length ? shortcutTargets : bank.children;
     const target = event.key === "0" && !action.hidden ? action :
-      /^[1-9]$/.test(event.key) && bank.children[Number(event.key)-1];
+      /^[1-9]$/.test(event.key) && list[Number(event.key)-1];
     if (!target) return;
     event.preventDefault();
     if (!event.repeat) target.click();
   });
-  // The optional final scene stays inside this round. Rebuild the word bank
-  // from the stops on entry so edits and erasures always take effect.
+
   function train(round) {
     if (round.index === 8 && round.answers.length === 9) {
       action.hidden = false;
@@ -260,6 +308,7 @@ export function regionUI({gym,input,prompt}) {
     let page = 0;
     function show() {
       bank.replaceChildren();
+      shortcutTargets = [];
       words.slice(page*9,page*9+9).forEach((word,i)=>{
         const button = document.createElement("button");
         button.type = "button";
@@ -275,6 +324,7 @@ export function regionUI({gym,input,prompt}) {
           input.dispatchEvent(new Event("input",{bubbles:true}));
         };
         bank.append(button);
+        shortcutTargets.push(button);
       });
       action.hidden = pages === 1;
       action.textContent = keyHint("Alt+0 More words · ")+(page+1)+" / "+pages;
@@ -286,6 +336,109 @@ export function regionUI({gym,input,prompt}) {
     }
     show();
   }
+
+  // Step 2 of The Redactor turns Step 1's words into blackout chips.
+  function redactor(round) {
+    const words = round.answers[0].match(/\S+/gu) || [];
+    gym.dataset.redactTotal = words.length;
+    if (round.index === 0) {
+      gym.dataset.redacted = 0;
+      return;
+    }
+    if (!words.length) {
+      status.textContent = "Step 1 was blank — write your hidden message straight here.";
+      return;
+    }
+    if (round.sourceDraft !== round.answers[0] || !round.struck) {
+      round.sourceDraft = round.answers[0];
+      round.struck = new Set();
+      if (!round.answers[1].trim()) {
+        round.answers[1] = words.join(" ");
+        input.value = round.answers[1];
+      }
+    }
+    bank.dataset.redactBank = "";
+    const pages = Math.ceil(words.length/9);
+    let page = round.redactPage || 0;
+    if (page >= pages) page = 0;
+
+    function sync(chipNode) {
+      const kept = words.filter((_,idx)=>!round.struck.has(idx));
+      round.answers[1] = kept.join(" ");
+      input.value = round.answers[1];
+      gym.dataset.redacted = round.struck.size;
+      status.textContent = kept.length+" / "+words.length+" words surviving";
+      input.dispatchEvent(new Event("input",{bubbles:true}));
+      if (chipNode) {
+        const rect = chipNode.getBoundingClientRect();
+        space?.burst(rect.x+rect.width/2,rect.y+rect.height/2,18);
+      }
+      sound?.tap(3);
+      space?.updateStill();
+    }
+
+    function renderChips() {
+      bank.replaceChildren();
+      shortcutTargets = [];
+      const startIdx = page*9;
+      words.forEach((word,idx)=>{
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "g-redact-chip";
+        chip.dir = "auto";
+        const isStruck = round.struck.has(idx);
+        chip.setAttribute("aria-pressed",isStruck);
+        const slot = idx - startIdx;
+        const keyed = slot >= 0 && slot < 9;
+        if (keyed) {
+          chip.setAttribute("aria-keyshortcuts",ariaKey(slot+1));
+          const badge = document.createElement("small");
+          badge.textContent = slot+1;
+          chip.append(badge," ");
+          shortcutTargets.push(chip);
+        }
+        const label = document.createElement("span");
+        label.textContent = word;
+        chip.append(label);
+        chip.setAttribute("aria-label",(isStruck ? "Restore " : "Strike ")+word);
+        chip.onclick = ()=>{
+          if (round.struck.has(idx)) round.struck.delete(idx);
+          else round.struck.add(idx);
+          renderChips();
+          sync(bank.children[idx]);
+          input.focus({preventScroll:true});
+        };
+        bank.append(chip);
+      });
+      action.hidden = false;
+      if (pages > 1) {
+        action.textContent = keyHint("Alt+0 Next nine words · ")+(page+1)+" / "+pages;
+        action.onclick = ()=>{
+          page = round.redactPage = (page+1)%pages;
+          renderChips();
+          input.focus({preventScroll:true});
+        };
+      } else {
+        const labelText = round.struck.size === 0 ? "Strike all words" :
+          round.struck.size === words.length ? "Restore all words" : "Flip redacted words";
+        action.textContent = keyHint("Alt+0 ") + labelText;
+        action.onclick = ()=>{
+          words.forEach((_,idx)=>{
+            if (round.struck.has(idx)) round.struck.delete(idx);
+            else round.struck.add(idx);
+          });
+          renderChips();
+          sync();
+          input.focus({preventScroll:true});
+        };
+      }
+      gym.dataset.redacted = round.struck.size;
+      const keptCount = words.length - round.struck.size;
+      status.textContent = keptCount+" / "+words.length+" words surviving";
+    }
+    renderChips();
+  }
+
   function draw(round) {
     clear();
     const {mode,answers,index} = round;
@@ -340,6 +493,11 @@ export function regionUI({gym,input,prompt}) {
     }
     if (mode === 38) train(round);
     if (mode === 42) input.placeholder = "Write their note";
+    if (mode === 64) redactor(round);
+    if (mode === 65) {
+      gym.dataset.marginSide = String(index % 2);
+      input.placeholder = index%2 ? "Scribble in the margin…" : "Write the printed wording…";
+    }
     if (mode === 46 || mode === 47) {
       input.placeholder = "Write one sentence";
       const state = {mode,stage:index};
@@ -362,10 +520,9 @@ export function regionUI({gym,input,prompt}) {
         }
       }
     }
-    if (index && mode !== 20 && !(mode === 38 && index === 9)) {
-      // Keep invented names in view for the definition and obituary.
+    if (index && mode !== 20 && mode !== 64 && !(mode === 38 && index === 9)) {
       const source = [27,31].includes(mode) ? answers[0] : answers[index-1];
-      previous.textContent = (mode === 42 ? round.prompts[index-1]+" · " : "") + source;
+      previous.textContent = ([42,65].includes(mode) ? round.prompts[index-1]+" · " : "") + source;
       previous.hidden = !source.trim();
     }
     if (mode === 25) {
@@ -392,6 +549,17 @@ export function regionUI({gym,input,prompt}) {
     }
     update();
   }
+
+  function restore(round, shelf) {
+    if (!round?.interviewFrom || shelf.has(round.interviewFrom)) return;
+    delete round.interviewFrom;
+    round.context = "Answer as a character of your choice.";
+    round.regionCue = round.seed;
+    const cue = get("context");
+    cue.textContent = round.context;
+    cue.hidden = false;
+  }
+
   clear();
-  return {draw,clear};
+  return {draw,clear,restore};
 }
