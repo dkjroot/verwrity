@@ -200,7 +200,10 @@ export function openCard(form, { apply, cancel } = {}) {
     confirm.type = "button"; confirm.textContent = "Discard changes"; confirm.onclick = close;
     status.append(" ", confirm); confirm.focus();
   }
-  dialog.oncancel = discard;
+  // Cancelling the portrait chooser also bubbles a cancel event through the card.
+  dialog.oncancel = event => {
+    if (event.target === dialog) discard(event);
+  };
   dialog.querySelectorAll("[data-card-cancel]").forEach(button => button.onclick = discard);
   save.onclick = () => {
     if (!form.isConnected || body.value !== original || body.disabled) {

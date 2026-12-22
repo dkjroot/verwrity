@@ -10,7 +10,7 @@
 .wiki .character-launch img { width: 36px; height: 40px; object-fit: cover; border-radius: 4px; }
 .wiki .wiki-editor-tools .character-launch { margin: 0; }
 #character-card {
-  width: min(966px, 95vw); max-width: 95vw; padding: 0; overflow: hidden;
+  width: min(966px, 95vw); max-width: 95vw; height: 800px; padding: 0; overflow: hidden;
   background: var(--surface); color: var(--text); border: 1px solid var(--line);
 }
 #character-card[open] { display: flex; flex-direction: column; }
@@ -28,6 +28,7 @@
 #character-card footer [data-card-apply] { background: var(--accent); color: var(--page); }
 #character-card button:disabled { opacity: .55; }
 .card-spread {
+  flex: 1; scrollbar-gutter: stable both-edges;
   display: grid; grid-template-columns: minmax(210px, 32%) minmax(0, 1fr); overflow: auto; min-height: 0;
   padding: 25px; gap: 28px; background-color: var(--page);
   background-image: radial-gradient(var(--line) .85px, transparent .85px); background-size: 14px 14px;
@@ -71,7 +72,7 @@
   color: var(--muted); font: .84rem/1.4 system-ui; overflow-wrap: anywhere;
 }
 .card-tiles .filled span { color: var(--text); font: 1rem/1.28 var(--display); }
-.card-detail { border-radius: 10px; padding: 14px 22px 24px; background: var(--surface); border-top: 5px solid var(--sky); }
+.card-detail { min-height: 100%; border-radius: 10px; padding: 14px 22px 24px; background: var(--surface); border-top: 5px solid var(--sky); }
 .card-detail nav { display: flex; justify-content: space-between; color: var(--accent); }
 .card-detail h3 { font: 1.55rem var(--display); margin: 14px 0; }
 .card-fields { display: grid; gap: 12px; }
