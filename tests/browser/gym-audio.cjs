@@ -68,6 +68,53 @@ const assert=require("node:assert/strict");
     for (const t of taps.slice(0,9)) assert(t.peak>0 && t.peak<.45,"tap "+t.kind+" peak "+t.peak);
     assert.equal(taps[9].peak,0);
     assert(new Set(taps.slice(0,9).map(t=>t.energy)).size>=7);
-    console.log("PASS: stereo flight cue, four synth scores, punctuation chord taps, silence on pause, peak "+Math.max(...mixes.map(m=>m.peak)).toFixed(3));
+    const build=await p.evaluate(async()=>{
+      const {chimes}=await import("/static/gym-audio.js");
+      let clock=1000, onBar=null;
+      const realNow=performance.now.bind(performance);
+      const realSetInterval=window.setInterval;
+      performance.now=()=>clock;
+      window.setInterval=(fn,ms)=>{ onBar=fn; return realSetInterval(fn,ms); };
+      try {
+        const offline=new OfflineAudioContext(2,48000*4,48000);
+        let oscs=0;
+        const origCreate=offline.createOscillator.bind(offline);
+        offline.createOscillator=()=>{ oscs++; return origCreate(); };
+        window.AudioContext=function(){ return offline; };
+        const sound=chimes();
+        sound.toggle(true);
+        sound.active(true);
+        sound.music(1); // Starlight initial chord (4 pad voices)
+        const counts=[];
+        for (let step=0;step<4;step++) {
+          clock+=300;
+          const before=oscs;
+          sound.tap(1);
+          counts.push(oscs-before);
+        }
+        onBar(); // Music advances to next chord -> resets space chord to 1 note
+        clock+=300;
+        const beforeReset=oscs;
+        sound.tap(1);
+        const afterReset=oscs-beforeReset;
+        clock+=300;
+        const beforeSecond=oscs;
+        sound.tap(1);
+        const afterSecond=oscs-beforeSecond;
+        const buffer=await offline.startRendering();
+        sound.active(false);
+        let peak=0;
+        for (let ch=0;ch<2;ch++) for (const s of buffer.getChannelData(ch)) peak=Math.max(peak,Math.abs(s));
+        return {counts,afterReset,afterSecond,peak};
+      } finally {
+        performance.now=realNow;
+        window.setInterval=realSetInterval;
+      }
+    });
+    assert.deepEqual(build.counts,[1,2,3,4]);
+    assert.equal(build.afterReset,1);
+    assert.equal(build.afterSecond,2);
+    assert(build.peak>0 && build.peak<.45,"progressive chord peak "+build.peak);
+    console.log("PASS: stereo flight cue, four synth scores, progressive spacebar chords, punctuation taps, silence on pause, peak "+Math.max(...mixes.map(m=>m.peak)).toFixed(3));
   } finally { await browser.close(); }
 })().catch(error=>{ console.error(error); process.exitCode=1; });

@@ -8,11 +8,13 @@ const scales=[
 ];
 const tapRoots=[146.83,123.47,130.81,110,98,110,130.81,164.81];
 const melody=[2,2.25,2.5,3,3.375,4,3.375,2.5];
+const spaceVoices=[1,1.5,1.25,2,2.25,3,2.5,4];
 export const scores=["Off","Starlight","Music box","Deep water","Library hearth"];
 
 export function chimes() {
   let audio, master, pad, timer, phrase=0, music=0, sky=0, playing=false;
-  let activeRoot=tapRoots[0], tapBar=0, tapStep=0, lastLetter=-1, lastSpace=-1, lastChord=-1, lastChordKind=-1;
+  let activeRoot=tapRoots[0], tapBar=0, tapStep=0, spaceBuild=0;
+  let lastLetter=-1, lastSpace=-1, lastChord=-1, lastChordKind=-1;
 
   function voice(bus,frequency,volume,delay,attack,length,pan=0,end=frequency,type="sine") {
     const wave=audio.createOscillator(), gain=audio.createGain();
@@ -37,6 +39,7 @@ export function chimes() {
     const line=scales[music-1];
     const root=line[phrase++ % line.length];
     activeRoot=root;
+    spaceBuild=0;
     const deep=music===3, hearth=music===4;
     const type=hearth ? "triangle" : "sine";
     const gain=hearth ? .012 : .017;
@@ -81,7 +84,10 @@ export function chimes() {
 
   function currentRoot(advance=false) {
     if (music) return activeRoot;
-    if (advance) tapBar=(tapBar+1)%tapRoots.length;
+    if (advance) {
+      tapBar=(tapBar+1)%tapRoots.length;
+      spaceBuild=0;
+    }
     return tapRoots[tapBar];
   }
 
@@ -109,13 +115,23 @@ export function chimes() {
     }
 
     if (kind===1) {
-      if (lastSpace>=0 && now-lastSpace<.11) return;
+      // Every space adds another voice to the active chord, resetting to one
+      // note whenever the background music (or local progression) changes chord.
+      if (lastSpace>=0 && now-lastSpace<.08) return;
+      if (!music && (spaceBuild>=6 || (lastSpace>=0 && now-lastSpace>6))) currentRoot(true);
       lastSpace=now;
+      const count=Math.min(spaceVoices.length,++spaceBuild);
       const root=currentRoot(false);
-      const fifth=tapStep%2 ? 1.5 : 1;
-      const pan=(tapStep%3-1)*.2;
-      voice(master,root*fifth,.0095,0,.028,.68,pan,root*fifth*drift,"triangle");
-      voice(master,root*fifth*2,.0032,.01,.02,.44,-pan);
+      const notes=spaceVoices.slice(0,count).sort((a,b)=>a-b);
+      const gain=.015/Math.pow(count,.38);
+      const span=count>1 ? Math.min(.68,.16*count) : 0;
+      const length=1.05+count*.11;
+      notes.forEach((ratio,i)=>{
+        const hz=root*ratio;
+        const pan=count>1 ? (i/(count-1)-.5)*span : 0;
+        const vol=gain/(1+i*.08);
+        voice(master,hz,vol,i*.018,.026,length,pan,hz*drift,i===0 ? "triangle" : tone);
+      });
       return;
     }
 
@@ -199,6 +215,7 @@ export function chimes() {
       score();
       music=id;
       phrase=0;
+      spaceBuild=0;
       score();
     },
     active(on) {
@@ -210,12 +227,14 @@ export function chimes() {
       if (!on) {
         audio?.close();
         audio=master=null;
+        spaceBuild=0;
         lastLetter=lastSpace=lastChord=lastChordKind=-1;
       } else if (!audio) {
         try {
           audio=new AudioContext();
           master=audio.createGain();
           master.connect(audio.destination);
+          spaceBuild=0;
           lastLetter=lastSpace=lastChord=lastChordKind=-1;
         } catch { audio?.close(); audio=master=null; return false; }
       }

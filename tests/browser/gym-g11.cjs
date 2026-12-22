@@ -68,9 +68,14 @@ const { sparkKey } = require("./gym-keyboard.cjs");
     const afterLetter = await notes();
     assert(afterLetter > count, "Letter should trigger soft melodic tap");
 
-    await page.keyboard.type(" ");
-    const afterSpace = await notes();
-    assert(afterSpace >= afterLetter + 2, "Space should trigger root+fifth word pulse");
+    const spaceVoices = [];
+    for (let w = 1; w <= 4; w++) {
+      const beforeSpace = await notes();
+      await page.keyboard.type(" ");
+      spaceVoices.push((await notes()) - beforeSpace);
+      await page.waitForTimeout(95);
+    }
+    assert.deepEqual(spaceVoices, [1, 2, 3, 4], "Each space should add another voice to the chord");
 
     for (const mark of [",", "-", "\"", "?", "!", "."]) {
       const beforeMark = await notes();
@@ -78,6 +83,11 @@ const { sparkKey } = require("./gym-keyboard.cjs");
       const afterMark = await notes();
       assert(afterMark >= beforeMark + 2, "Punctuation " + mark + " should play chord");
     }
+    // Full stop advanced the local chord progression, so the next space starts from 1 note again.
+    await page.waitForTimeout(95);
+    const beforeResetSpace = await notes();
+    await page.keyboard.type(" ");
+    assert.equal((await notes()) - beforeResetSpace, 1, "Space after chord change should start from 1 note again");
     const beforePara = await notes();
     await press("Enter");
     const afterPara = await notes();
