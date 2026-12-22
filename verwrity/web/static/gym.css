@@ -214,44 +214,80 @@ canvas.g-landing { position:fixed; inset:0; width:100%; height:100%; pointer-eve
 #gym .g-actions strong { color:#ffb9ca; animation:heart .55s ease-out; }
 @keyframes heart { 40% { transform:scale(1.18); text-shadow:0 0 22px #ff679b; } }
 #gym .g-error { color:#ffd3ba; padding-top:12px; }
+/* Let the camera move into the menu. Keep the real writing surface mounted
+   behind it, including its scroll position and selection. */
+#gym[data-overlay] .g-stage { opacity:0; pointer-events:none; }
 #gym [data-drawer] {
-  color:inherit; background:linear-gradient(145deg,#112039f7,#050a17fa); border:0; border-left:1px solid var(--edge);
-  margin:0 0 0 auto; padding:clamp(18px,3vw,56px); width:min(540px,100%); max-width:100%;
-  height:100%; max-height:100%; border-radius:0; box-shadow:-24px 0 72px #0007;
+  --accent:var(--gold);
+  color:inherit; border:0; border-radius:0; box-shadow:none; margin:0;
+  padding:clamp(18px,7vh,92px) var(--pad); width:100%; max-width:none;
+  height:100%; max-height:none; overflow:auto; scrollbar-color:var(--edge) transparent;
+  background:linear-gradient(105deg,#020617ed,#05081ca8 43%,transparent 90%);
 }
-#gym [data-drawer]::backdrop { background:#03081699; backdrop-filter:blur(6px); }
-#gym [data-drawer] .g-bar { justify-content:space-between; margin-bottom:30px; }
-#gym [data-drawer] h2 { font-size:2rem; }
-#gym [data-panel] > button, #gym [data-options] button {
-  width:100%; background:none; justify-content:flex-start; border:0; font-size:18px;
+#gym [data-drawer]::backdrop { background:none; }
+#gym [data-drawer][open] > * { animation:g-arrive .36s ease-out; }
+@keyframes g-arrive { from { opacity:.25; translate:0 12px; } }
+#gym [data-drawer] .g-bar { justify-content:space-between; margin-bottom:3vh; }
+#gym [data-drawer] h2 { color:#fff4dc; font-size:clamp(2rem,5vw,5.5rem); }
+#gym [data-drawer] button, #gym [data-drawer] button:is(:hover,:focus-visible,[aria-pressed]) {
+  background:none; border:0; box-shadow:none; backdrop-filter:none; text-shadow:0 1px 8px #030311;
+  padding:9px 0; justify-content:flex-start; color:#e1eaff; font-weight:500;
 }
-#gym [data-drawer] .g-bar button { background:none; border:0; font-size:1.6rem; }
-#gym [data-options] { margin-bottom:14px; padding-bottom:14px; border-bottom:1px solid var(--edge); }
+#gym [data-drawer] button:is(:hover,:focus-visible,[aria-pressed="true"]), #gym [data-drawer] .g-heart {
+  color:var(--accent); text-shadow:0 0 20px currentColor;
+}
+#gym [data-drawer] :is(button,summary):focus-visible { outline:none; color:var(--ice); text-decoration:underline;
+  text-decoration-thickness:1px; text-underline-offset:6px; }
+#gym [data-drawer] .g-bar button { flex-shrink:0; }
+#gym [data-panel] > button, #gym [data-options] button, #gym .g-tabs button {
+  display:flex; font:400 clamp(1.25rem,2.05vw,2.35rem)/1.16 Georgia,serif;
+}
+#gym [data-options] { display:flex; gap:18px; flex-wrap:wrap; margin-bottom:18px; }
+#gym [data-options] button { font:500 1rem system-ui; color:var(--ice); }
 #gym [data-options] [aria-pressed="true"]::before { content:"✓"; color:var(--accent); }
-#gym [data-panel] p { margin:16px 0; }
-#gym [data-keys] { margin:22px 0; color:#cdd4ee; font-size:14px; line-height:1.8; }
-#gym .g-bridge > button {
-  width:100%; justify-content:flex-start; padding:11px 4px; border:0; background:none;
-  font:400 1.32rem/1.3 Georgia,serif; white-space:pre;
+#gym [data-panel] p, #gym [data-keys], #gym .g-tabs span {
+  color:#c1d2eb; font-size:.95rem; line-height:1.6; text-shadow:0 1px 6px #000;
 }
-#gym .g-bridge button span { margin-left:auto; color:var(--accent); font:500 14px system-ui; }
+#gym [data-panel] p { margin:10px 0; }
+#gym [data-keys] { margin:22px 0; }
+#gym[data-overlay="bridge"] [data-drawer] { background:linear-gradient(#02051188,transparent 32%,#030616b0 60%,#030616ef); }
+#gym .g-routes { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:2vw; margin:4vh 0; }
+#gym .g-routes button {
+  align-items:center; text-align:center; flex-direction:column; gap:5px;
+  font:400 clamp(1.3rem,2.4vw,2.8rem) Georgia,serif;
+}
+#gym .g-routes i { width:min(12vw,17vh); aspect-ratio:1; margin-bottom:1.75vh; }
+#gym .g-routes span { color:var(--accent); font:600 .81rem system-ui; text-transform:uppercase; letter-spacing:.17em; }
 #gym .g-bridge label, #gym .g-cast-row { display:flex; align-items:center; gap:14px; color:var(--accent); }
-#gym .g-bridge input {
-  flex:1; min-width:0; background:none; color:white; border:none; border-bottom:1px solid var(--edge);
-  margin:0 0 8px; padding:8px; font:1.14rem Georgia,serif;
+#gym .g-bridge label { width:min(100%,540px); }
+#gym .g-bridge input, #gym .g-bridge input:focus {
+  flex:1; min-width:0; background:none; color:white; border:0; box-shadow:none; outline:0;
+  margin:0; padding:8px; font:1.35rem Georgia,serif;
 }
-#gym .g-bridge input::placeholder { color:#bbcae0; }
-#gym .g-bridge p { color:#bfd2ef; font-size:15px; }
-#gym .g-bridge > button:not([data-bridge-game]) { font:500 16px system-ui; color:var(--accent); }
-#gym .g-cast-row { margin-bottom:9px; }
+#gym .g-bridge label:focus-within { color:var(--ice); text-shadow:0 0 14px var(--ice); }
+#gym .g-bridge input::placeholder { color:#bbcae0; font-style:italic; }
+#gym .g-bridge > button { font:500 16px system-ui; color:var(--accent); }
+#gym .g-cast-row { max-width:540px; }
 #gym .g-cast-row span { margin-right:auto; overflow-wrap:anywhere; color:#fff; }
-#gym .g-cast-row button { padding:8px 12px; }
-#gym details { padding:16px 0; border-block-start:1px solid var(--edge); }
-#gym summary { cursor:pointer; overflow-wrap:anywhere; }
-#gym details pre { max-height:42vh; user-select:text; }
-#gym details button { padding:9px 12px; }
-#gym details > button { margin-top:12px; }
-#gym details[open] summary { color:var(--accent); }
+#gym .g-tabs, #gym [data-panel] .g-actions { gap:24px; }
+#gym .g-timeline { padding:10px 0 10px 24px; max-width:min(76ch,100%); }
+#gym details { padding:12px 0 12px 22px; border-inline-start:1px solid var(--edge); }
+#gym summary { list-style:none; position:relative; cursor:pointer; overflow-wrap:anywhere; font:1.32rem Georgia,serif; }
+#gym summary::before { content:"✦"; position:absolute; left:-33px; color:var(--ice); text-shadow:0 0 14px currentColor; }
+#gym summary span { font:600 .78rem system-ui; letter-spacing:.1em; text-transform:uppercase; color:var(--ice); }
+#gym summary b { display:block; margin-top:5px; font-weight:400; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+#gym [data-reading], #gym details pre {
+  max-width:72ch; max-height:45vh; user-select:text; color:white; padding:0; background:none;
+  font:clamp(1.15rem,1.55vw,1.6rem)/1.55 Georgia,serif; text-shadow:0 1px 7px black;
+}
+#gym details[open] summary, #gym summary:hover { color:var(--accent); }
+@media (max-width:700px) {
+  #gym .g-routes { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+  #gym .g-routes i { width:clamp(50px,17vw,94px); }
+  #gym .g-routes span { font-size:.68rem; letter-spacing:.06em; }
+  #gym [data-drawer] { padding-block:22px; }
+  #gym .g-timeline { padding-left:12px; }
+}
 #gym[data-still] *, #gym[data-still] button:hover { transition:none!important; animation:none!important; transform:none!important; }
 @media (max-width:850px), (max-height:590px) {
   #gym .g-bar [data-bridge] span { display:none; }
@@ -278,7 +314,6 @@ canvas.g-landing { position:fixed; inset:0; width:100%; height:100%; pointer-eve
 @media (max-width:700px) {
   #gym .g-bar [data-bridge] svg, #gym .g-bar [data-games] svg { display:none; }
   #gym .g-bridge > button { font-size:1.12rem; }
-  #gym .g-bridge button span { font-size:12px; }
   #gym .g-rule { gap:7px; letter-spacing:.13em; }
   #gym [data-context] { font-size:16px; margin-bottom:8px; }
   #gym { --pad:14px; }

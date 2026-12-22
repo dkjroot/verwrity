@@ -116,7 +116,7 @@ export function universe(root,canvas,context) {
   const dust=stardust(uniforms);
   const trail=sparks(scene,camera,canvas);
   scene.add(sky,dust,...worlds.map(w=>w.group));
-  const map=[...root.querySelectorAll(".g-art")];
+  const mapNodes = () => [...root.querySelectorAll(root.dataset.overlay ? "[data-planet]" : ".g-art")];
   const path=new T.Line(new T.BufferGeometry(),new T.LineBasicMaterial({
     color:0xffcf92,transparent:true,opacity:.57,blending:T.AdditiveBlending,
   }));
@@ -141,18 +141,18 @@ export function universe(root,canvas,context) {
   const chain=new T.Line(new T.BufferGeometry(),new T.LineBasicMaterial({
     transparent:true,opacity:.48,depthWrite:false,
   }));
-  const links=new T.Float32BufferAttribute(new Float32Array(6*3),3);
+  const links=new T.Float32BufferAttribute(new Float32Array(64*3),3);
   chain.geometry.setAttribute("position",links);
   chain.renderOrder=4;
   chain.frustumCulled=false;
   scene.add(chain);
-  function constellation(id) {
+  function constellation(id,map) {
     chain.visible=id!==2;
     if (!chain.visible) return;
     if (id==null) {
       chain.material.color.set(0xffcf92);
-      map.forEach((_,i)=>{
-        const {position}=worlds[i].group;
+      map.forEach(({id},i)=>{
+        const {position}=worlds[id].group;
         links.setXYZ(i,position.x,position.y,0);
       });
       links.needsUpdate=true;
@@ -181,6 +181,14 @@ export function universe(root,canvas,context) {
   }
   function draw({elapsed,mode,flight,pulse,yaw,pitch,still,home=0}) {
     if (!w || !h || context.isContextLost()) return;
+    const overlay = root.dataset.overlay;
+    const map = (overlay === "bridge" || (!overlay && mode == null)) ? mapNodes().map((node,i)=>({
+      node,id:Number(node.dataset.planet ?? node.parentElement.dataset.game ?? i)
+    })) : [];
+    if (overlay) {
+      mode = overlay === "bridge" ? null : overlay === "history" ? 5 : 1;
+      flight = null;
+    }
     const t=flight?.progress || 0;
     const u=(1-Math.cos(Math.PI*t))/2;
     const bank=Math.sin(u*Math.PI);
@@ -213,11 +221,11 @@ export function universe(root,canvas,context) {
       ship.position.set(travel,-bank*.64,bank*4);
     }
     worlds.forEach(({group,update},id)=>{
-      group.visible=mode==null ? id<map.length : id===mode || id===flight?.from;
+      group.visible=mode==null ? map.some(item=>item.id===id) : id===mode || id===flight?.from;
       if (!group.visible) return;
       update(elapsed,Number(root.dataset.turn || 0),still);
       if (mode==null) {
-        const r=map[id].getBoundingClientRect();
+        const r=map.find(item=>item.id===id).node.getBoundingClientRect();
         group.position.set((r.x+r.width/2-w/2)*height/h,(h/2-r.y-r.height/2)*height/h,0);
         group.scale.setScalar(r.width*.5*height/h);
       } else {
@@ -226,8 +234,8 @@ export function universe(root,canvas,context) {
         group.position.set(flight && id===mode ? span : 0,0,0);
       }
     });
-    if (flight) chain.visible=false;
-    else constellation(mode);
+    if (flight || (overlay && mode != null) || (overlay && w<701)) chain.visible=false;
+    else constellation(mode,map);
     if (still) trail.clear();
     trail.draw(elapsed);
     renderer.render(scene,camera);

@@ -14,22 +14,26 @@ export function bridgePicker(panel, project, launch, straightBack) {
     picker.append(p);
     return p;
   }
-  note("Pick a number to start with roles, or add names first.");
+  const routes = document.createElement("div");
+  routes.className = "g-routes";
+  picker.append(routes);
   const types = [BACKSTORY,SCENE,DIALOGUE,ACTION];
   const hints = ["Backstory","Scene outline","Dialogue","Opening action"];
   const choices = types.map((mode,i) => {
-    const choice = button(picker,(i+1)+"   "+games[mode],() => {
+    const choice = button(routes,games[mode],() => {
       launch(storyRound(mode,fields.map(field => field.value)));
     });
     choice.dataset.bridgeGame = mode;
     choice.setAttribute("aria-keyshortcuts",String(i+1));
     const hint = document.createElement("span");
-    hint.textContent = hints[i];
-    choice.append(hint);
+    hint.textContent = (i+1)+"  ·  "+hints[i];
+    const globe = document.createElement("i");
+    globe.dataset.planet = mode;
+    choice.prepend(globe,hint);
     return choice;
   });
-  note("Optional names · Alt+N");
-  for (const role of ["A","B"]) {
+  note("Press 1–4 to start, or add names first · Alt+N");
+  for (const role of ["Main character","Second speaker"]) {
     const label = document.createElement("label");
     label.textContent = role;
     const field = document.createElement("input");
@@ -37,9 +41,9 @@ export function bridgePicker(panel, project, launch, straightBack) {
     field.spellcheck = false;
     field.autocomplete = "off";
     field.dir = "auto";
-    field.setAttribute("aria-label","Character "+role);
+    field.setAttribute("aria-label",role);
     field.setAttribute("data-gramm","false");
-    field.placeholder = role === "A" ? "Main character" : "Second speaker for Six lines";
+    field.placeholder = fields.length ? "Optional for Six lines" : "Optional";
     label.append(field);
     picker.append(label);
     fields.push(field);
@@ -83,7 +87,7 @@ export function bridgePicker(panel, project, launch, straightBack) {
         }
       }
       status.textContent = suggestions.length
-        ? "Choose A or B beside a name. Edit it above before you start."
+        ? "Choose a main character or second speaker. You can edit either name."
         : "No names found. Type your own or start with roles.";
       for (const [name,source] of suggestions) {
         const row = document.createElement("div");
@@ -92,7 +96,7 @@ export function bridgePicker(panel, project, launch, straightBack) {
         caption.textContent = name + " · " + (source === "Wiki 1" && seen.get(name.toLowerCase())===1 ? "Wiki" : source);
         row.append(caption);
         fields.forEach((field,i) => {
-          const role = i ? "B" : "A";
+          const role = i ? "Second" : "Main";
           const pick = button(row,role,() => {
             field.value = name;
             field.focus();

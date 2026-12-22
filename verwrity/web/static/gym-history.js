@@ -98,12 +98,14 @@ export function exerciseHistory(project, celebrate) {
   }
   function show(panel, loved = false) {
     panel.replaceChildren();
-    const tabs = add(panel,"div","","g-actions");
+    const tabs = add(panel,"div","","g-actions g-tabs");
     button(tabs,"Recent",() => { if (!pending) show(panel); }).setAttribute("aria-pressed",!loved);
     button(tabs,"Loved",() => { if (!pending) show(panel,true); }).setAttribute("aria-pressed",loved);
+    tabs.querySelector('[aria-pressed="true"]').focus();
+    add(tabs,"span","← → Switch   ·   ↑ ↓ Browse   ·   Enter Read");
     add(panel,"p",loved ? "Saved in Writing Exercises." :
       "Recent lasts until you leave or reload this page. Love it to keep it.");
-    const list = add(panel,"div","");
+    const list = add(panel,"div","","g-timeline");
     if (loved) {
       list.textContent = "Opening Writing Exercises…";
       request().then(({entries}) => {
@@ -123,7 +125,7 @@ export function exerciseHistory(project, celebrate) {
       const item = add(list,"details","");
       const summary = add(item,"summary","");
       const time = new Date(entry.time).toLocaleTimeString([], { hour:"2-digit", minute:"2-digit" });
-      const caption = time + " · " + entry.game + (entry.finished ? "" : " · Unfinished") + " — " + entry.cue;
+      const caption = time + " · " + entry.game + (entry.finished ? "" : " · Unfinished");
       add(item,"pre",entry.text).dir = "auto";
       const buttons = add(item,"div","");
       const discard = button(item,"Discard",() => {
@@ -132,7 +134,9 @@ export function exerciseHistory(project, celebrate) {
         show(panel);
       });
       function update() {
-        summary.textContent = (entry.saved ? "♥ " : "") + caption;
+        summary.replaceChildren();
+        add(summary,"span",(entry.saved ? "♥ " : "") + caption);
+        add(summary,"b",entry.cue).dir = "auto";
         discard.disabled = !!entry.busy;
         discard.textContent = entry.saved ? "Remove from Recent" : "Discard";
       }

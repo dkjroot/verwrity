@@ -29,7 +29,7 @@ function syncPlayback() {
   const active = gym.open && !drawer.open && !document.hidden && document.hasFocus();
   gym.toggleAttribute("data-still", reduced);
   get("motion").setAttribute("aria-pressed",!reduced);
-  space.run(active,reduced);
+  space.run(gym.open && !document.hidden && document.hasFocus(),reduced);
   clearInterval(clock);
   if (remaining > 0 && active && !play.hidden) {
     tick = performance.now();
@@ -140,6 +140,7 @@ document.addEventListener("visibilitychange", syncPlayback);
 window.addEventListener("pagehide", () => {
   sound.toggle(false);
   reviewing = false;
+  delete gym.dataset.overlay;
   get("options").hidden = get("keys").hidden = true;
   if (drawer.open) drawer.close();
   panel.replaceChildren();
@@ -160,7 +161,7 @@ function prompt() {
   previous.hidden = !dialogue || !index || !answers[index-1].trim();
   previous.textContent = previous.hidden ? "" : prompts[index-1] + " · " + answers[index-1];
   const question = prompts[mode === 0 ? 0 : index] || "A blank page";
-  get("question").textContent = dialogue ? (index%2 ? "B · " : "A · ") + question : question;
+  get("question").textContent = question;
   gym.dataset.turn = index%2;
   input.value = answers[index];
   input.placeholder = dialogue ? "Write their line" : free ? "Start typing…" : "Type your answer";
@@ -203,7 +204,7 @@ function updateStar(i) {
   const answer = round.answers[i].trim();
   step.classList.toggle("lit", !!answer);
   step.firstChild.dir = "auto";
-  step.firstChild.textContent = round.mode === DIALOGUE ? (i%2 ? "B" : "A") :
+  step.firstChild.textContent = round.mode === DIALOGUE ? round.prompts[i] :
     answer && i !== round.index ? answer.slice(0,64) : i+1;
   step.setAttribute("aria-label","Answer " + (i+1) + (answer ? " " + answer.slice(0,64) : ""));
 }
@@ -401,7 +402,7 @@ get("review").onclick = () => {
 };
 function openBridge() {
   if (shelf.busy) return;
-  popup("One last exercise");
+  popup("One last exercise","bridge");
   bridgePicker(panel,book,exercise => {
     dismiss();
     start(exercise.mode,false,exercise);
@@ -416,17 +417,20 @@ get("bonus").onclick = () => {
   prompt();
 };
 
-function popup(title) {
+function popup(title, view = "menu") {
   space.land();
+  gym.dataset.overlay = view;
   panelFocus = !play.hidden ? input : document.activeElement;
   document.querySelector("#gym-panel-title").textContent = title;
   drawer.showModal();
   drawer.scrollTop = 0;
   syncPlayback();
+  queueMicrotask(space.updateStill);
 }
 function dismiss() {
   if (shelf.busy) return;
   drawer.close();
+  delete gym.dataset.overlay;
   get("options").hidden = true;
   get("keys").hidden = true;
   panel.replaceChildren();
@@ -454,9 +458,28 @@ get("mood").onclick = () => {
 };
 get("history").onclick = () => {
   if (shelf.busy) return;
-  popup("History");
+  popup("History","history");
   shelf.show(panel);
 };
+drawer.addEventListener("scroll",space.updateStill);
+drawer.addEventListener("keydown", event => {
+  if (event.isComposing || event.defaultPrevented || event.ctrlKey || event.metaKey ||
+      event.shiftKey || event.altKey || event.target.matches("input,textarea,pre")) return;
+  const {key} = event;
+  if (gym.dataset.overlay === "history" && ["ArrowLeft","ArrowRight"].includes(key)) {
+    event.preventDefault();
+    if (!event.repeat && !shelf.busy) shelf.show(panel,key==="ArrowRight");
+    return;
+  }
+  if (!["ArrowDown","ArrowUp","ArrowLeft","ArrowRight"].includes(key)) return;
+  const browsing = gym.dataset.overlay === "history";
+  const list = [...drawer.querySelectorAll(browsing ? "summary" : "button:not(:disabled)")].filter(node=>node.offsetWidth);
+  if (!list.length) return;
+  event.preventDefault();
+  const dir = key==="ArrowDown" || key==="ArrowRight" ? 1 : -1;
+  const idx = list.indexOf(browsing ? document.activeElement.closest("details")?.querySelector("summary") : document.activeElement);
+  list[idx<0 ? (dir>0 ? 0 : list.length-1) : (idx+dir+list.length)%list.length].focus();
+});
 function escape() {
   if (drawer.open) { dismiss(); return; }
   if (!round) { exit(); return; }
@@ -494,10 +517,18 @@ gym.addEventListener("keydown", event => {
   if (event.isComposing || event.defaultPrevented) return;
   if (event.key === "Tab") space.land();
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") event.preventDefault();
-  if (!altShortcut(event)) return;
   const key = event.key.toLowerCase();
+  const bridgeKey = event.ctrlKey && key === "b" && !event.shiftKey && !event.metaKey && !event.altKey;
+  if (!altShortcut(event) && !bridgeKey) return;
   if (!Object.hasOwn(controls,key)) return;
   if (drawer.open && get("options").hidden) {
+    if (key === "l") {
+      event.preventDefault();
+      const piece = document.activeElement.closest("details") || panel.querySelector("details[open]") ||
+        (get("reading") && panel);
+      if (!event.repeat) piece?.querySelector(".g-heart")?.click();
+      return;
+    }
     if (key === "g") {
       event.preventDefault();
       if (!event.repeat && !shelf.busy) {

@@ -102,11 +102,11 @@ export function storyRound(mode, names, homeward = true) {
       prompts = ["First physical action in the next scene"];
       break;
     case DIALOGUE: {
-      const pair = lead.toLowerCase() === other.toLowerCase() ? [lead+" (A)",other+" (B)"] : [lead,other];
+      const pair = lead.toLowerCase() === other.toLowerCase() ? [lead+" (visitor)",other+" (host)"] : [lead,other];
       prompts = Array.from({length:6},(_,i)=>pair[i%2]);
       context = homeward
-        ? "A needs a favour. B will refuse. Neither can name the favour."
-        : "A came to apologise. B has no idea why.";
+        ? pair[0]+" needs a favour. "+pair[1]+" will refuse. Neither can name the favour."
+        : pair[0]+" came to apologise. "+pair[1]+" has no idea why.";
       break;
     }
   }
