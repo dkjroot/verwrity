@@ -1,7 +1,13 @@
+import { reviewVocabulary } from "./project-words.js";
+
 const editor = document.querySelector("[data-rich-editor]");
+const projectId = document.querySelector("[data-workspace]")?.dataset.projectId;
 const menu = document.querySelector("[data-wiki-selection-menu]");
 const section = menu?.querySelector("[data-thesaurus]");
 const spelling = menu?.querySelector("[data-spelling-menu]");
+const wordLists = menu?.querySelector("[data-word-dictionary]");
+const wordListsLabel = wordLists?.textContent;
+let projectWord = "";
 const choices = spelling?.querySelector("[data-spelling-choices]");
 const form = section?.querySelector("form");
 const input = section?.querySelector("input");
@@ -23,6 +29,7 @@ function positionMenu() {
 function closeMenu() {
   controller?.abort();
   target = null;
+  projectWord = "";
   clipboardTarget = null;
   if (menu) menu.hidden = true;
 }
@@ -137,6 +144,11 @@ editor?.addEventListener("contextmenu", (event) => {
   anchor = { x: event.clientX || 8, y: event.clientY || 8 };
   menu.hidden = false;
   menu.scrollTop = 0;
+  // The clicked span may be only part of a word where highlights overlap.
+  // Keyboard context menus have no span, so use the exact spelling range.
+  const keyboard = !event.clientX && !event.clientY;
+  projectWord = markedWord || (keyboard && next?.isSpellingError ? next.range.quote : "");
+  wordLists.textContent = projectWord ? "Add to wordlist" : wordListsLabel;
   showSpelling(next);
   copyButton.disabled = !clipboard?.text;
   pasteButton.disabled = !clipboard?.canPaste;
@@ -152,9 +164,17 @@ editor?.addEventListener("contextmenu", (event) => {
     lookup();
   }
   positionMenu();
-  if (!event.clientX && !event.clientY) {
+  if (keyboard) {
     (section.hidden ? menu.querySelector("button:not(:disabled)") : input)?.focus();
   }
+});
+
+wordLists?.addEventListener("click", async () => {
+  if (menu.hidden) return;
+  const addWord = projectWord;
+  closeMenu();
+  try { await reviewVocabulary({ projectId, addWord }); }
+  catch (error) { await window.verwrityDialog.alert(error.message); }
 });
 
 async function useClipboard(action) {

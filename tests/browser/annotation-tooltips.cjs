@@ -82,6 +82,8 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
     await page.locator(".verwrity-spelling-error").filter({ hasText: /^ik$/ }).click({ button: "right" });
     await page.locator('[data-word-dictionary]').click();
     await page.locator(".project-words-dialog").waitFor();
+    assert.equal(await page.locator("[data-words-project]").inputValue(), "quik",
+      "right-clicking the fragment inside a comment adds the entire marked spelling");
     await page.locator("[data-words-close]").click();
 
     await configure();

@@ -6,9 +6,32 @@ async function request(url, data) {
   const response = await fetch(url, data === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
   const value = await response.json(); if (!response.ok) throw new Error(value.error || "Word lists could not be saved."); return value;
 }
-export async function reviewVocabulary({ projectId, sections = [], scan = false }) {
-  let state = await request("/project/words"), user = await request("/spelling-dictionary/global");
+async function projectWords(projectId) {
+  const state = await request("/project/words");
   if (state.project_id !== projectId) throw new Error("Project changed. Reopen Word lists.");
+  return state;
+}
+async function appendProjectWords(state, words) {
+  const saved = await request("/project/words", {
+    project_id: state.project_id, version: state.version, words: [...state.curated, ...words],
+  });
+  window.verwrityMarkProjectChanged?.();
+  window.dispatchEvent(new CustomEvent("verwrity-project-words-changed", { detail: saved }));
+  return saved;
+}
+export async function reviewVocabulary({ projectId, sections = [], scan = false, addWord = "" }) {
+  let [state, user] = await Promise.all([projectWords(projectId), request("/spelling-dictionary/global")]);
+  let message = "";
+  if (addWord) {
+    try {
+      const previous = state.curated.length;
+      state = await appendProjectWords(state, [addWord]);
+      message = state.curated.length > previous
+        ? `Added “${addWord}” to Project Words.` : `“${addWord}” is already in Project Words.`;
+    } catch (error) {
+      message = `Could not add “${addWord}”. ${error.message}`;
+    }
+  }
   let groups = [], choices = new Set(), moving = new Set();
   const dialog = document.createElement("dialog"); dialog.className = "file-dialog app-dialog project-words-dialog";
   dialog.setAttribute("aria-label", "Word lists");
@@ -77,6 +100,12 @@ export async function reviewVocabulary({ projectId, sections = [], scan = false 
     } finally { $("scan").disabled = false; }
   }
   document.body.append(dialog); draw(); dialog.showModal();
+  if (addWord) {
+    $("status").textContent = message;
+    const entry = [...$("selection").querySelectorAll("input")].find(input => input.value === addWord);
+    entry?.focus({ preventScroll: true });
+    entry?.closest("label").scrollIntoView({ block: "nearest" });
+  }
   return new Promise(resolve => {
     let result = null, saving = false;
     dialog.addEventListener("close", () => { dialog.remove(); resolve(result); }, { once: true });
@@ -98,8 +127,7 @@ export async function reviewVocabulary({ projectId, sections = [], scan = false 
   });
 }
 export async function addProjectWords(projectId, words) {
-  const state = await request("/project/words"); if (state.project_id !== projectId) throw new Error("Project changed. Reopen Word lists.");
-  const saved = await request("/project/words", { project_id: projectId, version: state.version, words: unique([...state.curated, ...words]) });
-  window.verwrityMarkProjectChanged?.(); window.dispatchEvent(new CustomEvent("verwrity-project-words-changed", { detail: saved })); return saved.words;
+  const saved = await appendProjectWords(await projectWords(projectId), unique(words));
+  return saved.words;
 }
 document.querySelectorAll("[data-open-project-words]").forEach(button => button.addEventListener("click", () => reviewVocabulary({ projectId: workspace.dataset.projectId }).catch(error => window.verwrityDialog.alert(error.message))));

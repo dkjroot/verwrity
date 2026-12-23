@@ -2079,10 +2079,12 @@ ol, ul { padding-left: 20px; }
 .word-candidate small { grid-column: 2; color: var(--muted); }
 .word-list-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; }
 .word-list-selection {
-  box-sizing: border-box; height: 100%; min-height: 158px; overflow: auto; padding: 8px;
+  box-sizing: border-box; height: 100%; min-height: 158px; max-height: max(158px, 28dvh);
+  overflow: auto; padding: 8px;
   border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--glass-input);
 }
 .word-list-selection label { display: flex; align-items: center; gap: 8px; margin: 3px 0; color: var(--text); font-size: .86rem; }
+.word-list-selection label:focus-within { background: var(--glass-control-hover); color: var(--accent); }
 .word-list-selection input { width: auto; margin: 0; accent-color: var(--accent); }
 
 /* Scene Metadata Dialog */

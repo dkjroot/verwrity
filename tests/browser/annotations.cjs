@@ -36,11 +36,16 @@ const markedWords = page => page.locator('.verwrity-spelling-error').allTextCont
     await page.locator('.verwrity-spelling-error').first().click();
     assert.equal(await page.locator('.project-words-dialog').count(), 0, 'ordinary clicks keep the caret in the manuscript');
     await page.locator('.verwrity-spelling-error').first().click({ button: 'right' });
-    await page.locator('[data-word-dictionary]').click();
+    const action = page.locator('[data-word-dictionary]');
+    assert.equal(await action.textContent(), 'Add to wordlist');
+    await action.click();
     const dictionary = page.locator('.project-words-dialog');
-    await dictionary.locator('[data-words-edit]').click();
-    await dictionary.locator('[data-words-project]').fill(expected[0]);
-    await dictionary.locator('[data-words-use]').click();
+    await dictionary.waitFor();
+    assert.equal(await dictionary.locator('[data-words-project]').inputValue(), expected[0]);
+    assert.equal(await dictionary.locator('[data-words-global]').inputValue(), '');
+    assert.deepEqual((await (await page.request.get(`${url}/project/words`)).json()).curated, [expected[0]],
+      'right-click saves to Project Words before the dialog opens');
+    await dictionary.locator('[data-words-close]').click();
     await dictionary.waitFor({ state: 'hidden' });
     await page.waitForFunction(count => document.querySelectorAll('.verwrity-spelling-error').length === count, expected.length - 1);
     await page.locator('.settings-menu > summary').click(); await page.locator('[data-open-project-words]').click();

@@ -308,13 +308,6 @@ document.querySelector("#export-project-form")?.addEventListener("submit", async
   }
 });
 
-document.querySelector("[data-word-dictionary]")?.addEventListener("click", async () => {
-  document.querySelector("[data-wiki-selection-menu]").hidden = true;
-  const { reviewVocabulary } = await import("./project-words.js");
-  try { await reviewVocabulary({ projectId: sourceProjectId, projectMode: true }); }
-  catch (error) { await window.verwrityDialog.alert(error.message); }
-});
-
 const annotationDefaults = {
   spelling: { enabled: false, style: "squiggly", color: "#ef4444" },
   wiki_links: { enabled: false, style: "underline", color: "#4f8fba" },

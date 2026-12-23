@@ -100,7 +100,67 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
     await page.evaluate(() => window.verwritySetAnnotationPreference("spelling", { enabled: false }));
     await menu.waitFor({ state: "hidden" });
     assert.equal(await read(), "Recieve again.");
+    // Ordinary text keeps the old view-only entry point, even after a marked word.
+    const action = menu.locator("[data-word-dictionary]");
+    await rightClick(page.locator(".ProseMirror p").first());
+    assert.equal(await action.textContent(), "Word lists…");
+    await action.click();
+    const dialog = page.locator(".project-words-dialog");
+    await dialog.waitFor();
+    assert.equal(await dialog.locator("[data-words-project]").inputValue(), "");
+    await dialog.locator("[data-words-close]").click();
+
+    const state = async () => (await page.request.get(url + "/project/words")).json();
+    const before = await state();
+    const existing = Array.from({ length: 25 }, (_, index) => "Existing term " + index);
+    assert((await page.request.post(url + "/project/words", { data: {
+      project_id: before.project_id, version: before.version, words: existing, dictionary_words: ["Quendel"],
+    } })).ok());
+    const draft = "Zorvanna went home. Zorvanna stayed there.";
+    await page.evaluate(async draft => {
+      window.verwrityEditor.setText(draft);
+      await window.verwritySetAnnotationPreference("spelling", { enabled: true });
+    }, draft);
+    await marks.nth(1).waitFor();
+    await rightClick(marks.last());
+    assert.equal(await action.textContent(), "Add to wordlist");
+    await action.click();
+    await dialog.waitFor();
+    const entry = dialog.getByRole("checkbox", { name: "Zorvanna", exact: true });
+    assert(await entry.evaluate(node => node === document.activeElement), "new word is in focus");
+    assert.equal(await entry.isChecked(), false, "the new word is not selected for a move");
+    assert(await entry.evaluate(node => {
+      const row = node.getBoundingClientRect();
+      const list = node.closest("[data-words-selection]").getBoundingClientRect();
+      const panel = node.closest("dialog");
+      return row.top >= list.top && row.bottom <= list.bottom
+        && panel.querySelector("[data-words-close]").getBoundingClientRect().top >= panel.getBoundingClientRect().top;
+    }), "the list scrolls to the word without hiding the dialog heading");
+    assert.match(await dialog.locator("[data-words-status]").textContent(), /Added .*Zorvanna/);
+    if (process.env.WORDLIST_SCREENSHOT) await dialog.screenshot({ path: process.env.WORDLIST_SCREENSHOT });
+    await marks.first().waitFor({ state: "detached" });
+    await dialog.locator("[data-words-close]").click();
+    const saved = await state();
+    assert.deepEqual(saved.curated, [...existing, "Zorvanna"]);
+    assert.deepEqual(saved.dictionary, ["quendel"]);
+    assert.deepEqual(saved.wiki_names, before.wiki_names);
+    assert.equal(await read(), draft);
+    assert.equal(await page.locator("[data-save-project]").first().getAttribute("data-state"), "unsaved");
+
+    // A stale version never overwrites someone else's list or reports success.
+    await page.evaluate(() => window.verwrityEditor.setText("Zorvanna saw Blenrik."));
+    await marks.first().waitFor();
+    await page.route("**/project/words", async route => {
+      if (route.request().method() === "GET") return route.continue();
+      await route.fulfill({ status: 409, json: { error: "Reopen Project words before saving." } });
+    });
+    await rightClick(marks.first());
+    await action.click();
+    await dialog.waitFor();
+    assert.match(await dialog.locator("[data-words-status]").textContent(), /Could not add .*Blenrik.*Reopen/);
+    assert.deepEqual((await state()).curated, saved.curated);
+    await dialog.locator("[data-words-close]").click();
     assert.deepEqual(errors, []);
-    console.log("PASS: spelling menu, repeated words, case, undo/redo, save, hover cache, stale and locked targets.");
+    console.log("PASS: spelling menu, repeated words, case, undo/redo, save, hover cache, stale and locked targets, Project Words and conflicts.");
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });
