@@ -15,6 +15,7 @@ from itsdangerous import URLSafeTimedSerializer
 
 from verwrity.ai.models import KokoroModelInstaller, ModelDownloadError
 from verwrity.ai.dictate_draft import configuration_hash
+from verwrity.ai.script_dictation import script_prompt, script_text
 from verwrity.ai.interrogation import prepare_alternatives, prepare_question, validate_evidence
 from verwrity.ai.llm import LLMConfigurationError, LLMRequestError, _is_loopback, parse_answer
 from verwrity.analysis.manuscript import manuscript_task, prepare_manuscript_task
@@ -179,13 +180,15 @@ def populate_wiki_page(page_id):
 @ai_blueprint.get("/ai/models")
 def ai_models():
     registry = current_app.extensions["tts_registry"]
+    settings = _settings().public(_user_id())
     return jsonify({
         "capabilities": {
             "text_to_speech": {"providers": registry.choices()},
             "speech_to_text": {"providers": current_app.extensions["stt_registry"].choices(), "available": True, "audio_upload": "raw-v1"},
-            "llm": {"providers": current_app.extensions["llm_registry"].choices(), "available": True},
+            "llm": {"providers": current_app.extensions["llm_registry"].choices(), "available": True,
+                    "configuration": configuration_hash(settings["llm"])},
         },
-        "settings": _settings().public(_user_id()),
+        "settings": settings,
     })
 
 
@@ -258,6 +261,37 @@ def transcribe_audio():
         return jsonify({"error": "The selected provider could not transcribe the recording."}), 502
     _ai_stage("returning transcript")
     response = jsonify({"text": text.strip()})
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@ai_blueprint.post("/ai/script-dictation")
+def script_dictation():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify(error="Provide a transcript and scene cast."), 400
+    settings = _settings().load(_user_id())["llm"]
+    if data.get("configuration") != configuration_hash(settings):
+        return jsonify(error="The LLM settings changed during recording."), 409
+    if not _is_loopback(settings["endpoint"]) and (settings["remote_consent_endpoint"] != settings["endpoint"]
+            or data.get("consent_endpoint") != settings["endpoint"]):
+        return jsonify(error="Confirm the online LLM in AI Models and Script first."), 403
+    try:
+        prompt = script_prompt(data.get("text"), data.get("names"))
+    except ValueError as error:
+        return jsonify(error=str(error)), 400
+    try:
+        client = current_app.extensions["llm_registry"].get(settings["standard"])
+        raw = client.complete(settings["endpoint"], settings["model"], settings["token"], prompt)
+        formatted = script_text(data["text"], data["names"], raw)
+    except LLMConfigurationError:
+        return jsonify(error="Check your LLM settings in AI Models."), 400
+    except ValueError:
+        return jsonify(error="Couldn't match the LLM's script lines to your recording."), 502
+    except Exception as error:
+        current_app.logger.warning("Script dictation failed (%s)", type(error).__name__)
+        return jsonify(error="Couldn't tidy the transcript. Check your LLM in AI Models."), 502
+    response = jsonify(text=formatted)
     response.headers["Cache-Control"] = "no-store"
     return response
 

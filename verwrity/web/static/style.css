@@ -1806,6 +1806,13 @@ ol, ul { padding-left: 20px; }
 }
 .comment-popover button:hover { border-color: var(--accent); color: var(--accent); }
 
+#script-names {
+  width: 100%; resize: vertical; padding: 9px; font: inherit;
+  border: 1px solid var(--line); background: var(--glass-input); color: var(--text);
+}
+[data-script-dialog] .app-dialog-body { grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
+[data-script-dialog] .muted { text-transform: none; letter-spacing: normal; font-size: .83rem; font-weight: 400; }
+[data-script-error] { color: var(--danger); }
 .dictation-status, .dictation-review {
   position: fixed;
   bottom: 76px;

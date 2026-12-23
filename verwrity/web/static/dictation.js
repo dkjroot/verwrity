@@ -1,8 +1,11 @@
+import { scriptCast, setupScriptDictation, tidyScript } from "./script-dictation.js";
+
 const banner = document.querySelector("[data-dictation-status]");
 const message = document.querySelector("[data-dictation-message]");
 const stopButton = document.querySelector("[data-dictation-stop]");
 const review = document.querySelector("[data-dictation-review]");
 const transcript = document.querySelector("[data-dictation-transcript]");
+const scriptButton = document.querySelector("[data-script-open]");
 let shortcut = "ControlRight";
 let active = null;
 let focusedTarget = null;
@@ -25,7 +28,7 @@ document.addEventListener("focusin", event => {
 });
 
 function capture(target) {
-  if (target === "manuscript") return window.verwrityEditor?.captureDictationTarget();
+  if (target === "manuscript") return window.verwrityEditor?.captureDictationTarget({ separateLines: Boolean(scriptCast()) });
   if (!target?.isConnected || target.disabled || target.readOnly || !target.getClientRects().length) return null;
   const original = target.value;
   const position = target.selectionEnd;
@@ -51,6 +54,7 @@ function render() {
   window.verwrityQuickDictationActive = Boolean(active);
   if (!banner) return;
   banner.hidden = !active;
+  if (scriptButton) scriptButton.disabled = Boolean(active) || !window.verwrityEditor?.sceneId;
   banner.dataset.phase = active?.phase || "";
   stopButton.hidden = !active || !["starting", "recording"].includes(active.phase);
   if (active) message.textContent = active.phase === "processing" ? "Transcribing your recording…" : active.phase === "starting" ? "Opening microphone…" : `Recording ${active.label}${active.mode === "latch" ? " · latched" : ""}…`;
@@ -101,7 +105,18 @@ async function finish(job) {
     if (!response.ok) throw new Error(result.error || "Transcription failed.");
     if (active !== job) return;
     if (!result.text) throw new Error("No speech was recognized. Please try again.");
-    if (!job.target.insert(result.text)) showReview(result.text, "The original text-entry area changed while dictation was processing. Your transcript is retained here.");
+    let text = result.text;
+    if (job.script) {
+      message.textContent = "Tidying script lines…";
+      try {
+        text = await tidyScript(text, job.script, job.controller.signal);
+      } catch (error) {
+        if (active === job) showReview(result.text, `${error.message} Here's your original transcript.`);
+        return;
+      }
+      if (active !== job) return;
+    }
+    if (!job.target.insert(text)) showReview(text, "The original text-entry area changed while dictation was processing. Your transcript is retained here.");
   } catch (error) {
     if (active === job && error.name !== "AbortError") await window.verwrityDialog?.alert(error.message, { title: "Dictation" });
   } finally {
@@ -129,6 +144,10 @@ async function start(target, button, mode = "latch") {
   const captured = capture(target);
   if (!captured) return;
   const job = { target: captured, button, mode, label: button?.dataset.dictationTarget || "dictation", phase: "starting", controller: new AbortController(), chunks: [] };
+  if (target === "manuscript" && scriptCast()) {
+    job.script = { ...scriptCast() };
+    job.label = "script";
+  }
   active = job; render();
   try {
     if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) throw new Error("Microphone recording requires a supported browser on localhost or HTTPS.");
@@ -137,6 +156,13 @@ async function start(target, button, mode = "latch") {
     const { settings, capabilities } = await response.json();
     if (capabilities?.speech_to_text?.audio_upload !== "raw-v1") throw new Error("The running Verwrity server is out of date. Restart Verwrity and refresh this page before using dictation.");
     shortcut = settings.stt.shortcut;
+    if (job.script) {
+      const llm = settings.llm;
+      if (!llm.model || !capabilities.llm?.configuration) throw new Error("Check your LLM in AI Models before using script dictation.");
+      if (!isLoopback(llm.endpoint) && (!llm.remote_consent || job.script.consent_endpoint !== llm.endpoint))
+        throw new Error("Open Script to confirm where to send the cast and transcript before recording.");
+      job.script.configuration = capabilities.llm.configuration;
+    }
     if (settings.stt.token_required && !settings.stt.token_configured) throw new Error("This speech-to-text service requires an API key, including on its free tier. Add one in AI Models → Speech-to-text before recording.");
     if (settings.stt.provider === "faster_whisper" && !settings.stt.model_path) throw new Error("Open AI Models → Speech-to-text and choose or download a local model first.");
     if (settings.stt.provider === "openai_compatible" && !isLoopback(settings.stt.endpoint) && !settings.stt.remote_consent) throw new Error("Open AI Models → Speech-to-text and consent to sending audio to this online endpoint first.");
@@ -229,4 +255,5 @@ window.addEventListener("blur", () => { if (active && active.phase !== "processi
 document.addEventListener("visibilitychange", () => { if (document.hidden && active && active.phase !== "processing") cancel(); });
 window.addEventListener("pagehide", cancel);
 window.addEventListener("verwrity-stt-settings", event => { shortcut = event.detail.shortcut; });
+setupScriptDictation(isLoopback);
 if (banner) fetch("/ai/models").then(response => response.json()).then(result => { shortcut = result.settings.stt.shortcut; }).catch(() => {});

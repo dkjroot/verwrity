@@ -255,6 +255,7 @@
       <button type="button" title="Scene metadata" data-open-scene-metadata="{{ active_scene.id if active_scene else '' }}"{% if not active_scene %} disabled{% endif %}><svg class="desk-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM9 8h6m-6 4h6m-6 4h3"/></svg>Scene metadata</button>
       <button type="button" class="find-open-button" data-open-find aria-label="Find in manuscript" title="Find in manuscript (Ctrl+F)"><svg class="desk-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6"/></svg><span>Find</span></button>
       <button type="button" class="dictation-button" data-dictation-target="manuscript" aria-label="Start manuscript dictation" title="Start manuscript dictation">🎙</button>
+      <button type="button" data-script-open aria-haspopup="dialog" aria-pressed="false" title="Script dictation for this scene"{% if not active_scene %} disabled{% endif %}>Script</button>
       <button type="button" data-toggle-ai-highlight aria-label="AI passage highlighting" aria-pressed="true" hidden>AI highlight</button>
       <span class="analysis-status" data-analysis-status role="status" aria-live="polite"></span>
     </div>
@@ -362,6 +363,24 @@
 <script type="module" src="{{ url_for('static', filename='fingal-studio.js') }}"></script>
 {% include '_dictate_draft.html' %}
 {% include '_ocr_import.html' %}
+<dialog class="file-dialog app-dialog" data-script-dialog aria-labelledby="script-title">
+  <form>
+    <div class="file-dialog-heading"><h2 id="script-title">Script dictation</h2><button type="button" data-script-close aria-label="Close script settings">×</button></div>
+    <div class="app-dialog-body">
+      <label for="script-names">Characters in this scene, one per line or separated by commas</label>
+      <textarea id="script-names" rows="4" maxlength="2000" placeholder="Maeve, Jo, Dr Patel" autofocus></textarea>
+      <p>Say “Maeve are you ready” and you’ll get <strong>Maeve: Are you ready?</strong> Leave out the name for a stage direction. Each recording starts a new line.</p>
+      <p class="muted">This browser remembers the cast for this scene. Your LLM gets the names and the transcript to tidy up.</p>
+      <label class="app-dialog-checkbox" hidden><input type="checkbox" data-script-consent><span data-script-disclosure></span></label>
+      <p data-script-error role="alert" hidden></p>
+      <div class="app-dialog-actions">
+        <button type="button" data-script-off hidden>Turn off</button>
+        <button type="button" data-script-close>Cancel</button>
+        <button type="submit" data-script-save>Use script mode</button>
+      </div>
+    </div>
+  </form>
+</dialog>
 <aside class="dictation-status" data-dictation-status role="status" aria-live="polite" hidden>
   <span data-dictation-message></span>
   <button type="button" data-dictation-stop hidden>Stop recording</button>

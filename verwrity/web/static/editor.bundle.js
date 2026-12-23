@@ -25448,7 +25448,7 @@ ${comment.body}`,
         }
       };
     },
-    captureDictationTarget: () => {
+    captureDictationTarget: ({ separateLines = false } = {}) => {
       if (!editor.isEditable || !sceneId)
         return null;
       const doc3 = editor.state.doc;
@@ -25460,7 +25460,8 @@ ${comment.body}`,
             return false;
           const before = doc3.textBetween(Math.max(0, position - 1), position);
           const after = doc3.textBetween(position, Math.min(doc3.content.size, position + 1));
-          const value = (/\S/u.test(before) ? " " : "") + text.replace(/\r\n?/gu, "\n") + (/\S/u.test(after) ? " " : "");
+          const separator = (adjacent) => separateLines ? adjacent && adjacent !== "\n" ? "\n" : "" : /\S/u.test(adjacent) ? " " : "";
+          const value = separator(before) + text.replace(/\r\n?/gu, "\n") + separator(after);
           const inlineContent = (paragraph) => Fragment.from(paragraph.split("\n").flatMap((line, index) => [
             ...index ? [editor.schema.nodes.hardBreak.create()] : [],
             ...line ? [editor.schema.text(line)] : []

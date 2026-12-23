@@ -355,6 +355,16 @@ Quick dictation works in the manuscript, wiki editor, question box and wiki inst
 
 Recognised text is inserted at the captured caret position and can be undone. It doesn't replace a selection. If you've changed the destination while recognition was running, Verwrity keeps the transcript available so you can copy it or explicitly insert it where you now want it. Dictating into the wiki still leaves a page to save; dictating a question doesn't send it automatically.
 
+#### Dictating a script
+
+Set up **Speech-to-text** and **LLM** in **AI Models**. Click **Script** beside the manuscript microphone. Type the names of the characters in this scene, separated by commas or on separate lines, and choose **Use script mode**. This browser remembers the names and the setting for this scene. They aren't saved in the project archive.
+
+Use the microphone or hold **Right Ctrl** as usual. Say “Maeve are you ready” for **Maeve: Are you ready?** You can leave out “colon”. Say “It starts to rain” for a line of scene setting. Each recording starts a new line and you can dictate several turns in one go.
+
+The LLM gets the transcript and your list of names. If you use an online LLM, confirm the address in **Script** first. Check the result, particularly where a name could be part of a stage direction. If cleanup fails, you can still copy or insert the original transcript.
+
+Click **Script on** to edit the cast or **Turn off** to go back to prose. To forget the cast as well, clear the names before turning it off. Script mode only affects quick dictation in the manuscript.
+
 #### Recording a longer draft
 
 Open **Dictate draft** from **Scene tools**. Choose the manuscript position where you eventually want the draft, then start recording. **Pause** lets you take a break, **Resume** continues, and **Finish recording** ends recording while allowing queued sections to finish transcription. **Cancel queued work** stops pending processing and keeps completed text and pending audio for an explicit retry. There isn't the quick recorder's five-minute limit.
