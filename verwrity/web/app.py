@@ -95,6 +95,8 @@ def create_app(project_store: ProjectStore | None = None) -> Flask:
     @app.before_request
     def begin_workspace_operation():
         endpoint = request.endpoint or ""
+        if endpoint == "analysis.spell_check_scene" and request.form.get("live") == "1":
+            return  # Avoid recording a log entry for every pause in typing.
         if endpoint.startswith("projects.") or endpoint in {"analysis.spell_check_scene", "analysis.text_analysis_scene"}:
             g.workspace_operation = endpoint
             g.workspace_request_id = uuid4().hex[:8]

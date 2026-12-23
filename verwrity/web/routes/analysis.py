@@ -118,6 +118,13 @@ def spell_check_scene(scene_id: str):
     words.update(project.spelling_dictionary)
     from verwrity.domain.project_words import spelling_terms
     words.update(spelling_terms(project))
+    if request.form.get("live") == "1":
+        # Keep full-dictionary fuzzy searches off the typing path. Hover uses
+        # the regular check for just one word, with the same vocabulary.
+        result = current_app.extensions["spell_checker"].analyze(scene.id, scene_text, words, suggest=False)
+        return jsonify(annotations=[
+            {"start": item.start, "end": item.end, "word": item.word} for item in result.annotations
+        ])
     current_app.logger.info("Spelling: analyzing %d characters", len(scene_text))
     result = current_app.extensions["spell_checker"].analyze(scene.id, scene_text, words)
     current_app.logger.info("Spelling: analysis finished (%d findings)", len(result.annotations))

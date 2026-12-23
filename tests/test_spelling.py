@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 from tempfile import TemporaryDirectory
 from pathlib import Path
 from uuid import uuid4
@@ -145,6 +146,28 @@ class SpellCheckerTest(unittest.TestCase):
             self.assertEqual([item["word"] for item in response.json["annotations"]], ["quik"])
             store = next(iter(app.config["PROJECT_STORES"].values()))
             self.assertEqual(store.get().scenes[0].text, original)
+
+    def test_live_check_skips_suggestions_but_keeps_custom_words_and_offsets(self):
+        project = StoryProject.demo()
+        project.project_words = ("Zorvanna",)
+        project.spelling_dictionary.add("quendel")
+        app = create_app(ProjectStore(project))
+        with TemporaryDirectory() as directory:
+            app.config["PROJECT_DRAFT_ROOT"] = Path(directory) / ".drafts"
+            preferences = UserPreferences(Path(directory))
+            preferences.update_spelling_dictionary("local-user", "Zelvra")
+            app.extensions["user_preferences"] = preferences
+            client = app.test_client()
+            url = f"/scene/{project.scenes[0].id}/spell-check"
+            text = "😀 Zorvanna’s quendel Zelvra.\n\nrecieve"
+            with patch.object(app.extensions["spell_checker"], "suggestions_for") as suggest:
+                response = client.post(url, data={"scene_text": text, "live": "1"})
+                suggest.assert_not_called()
+            self.assertEqual(response.json["annotations"], [
+                {"word": "recieve", "start": text.index("recieve"), "end": len(text)}
+            ])
+            lookup = client.post(url, data={"scene_text": "Quendell"})
+            self.assertIn("quendel", lookup.json["annotations"][0]["suggestions"])
 
     def test_endpoint_offsets_match_lf_text_after_form_line_endings(self):
         project = StoryProject.demo()

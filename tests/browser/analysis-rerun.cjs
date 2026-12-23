@@ -63,6 +63,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
     await toggle(custom);
     await page.waitForFunction(() => !window.verwrityTextAnalyses.status().stale);
     await page.locator('[data-annotation-toggle="spelling"]').click();
+    await page.waitForFunction(() => document.querySelector("[data-analysis-status]").textContent === "No spelling errors found");
     await rerun.waitFor({ state: "hidden" });
     assert.deepEqual(calls, { cliche: 1, [custom]: 1, [disabled]: 0, spelling: 1 });
 
@@ -121,23 +122,24 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
     await rerun.click();
     await rerun.waitFor({ state: "hidden" });
 
-    // Spelling-only shared reruns also have visible feedback.
+    // Spelling alone follows edits in the background without a stale banner.
     await openMenu();
     await toggle("cliche");
     await toggle(custom);
     await page.locator('[data-annotation-toggle="spelling"]').click();
-    await page.waitForFunction(() => !document.querySelector("[data-rerun-analysis]").disabled);
+    await page.waitForFunction(() => document.querySelector("[data-analysis-status]").textContent === "No spelling errors found");
     await page.keyboard.press("Escape");
-    await setText(`${text} Failure check.` + " Spelling check.");
+    const beforeEdit = { ...calls };
     held = true;
-    await rerun.click();
-    await banner.waitFor({ state: "visible" });
+    await setText(`${text} Failure check. Spelling check.`);
+    await page.waitForFunction(() => window.verwrityEditor.spelling.busy);
     while (!pending.length) await new Promise(resolve => setTimeout(resolve, 20));
-    assert.equal(pending[0].id, "spelling");
-    assert.equal(await banner.locator(".scene-audio-spinner").isVisible(), true);
+    assert.equal(await rerun.isVisible(), false);
+    assert.equal(await banner.isVisible(), false);
+    assert.deepEqual(calls, { ...beforeEdit, spelling: beforeEdit.spelling + 1 });
     held = false;
     pending.splice(0).forEach(item => item.resolve());
-    await banner.waitFor({ state: "hidden" });
+    await page.waitForFunction(() => !window.verwrityEditor.spelling.busy);
     await openMenu();
     await page.locator('[data-annotation-toggle="spelling"]').click();
     await toggle("cliche");

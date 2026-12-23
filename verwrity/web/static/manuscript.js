@@ -16,8 +16,6 @@ window.verwrityUpdateSavedSceneHash = (response) => {
   const hash = response.headers.get("X-Verwrity-Scene-Hash");
   if (hash) savedSceneHash = hash;
 };
-let spellingAnalyzedText = null;
-let spellingCheckInFlight = false;
 const locallyChangedAnnotationPreferences = new Set();
 const sceneWordCountElements = [...document.querySelectorAll("[data-scene-word-count]")];
 const sceneWordCounts = new Map(sceneWordCountElements.map((element) => [element.dataset.sceneWordCount, Number(element.textContent) || 0]));
@@ -78,10 +76,9 @@ function scheduleSceneSave() {
   saveTimer = window.setTimeout(() => { window.verwritySaveActiveScene(); }, 700);
 }
 
-window.addEventListener("verwrity-editor-change", () => {
-  const text = window.verwrityEditor?.getText() || "";
+window.addEventListener("verwrity-editor-change", event => {
+  const text = event.detail?.text ?? window.verwrityEditor?.getText() ?? "";
   updateSceneWordCount(text);
-  refreshAnalysisStale(text);
   dirty = true;
   setProjectNeedsNamedSave(true);
   changeVersion += 1;
@@ -311,41 +308,6 @@ document.querySelector("#export-project-form")?.addEventListener("submit", async
   }
 });
 
-async function runSpellingCheck() {
-  if (spellingCheckInFlight) return false;
-  const sceneId = window.verwrityEditor?.sceneId;
-  const status = document.querySelector("[data-analysis-status]");
-  if (!sceneId || !window.verwrityEditor) return false;
-  spellingCheckInFlight = true;
-  refreshAnalysisStale();
-  const checkedText = window.verwrityEditor.getText();
-  if (status) status.textContent = "Checking spelling…";
-  const data = new FormData();
-  data.set("scene_text", checkedText);
-  try {
-    const response = await fetch(`/scene/${sceneId}/spell-check`, { method: "POST", body: data, credentials: "same-origin" });
-    if (!response.ok) throw new Error("Spell check failed");
-    const result = await response.json();
-    if (window.verwrityEditor.getText() === checkedText) {
-      window.verwrityEditor.setAnnotations(result.annotations);
-      spellingAnalyzedText = checkedText;
-      if (status) status.textContent = result.annotations.length
-        ? `${result.annotations.length} possible spelling error${result.annotations.length === 1 ? "" : "s"}`
-        : "No spelling errors found";
-    } else {
-      if (status) status.textContent = "Text changed during spelling check";
-    }
-    return window.verwrityEditor.getText() === checkedText;
-  } catch (error) {
-    if (status) status.textContent = "Spell check unavailable";
-    return false;
-  } finally {
-    spellingCheckInFlight = false;
-    refreshAnalysisStale();
-  }
-}
-
-window.addEventListener("verwrity-project-words-changed", () => { spellingAnalyzedText = null; refreshAnalysisStale(); });
 document.querySelector("[data-word-dictionary]")?.addEventListener("click", async () => {
   document.querySelector("[data-wiki-selection-menu]").hidden = true;
   const { reviewVocabulary } = await import("./project-words.js");
@@ -361,23 +323,24 @@ const annotationDefaults = {
 };
 let annotationPreferenceSaveQueue = Promise.resolve();
 
-function refreshAnalysisStale(text = window.verwrityEditor?.getText() || "") {
+function refreshAnalysisStale() {
   const llm = window.verwrityTextAnalyses?.status();
-  const stale = (annotationDefaults.spelling.enabled
-    && (spellingAnalyzedText === null || text !== spellingAnalyzedText)) || llm?.stale;
+  const spelling = window.verwrityEditor?.spelling;
+  const stale = spelling?.failed || llm?.stale;
   const status = document.querySelector("[data-analysis-stale-status]");
   const rerun = document.querySelector("[data-rerun-analysis]");
   const spellingRefresh = document.querySelector("[data-run-spelling]");
-  if (spellingRefresh) spellingRefresh.disabled = spellingCheckInFlight || !window.verwrityEditor?.isEditable();
+  if (spellingRefresh) spellingRefresh.disabled = spelling?.busy || !window.verwrityEditor?.isEditable();
   if (status) status.hidden = !stale;
   if (rerun) {
     rerun.hidden = !stale;
-    rerun.disabled = spellingCheckInFlight || llm?.busy || rerunningAnalyses;
+    rerun.disabled = llm?.busy || rerunningAnalyses;
   }
 }
 
 let rerunningAnalyses = false;
-window.addEventListener("verwrity-text-analysis-state-change", () => refreshAnalysisStale());
+window.addEventListener("verwrity-text-analysis-state-change", refreshAnalysisStale);
+window.addEventListener("verwrity-spelling-state-change", refreshAnalysisStale);
 
 async function rerunEnabledAnalyses() {
   if (rerunningAnalyses) return;
@@ -387,7 +350,7 @@ async function rerunEnabledAnalyses() {
   try {
     // Start independent checks together so one slow model cannot delay the rest.
     await Promise.allSettled([
-      annotationDefaults.spelling.enabled ? runSpellingCheck() : Promise.resolve(),
+      window.verwrityEditor?.spelling?.refresh(),
       window.verwrityTextAnalyses?.rerunEnabled(),
     ]);
   } finally {
@@ -425,7 +388,9 @@ function reflectAnnotationPreference(feature, preference) {
   if (toggle) {
     toggle.setAttribute("aria-pressed", String(preference.enabled));
     const label = { spelling: "spelling", wiki_links: "wiki link", comments: "comment", dialogue: "dialogue speaker" }[feature];
-    toggle.title = `${preference.enabled ? "Hide" : "Show"} ${label} annotations`;
+    toggle.title = feature === "spelling"
+      ? `Turn ${preference.enabled ? "off" : "on"} spelling as you type`
+      : `${preference.enabled ? "Hide" : "Show"} ${label} annotations`;
   }
   for (const [key, value] of [["style", preference.style], ["color", preference.color]]) {
     const control = document.querySelector(`[data-annotation-${key}="${feature}"]`);
@@ -445,6 +410,8 @@ async function saveAnnotationPreference(feature, updates) {
     });
     if (!response.ok) throw new Error("Could not save annotation preference");
     const saved = await response.json();
+    // A newer toggle may already have changed the local state while this saved.
+    if (annotationDefaults[feature] !== current) return;
     annotationDefaults[feature] = { enabled: saved.enabled, style: saved.style, color: saved.color };
     reflectAnnotationPreference(feature, annotationDefaults[feature]);
   });
@@ -461,7 +428,6 @@ document.querySelectorAll("[data-annotation-toggle]").forEach((button) => {
     const enabled = button.getAttribute("aria-pressed") !== "true";
     saveAnnotationPreference(feature, { enabled });
     if (feature === "comments" && !enabled) window.dispatchEvent(new Event("verwrity-hide-comment-popover"));
-    if (feature === "spelling" && enabled && spellingAnalyzedText === null) runSpellingCheck();
     refreshAnalysisStale();
   });
 });
@@ -474,8 +440,8 @@ document.querySelectorAll("[data-annotation-color]").forEach((control) => {
 document.querySelector("[data-rerun-analysis]")?.addEventListener("click", rerunEnabledAnalyses);
 document.querySelector("[data-run-spelling]")?.addEventListener("click", async () => {
   if (!window.verwrityEditor?.isEditable()) return;
-  await saveAnnotationPreference("spelling", { enabled: true });
-  await runSpellingCheck();
+  if (!annotationDefaults.spelling.enabled) await saveAnnotationPreference("spelling", { enabled: true });
+  else await window.verwrityEditor.spelling.refresh();
 });
 
 for (const [feature, preference] of Object.entries(annotationDefaults)) reflectAnnotationPreference(feature, preference);

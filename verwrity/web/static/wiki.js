@@ -345,8 +345,10 @@ if (panel) {
         const response = await fetch(`${form.action}?response=json`, { method: "POST", headers: { Accept: "application/json" }, body: snapshot });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || "Your edits could not be saved. Keep the buffer and retry.");
+        const wordsChanged = page.title !== data.title || page.aliases.join(", ") !== data.aliases.join(", ");
         Object.assign(page, data, { tags: data.tags.join(", ") });
         Object.assign(pages.find(item => item.id === page.id), page);
+        if (wordsChanged) window.dispatchEvent(new Event("verwrity-wiki-words-changed"));
         form.elements.page_hash.value = page.page_hash;
         title.value = page.title; aliases.value = page.aliases.join(", "); tags.value = page.tags;
         ownership.reset(page);

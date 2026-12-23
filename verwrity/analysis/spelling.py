@@ -72,7 +72,9 @@ class SpellChecker:
         path = files("verwrity.analysis").joinpath("data/english_words.txt")
         return path.read_text(encoding="utf-8").splitlines()
 
-    def analyze(self, scene_id: UUID, text: str, dictionary_words: Iterable[str] = ()) -> SpellCheckResult:
+    def analyze(
+        self, scene_id: UUID, text: str, dictionary_words: Iterable[str] = (), *, suggest: bool = True,
+    ) -> SpellCheckResult:
         words = frozenset(normalize_word(word) for word in dictionary_words if word)
         dictionary = self._words | words if words else self._words
         annotations = tuple(
@@ -82,7 +84,7 @@ class SpellChecker:
                 start=match.start(),
                 end=match.end(),
                 word=match.group(),
-                suggestions=self.suggestions_for(match.group(), extra_words=words),
+                suggestions=self.suggestions_for(match.group(), extra_words=words) if suggest else (),
             )
             for match in WORD_RE.finditer(text)
             if not self._is_correct(match.group(), dictionary)

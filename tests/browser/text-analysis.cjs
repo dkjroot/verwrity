@@ -37,12 +37,13 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
       if (!(await options.evaluate(options => options.open))) await options.locator(":scope > summary").click();
     };
     const menuWidth = await page.locator(".annotation-settings").evaluate(element => element.getBoundingClientRect().width);
-    assert(menuWidth <= 340, "analysis dropdown remains compact");
+    assert(menuWidth <= 352, "analysis dropdown remains compact");
     const spacing = await page.locator('[data-annotation-controls="spelling"]').evaluate(row => {
       const toggle = row.querySelector("button").getBoundingClientRect();
+      const refresh = row.querySelector("[data-run-spelling]").getBoundingClientRect();
       const style = row.querySelector(".annotation-picker").getBoundingClientRect();
       const color = row.querySelector(".annotation-color").getBoundingClientRect();
-      return [style.left - toggle.right, color.left - style.right];
+      return [refresh.left - toggle.right, style.left - refresh.right, color.left - style.right];
     });
     assert(spacing.every(gap => gap >= 0 && gap <= 6), "spelling controls stay together instead of stretching across the dropdown");
     const cliche = page.locator('[data-text-analysis="cliche"]');

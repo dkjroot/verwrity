@@ -14,6 +14,7 @@ import {
   PassageHighlightExtension, passageHighlightPluginKey, positionsForSourceRange,
   SearchExtension, searchPluginKey, sourceOffsetsForPositions, sourceOffsetForCaret, WikiLinkExtension, wikiLinkPluginKey,
 } from "./annotations";
+import { liveSpelling } from "./live-spelling";
 
 const root = document.querySelector("[data-rich-editor]");
 const sceneId = root?.dataset.sceneId;
@@ -197,7 +198,10 @@ function setWikiPages(pages) {
   editor.view.dispatch(editor.state.tr.setMeta(wikiLinkPluginKey, { items: pages || [], ...annotationOptions.wiki_links }));
 }
 
+const spelling = root && liveSpelling(editor, sceneId, getText, setAnnotations);
+
 function renderSpellingAnnotations() {
+  spelling?.setEnabled(annotationOptions.spelling.enabled);
   editor.view.dispatch(editor.state.tr.setMeta(annotationPluginKey, annotationOptions.spelling));
 }
 
@@ -352,6 +356,7 @@ window.verwrityEditor = {
     editor.view.dom.focus({ preventScroll: true });
   },
   setAnnotations,
+  spelling,
   setTextAnalysis: (id, options) => editor.view.dispatch(editor.state.tr.setMeta(textAnalysisPluginKey, { id, ...options })),
   getTextAnalysis: id => textAnalysisPluginKey.getState(editor.state)?.layers[id]?.items || [],
   setWikiPages,

@@ -210,7 +210,7 @@ Verwrity has its own offline spelling checker. Turn it on in **Analysis** to che
 
 Clicking a marked word leaves the caret in your writing. To accept a spelling, right-click and choose **Word lists…**, or open **Settings → Word lists**. Add it to User words if you want it accepted across projects, or to Project Words if it belongs only to this story. [Project words](#project-words) also lets you share names and specialist terms with dictation and OCR.
 
-Editing text or changing dictionaries makes the previous spelling check out of date. Use the rerun control when you're ready; Verwrity doesn't continuously check as you type. It remembers whether spelling is enabled when you change scenes or reload, but restoring that preference doesn't start a check. Colours and marking styles are personal settings rather than part of the portable story.
+While **Spelling** is on, Verwrity checks each scene you open and checks again when you pause typing. It leaves the word you're typing alone until you finish it or move the cursor. Hover over a marked word to see suggestions. If you only want spelling marks when you're editing, switch **Spelling** on then. Verwrity remembers the switch when you change scenes or reload. Colours and marking styles are personal settings rather than part of the portable story.
 
 #### AI scene reviews
 
@@ -419,7 +419,7 @@ You can type terms yourself or scan the saved current manuscript for possible wo
 
 You can also explicitly create a blank wiki page for a selected term. Existing titles and aliases prevent duplicate pages; the scan doesn't invent facts or fill the new page with generated prose. The scan runs locally without a model.
 
-The shared list accepts up to 1,500 terms, each up to 100 characters. Local scanning accepts up to two million manuscript characters; scanning stays on this computer and does not call an LLM. Saving words can make existing spelling findings out of date, but doesn't rerun spelling or paid cleanup. Use **Save project** to include the latest list in your named library copy.
+The shared list accepts up to 1,500 terms, each up to 100 characters. Local scanning accepts up to two million manuscript characters; scanning stays on this computer and does not call an LLM. Saving words refreshes spelling automatically if it's on. It doesn't start dictation or OCR cleanup. Use **Save project** to include the latest list in your named library copy.
 
 For OCR, you can collect likely words from raw results, including unchecked pages, before running correction. Both OCR correction and dictation cleanup receive the saved list with the particular page or section being reviewed. If you change it, rerun the unapproved results you want checked again. Approved and inserted choices aren't rewritten.
 

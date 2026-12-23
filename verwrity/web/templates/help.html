@@ -112,9 +112,8 @@
         <p>The <strong>Super Thesaurus</strong> highlights possible weak or generic word choices and recommends alternatives.</p>
         <p>The <strong>Tense Checker</strong> flags apparently unintended narrative tense changes.</p>
         <p>The <strong>Dialogue Speakers</strong> mode attempts to guess which character said each piece of dialogue in the current scene (see Dialogue and Speakers, below).</p>
-        <p>You'll need to configure an LLM in <a href="#ai-models"><strong>AI Models</strong></a> first, then you have to turn on an analysis mode in the menu to activate it.</p>
-        <p>When you enable an analysis mode, the analysis will run. It will stay on until you turn it off, but the analysis will be considered 'stale' when you make changes to the scene. You can click <strong>re-run analysis</strong> to freshen it up. The reason the analysis modes don't run continuously is that there's a cost associated with AI queries and so you don't want to run them in real time.</p>
-        <p>Even spelling is handled this way - there's not really a cost reason for that because the spell checker doesn't use the LLM, but it's more consistent if it is handled that same way, and I prefer to only review spelling as a deliberate editing step. Maybe I'll make realtime spellcheck an option in a future version!</p>
+        <p>Turn on <strong>Spelling</strong> and it'll check the scene as you write. It waits for a pause in your typing and leaves the word you're working on alone until you move on. If, like me, you'd rather leave spelling until you're editing, just turn it on then.</p>
+        <p>For the AI reviews you'll need to configure an LLM in <a href="#ai-models"><strong>AI Models</strong></a> first. Turn on a review to run it. It'll stay on until you turn it off, but the review will be considered 'stale' when you make changes to the scene. Click <strong>Rerun analysis</strong> to freshen it up. AI queries can cost money, so typing won't start any of them.</p>
         <p>Each analysis mode has its own list of findings, colour and highlight style. If there are overlapping highlights, you will see all the feedback from all the enabled modes when you mouse over that highligh.</p>
         <p>You can even add your own custom prompts or edit a built-in prompt.</p>
       </article>
@@ -152,7 +151,7 @@
       <article id="dictionaries" tabindex="-1">
         <h3>Spelling dictionaries</h3>
         <p>You can right-click a word in your manuscript to bring up an offline English thesaurus. You have to expand a 'sense' to see synonyms.</p>
-        <p>Turn on <strong>Spelling</strong> in <strong>Analysis</strong> to check spelling in the current scene. It works like the other analysis modes, so you have to manually refresh the analysis using the UI button to get fresh spell checking.</p>
+        <p>Turn on <strong>Spelling</strong> in <strong>Analysis</strong> to check spelling in the current scene. Hover over a marked word for suggestions. If you add it to one of your word lists and save the list, the marks will disappear wherever you've used it in the scene.</p>
         <p>Adding your story words (names and places, neologisms etc.) to the <strong>Project Words</strong> list (in <strong>Settings → Word lists</strong>) means those words won't be identified as spelling errors, and provides those words to the LLM when you do things like dictation, which helps with accuracy.</p>
       </article>
       <article id="ai-models" tabindex="-1">

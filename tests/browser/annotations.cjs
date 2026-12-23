@@ -42,12 +42,10 @@ const markedWords = page => page.locator('.verwrity-spelling-error').allTextCont
     await dictionary.locator('[data-words-project]').fill(expected[0]);
     await dictionary.locator('[data-words-use]').click();
     await dictionary.waitFor({ state: 'hidden' });
-    await page.locator('[data-rerun-analysis]').click();
     await page.waitForFunction(count => document.querySelectorAll('.verwrity-spelling-error').length === count, expected.length - 1);
     await page.locator('.settings-menu > summary').click(); await page.locator('[data-open-project-words]').click();
     await dictionary.locator('[data-words-edit]').click();
     await dictionary.locator('[data-words-project]').fill(''); await dictionary.locator('[data-words-use]').click(); await dictionary.waitFor({ state: 'hidden' });
-    await page.locator('[data-rerun-analysis]').click();
     await page.waitForFunction(count => document.querySelectorAll('.verwrity-spelling-error').length === count, expected.length);
 
     const textMenu = page.locator('details.view-menu');
@@ -114,12 +112,10 @@ const markedWords = page => page.locator('.verwrity-spelling-error').allTextCont
     await page.evaluate(() => document.querySelector('#start-dialog')?.close());
     await page.waitForFunction(() => document.querySelector('[data-annotation-toggle="spelling"]').getAttribute('aria-pressed') === 'true');
     assert.equal(await page.locator('[data-annotation-toggle="spelling"]').getAttribute('aria-pressed'), 'true');
-    assert.equal(spellingCalls, beforeReload, 'restoring enabled spelling never starts a check');
-    assert.deepEqual(await markedWords(page), [], 'source findings are transient');
-    assert.equal(await page.locator('[data-analysis-stale-status]').isVisible(), true);
-    await page.locator('[data-rerun-analysis]').click();
     await page.waitForFunction(count => document.querySelectorAll('.verwrity-spelling-error').length === count, expected.length);
-    assert.deepEqual(await markedWords(page), expected, 'explicit rerun checks the restored scene');
+    assert.equal(spellingCalls, beforeReload + 1, 'restoring enabled spelling starts one check');
+    assert.deepEqual(await markedWords(page), expected, 'restored scene is checked automatically');
+    assert.equal(await page.locator('[data-analysis-stale-status]').isVisible(), false);
     assert.equal(await page.locator('.ProseMirror').evaluate(editor => getComputedStyle(editor).fontFamily), 'serif');
     assert.equal(await page.locator('.ProseMirror').evaluate(editor => getComputedStyle(editor).fontSize), '20px');
     assert.equal(await page.locator('.ProseMirror').evaluate(editor => getComputedStyle(editor).color), 'rgb(217, 199, 255)');
@@ -129,7 +125,6 @@ const markedWords = page => page.locator('.verwrity-spelling-error').allTextCont
     await page.reload();
     await page.evaluate(() => document.querySelector('#start-dialog')?.close());
     await page.waitForFunction(() => document.querySelector('[data-annotation-toggle="spelling"]').getAttribute('aria-pressed') === 'true');
-    await page.locator('[data-rerun-analysis]').click();
     await page.waitForFunction(() => document.querySelector('[data-analysis-status]')?.textContent === 'Spell check unavailable');
     assert.equal(await page.locator('[data-annotation-toggle="spelling"]').getAttribute('aria-pressed'), 'true');
     assert.equal(await page.locator('[data-analysis-stale-status]').isVisible(), true);
@@ -147,10 +142,6 @@ const markedWords = page => page.locator('.verwrity-spelling-error').allTextCont
       window.verwrityEditor.setText(text);
       window.dispatchEvent(new CustomEvent('verwrity-editor-change', { detail: { text } }));
     }, dialectProse);
-    await Promise.all([
-      page.waitForResponse(response => response.url().includes('/spell-check') && response.status() === 200),
-      page.locator('[data-rerun-analysis]').click(),
-    ]);
     await page.waitForFunction(() => document.querySelectorAll('.verwrity-spelling-error').length === 1);
     assert.deepEqual(await markedWords(page), ['recieve'], 'Supported dialects, modern vocabulary and author names remain valid');
     assert.equal(await page.evaluate(() => window.verwrityEditor.getText()), dialectProse, 'A dictionary update and check never alter prose');

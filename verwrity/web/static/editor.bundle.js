@@ -24606,8 +24606,9 @@ ${prefix}
       let previousDoc, previousSets = [], previousDecorations = DecorationSet.empty;
       return [new Plugin({
         props: { decorations: (state) => {
+          const layer = annotationPluginKey.getState(state);
           const sets = [
-            annotationPluginKey.getState(state)?.decorations,
+            layer?.enabled ? layer.decorations : DecorationSet.empty,
             textAnalysisPluginKey.getState(state)?.decorations,
             wikiLinkPluginKey.getState(state)?.decorations,
             commentPluginKey.getState(state)?.decorations,
@@ -24617,7 +24618,9 @@ ${prefix}
             return previousDecorations;
           previousDoc = state.doc;
           previousSets = sets;
-          previousDecorations = combinedAnnotationDecorations(state.doc, sets.flatMap((set) => set?.find() || []));
+          const [spelling2, ...others] = sets;
+          const otherMarks = others.flatMap((set) => set?.find() || []);
+          previousDecorations = otherMarks.length ? combinedAnnotationDecorations(state.doc, [...spelling2.find(), ...otherMarks]) : spelling2;
           return previousDecorations;
         } }
       })];
@@ -24911,26 +24914,38 @@ ${comment.body}`,
       })];
     }
   });
-  function decorationsFor(doc3, { items: annotations = [], enabled = true, style: style2 = "squiggly", color = "#ef4444" } = {}) {
-    if (!enabled)
+  function spellingMark(from2, to, item, { style: style2, color }) {
+    const suggestions = item.suggestions?.length ? `Suggestions: ${item.suggestions.join(", ")}` : item.suggestions ? "No suggestions available" : "Possible spelling error";
+    return Decoration.inline(from2, to, {
+      class: `verwrity-spelling-error verwrity-annotation verwrity-annotation-${style2}`,
+      style: `--annotation-color: ${color}`,
+      "data-verwrity-annotation-id": item.id,
+      "data-verwrity-spelling-word": item.word,
+      title: `${item.word}: ${suggestions}`
+    }, { item, inclusiveStart: false, inclusiveEnd: false });
+  }
+  function spellingMarks(doc3, items, options) {
+    if (!items.length)
       return DecorationSet.empty;
     const source = sourceTextAndPositions(doc3);
-    const codePointToUtf16 = codePointOffsets(source.text);
-    const decorations = [];
-    for (const annotation of annotations) {
-      const positions = positionsForAnnotation(source, codePointToUtf16, annotation);
-      if (!positions)
-        continue;
-      const suggestions = annotation.suggestions?.length ? `Suggestions: ${annotation.suggestions.join(", ")}` : "No suggestions available";
-      decorations.push(Decoration.inline(positions.from, positions.to, {
-        class: `verwrity-spelling-error verwrity-annotation verwrity-annotation-${style2}`,
-        style: `--annotation-color: ${color}`,
-        "data-verwrity-annotation-id": annotation.id,
-        "data-verwrity-spelling-word": annotation.word,
-        title: `${annotation.word}: ${suggestions}`
-      }, { inclusiveStart: false, inclusiveEnd: false }));
+    const offsets = codePointOffsets(source.text);
+    const marks = [];
+    for (const item of items) {
+      const positions = positionsForAnnotation(source, offsets, item);
+      if (positions)
+        marks.push(spellingMark(positions.from, positions.to, item, options));
     }
-    return DecorationSet.create(doc3, decorations);
+    return DecorationSet.create(doc3, marks);
+  }
+  function mapSpelling(transaction, previous) {
+    let marks = previous.map(transaction.mapping, transaction.doc);
+    transaction.mapping.maps.forEach((map2, index) => {
+      const remaining = transaction.mapping.slice(index + 1);
+      map2.forEach((_from, _to, start, end) => {
+        marks = marks.remove(marks.find(remaining.map(start, -1), remaining.map(end, 1)));
+      });
+    });
+    return marks;
   }
   var AnnotationExtension = Extension.create({
     name: "verwrityAnnotations",
@@ -24938,21 +24953,26 @@ ${comment.body}`,
       return [new Plugin({
         key: annotationPluginKey,
         state: {
-          init: () => ({ items: [], enabled: false, style: "squiggly", color: "#ef4444", decorations: DecorationSet.empty }),
+          init: () => ({ enabled: false, style: "squiggly", color: "#ef4444", decorations: DecorationSet.empty }),
           apply: (transaction, previous) => {
             const update = transaction.getMeta(annotationPluginKey);
-            if (!transaction.docChanged && update === void 0)
+            if (!transaction.docChanged && !update)
               return previous;
-            if (!previous.items.length && update === void 0)
-              return previous;
-            let layer = transaction.docChanged ? mapAnalysisLayer(transaction, previous) : previous;
-            if (update !== void 0) {
-              const options = Array.isArray(update) ? { items: update } : update;
-              layer = { ...layer, ...options };
-              if (options.items)
-                layer.items = options.items.map((item) => ({ ...item, quote: item.word }));
+            const { items, suggestion, ...options } = update || {};
+            const layer = { ...previous, ...options };
+            if (items) {
+              layer.decorations = spellingMarks(transaction.doc, items, layer);
+            } else if (transaction.docChanged && previous.decorations !== DecorationSet.empty) {
+              layer.decorations = mapSpelling(transaction, previous.decorations);
             }
-            return { ...layer, decorations: decorationsFor(transaction.doc, layer) };
+            if (suggestion || layer.style !== previous.style || layer.color !== previous.color) {
+              const marks = layer.decorations.find().map(({ from: from2, to, spec }) => {
+                const item = suggestion?.word === spec.item.word ? { ...spec.item, suggestions: suggestion.suggestions } : spec.item;
+                return spellingMark(from2, to, item, layer);
+              });
+              layer.decorations = DecorationSet.create(transaction.doc, marks);
+            }
+            return layer;
           }
         }
       })];
@@ -25204,6 +25224,207 @@ ${comment.body}`,
     };
   }
 
+  // verwrity/web/editor/live-spelling.js
+  function idle() {
+    return new Promise((resolve) => {
+      if (window.requestIdleCallback)
+        window.requestIdleCallback(resolve, { timeout: 400 });
+      else
+        setTimeout(resolve, 0);
+    });
+  }
+  function liveSpelling(editor2, sceneId2, getText4, setAnnotations2) {
+    const status = document.querySelector("[data-analysis-status]");
+    const suggestions = /* @__PURE__ */ new Map();
+    let enabled = false, failed = false, composing = false, typing = false;
+    let version = 0, timer, active, queued = false, delay = 220;
+    let hoverTimer, lookup, deferredWord = false;
+    const notify = () => window.dispatchEvent(new Event("verwrity-spelling-state-change"));
+    const available = () => enabled && sceneId2 && !editor2.isDestroyed && editor2.isEditable && !composing;
+    const current = (request) => available() && request === version;
+    async function check(text, controller, live) {
+      const body = new FormData();
+      body.set("scene_text", text);
+      if (live)
+        body.set("live", "1");
+      const timeout = setTimeout(() => controller.abort(), 1e4);
+      try {
+        const response = await fetch(`/scene/${sceneId2}/spell-check`, {
+          method: "POST",
+          body,
+          credentials: "same-origin",
+          signal: controller.signal
+        });
+        if (!response.ok)
+          throw new Error("Spell check failed");
+        return (await response.json()).annotations;
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
+    function schedule(wait = delay) {
+      if (!enabled)
+        return;
+      const request = ++version;
+      clearTimeout(timer);
+      clearTimeout(hoverTimer);
+      queued = deferredWord = false;
+      if (!available())
+        return;
+      timer = setTimeout(async () => {
+        await idle();
+        if (current(request))
+          refresh();
+      }, wait);
+    }
+    async function refresh() {
+      if (!available())
+        return;
+      clearTimeout(timer);
+      if (active) {
+        queued = active.version !== version;
+        return;
+      }
+      const request = ++version;
+      const controller = new AbortController();
+      active = { controller, version: request };
+      notify();
+      const start = performance.now();
+      try {
+        const items = await check(getText4(), controller, true);
+        if (!current(request))
+          return;
+        await idle();
+        if (!current(request))
+          return;
+        const paint = performance.now();
+        const caret = items.length && typing && editor2.isFocused && editor2.state.selection.empty ? sourceOffsetForCaret(editor2.state.doc, editor2.state.selection.from) : null;
+        const visible = items.filter((item) => caret === null || caret <= item.start || caret > item.end);
+        deferredWord = visible.length !== items.length;
+        if (visible.length || annotationPluginKey.getState(editor2.state).decorations !== DecorationSet.empty) {
+          setAnnotations2(visible.map((item) => ({
+            ...item,
+            id: `spelling-${item.start}`,
+            suggestions: suggestions.get(item.word)
+          })));
+        }
+        failed = false;
+        const message = visible.length ? `${visible.length} possible spelling error${visible.length === 1 ? "" : "s"}` : "No spelling errors found";
+        if (status && status.textContent !== message)
+          status.textContent = message;
+        const cost = performance.now() - paint;
+        delay = Math.min(1200, Math.max(220, delay * 0.75, cost * 20, paint - start));
+      } catch (_) {
+        if (!current(request))
+          return;
+        failed = true;
+        if (status)
+          status.textContent = "Spell check unavailable";
+      } finally {
+        if (active?.controller === controller) {
+          active = null;
+          notify();
+          if (queued)
+            schedule(0);
+        }
+      }
+    }
+    function reset2() {
+      ++version;
+      clearTimeout(timer);
+      clearTimeout(hoverTimer);
+      active?.controller.abort();
+      lookup?.abort();
+      active = lookup = null;
+      typing = queued = deferredWord = failed = false;
+      suggestions.clear();
+      if (status)
+        status.textContent = "";
+      notify();
+    }
+    function setEnabled(value) {
+      if (enabled === value)
+        return;
+      enabled = value;
+      reset2();
+      if (enabled)
+        schedule(0);
+      else if (!editor2.isDestroyed)
+        setAnnotations2([]);
+    }
+    window.addEventListener("verwrity-editor-change", () => schedule());
+    window.addEventListener("verwrity-editor-source-changed", () => {
+      reset2();
+      schedule();
+    });
+    for (const event of ["verwrity-project-words-changed", "verwrity-wiki-page-updated", "verwrity-wiki-words-changed", "verwrity-server-restored"]) {
+      window.addEventListener(event, () => {
+        if (!enabled)
+          return;
+        reset2();
+        schedule(0);
+      });
+    }
+    const dom = editor2.view.dom;
+    dom.addEventListener("beforeinput", (event) => {
+      typing = event.inputType === "insertText" || event.inputType.startsWith("delete") || event.isComposing;
+    });
+    dom.addEventListener("compositionstart", () => {
+      composing = true;
+      schedule();
+    });
+    dom.addEventListener("compositionend", () => {
+      composing = false;
+      schedule();
+    });
+    function finishWord() {
+      typing = false;
+      if (deferredWord)
+        schedule(0);
+    }
+    editor2.on("blur", finishWord);
+    editor2.on("selectionUpdate", ({ transaction }) => {
+      if (!transaction.docChanged)
+        finishWord();
+    });
+    dom.addEventListener("pointerover", (event) => {
+      clearTimeout(hoverTimer);
+      if (!available())
+        return;
+      const mark = event.target.closest("[data-verwrity-spelling-word]");
+      const word = mark?.dataset.verwritySpellingWord;
+      if (!word || suggestions.has(word))
+        return;
+      const request = version;
+      hoverTimer = setTimeout(async () => {
+        if (!current(request) || !mark.matches(":hover"))
+          return;
+        lookup?.abort();
+        const controller = new AbortController();
+        lookup = controller;
+        try {
+          const [item] = await check(word, controller, false);
+          await idle();
+          if (lookup !== controller || !current(request) || item?.word !== word)
+            return;
+          if (suggestions.size >= 256)
+            suggestions.delete(suggestions.keys().next().value);
+          suggestions.set(word, item.suggestions);
+          editor2.view.dispatch(editor2.state.tr.setMeta(annotationPluginKey, { suggestion: item }));
+        } catch (_) {
+        } finally {
+          if (lookup === controller)
+            lookup = null;
+        }
+      }, 120);
+    });
+    return { setEnabled, refresh, get busy() {
+      return Boolean(active);
+    }, get failed() {
+      return failed;
+    } };
+  }
+
   // verwrity/web/editor/main.js
   var root = document.querySelector("[data-rich-editor]");
   var sceneId = root?.dataset.sceneId;
@@ -25393,7 +25614,9 @@ ${comment.body}`,
   function setWikiPages(pages) {
     editor.view.dispatch(editor.state.tr.setMeta(wikiLinkPluginKey, { items: pages || [], ...annotationOptions.wiki_links }));
   }
+  var spelling = root && liveSpelling(editor, sceneId, getText3, setAnnotations);
   function renderSpellingAnnotations() {
+    spelling?.setEnabled(annotationOptions.spelling.enabled);
     editor.view.dispatch(editor.state.tr.setMeta(annotationPluginKey, annotationOptions.spelling));
   }
   function setComments(comments, resetHistory = false) {
@@ -25562,6 +25785,7 @@ ${comment.body}`,
       editor.view.dom.focus({ preventScroll: true });
     },
     setAnnotations,
+    spelling,
     setTextAnalysis: (id, options) => editor.view.dispatch(editor.state.tr.setMeta(textAnalysisPluginKey, { id, ...options })),
     getTextAnalysis: (id) => textAnalysisPluginKey.getState(editor.state)?.layers[id]?.items || [],
     setWikiPages,

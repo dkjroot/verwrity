@@ -197,8 +197,9 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
     await analysisMenu.locator("[data-annotation-toggle='spelling']").click();
     await page.waitForFunction(() => document.querySelector("[data-analysis-status]")?.textContent.includes("possible"));
     assert.equal(await page.locator(".verwrity-spelling-error").count(), 2);
-    assert((await page.locator(".verwrity-spelling-error").first().getAttribute("title")).includes("quick"));
     await page.locator(".panel-heading h2").click();
+    await page.locator(".verwrity-spelling-error").first().hover();
+    await page.waitForFunction(() => document.querySelector(".verwrity-spelling-error")?.title.includes("quick"));
     assert.equal(await analysisMenu.getAttribute("open"), null, "Analysis menu closes outside itself");
 
     await page.locator("[data-storyboard-link]").click();

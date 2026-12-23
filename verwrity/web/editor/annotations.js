@@ -17,8 +17,9 @@ export const AnnotationTooltipExtension = Extension.create({
     let previousDoc, previousSets = [], previousDecorations = DecorationSet.empty;
     return [new Plugin({
       props: { decorations: (state) => {
+        const layer = annotationPluginKey.getState(state);
         const sets = [
-          annotationPluginKey.getState(state)?.decorations,
+          layer?.enabled ? layer.decorations : DecorationSet.empty,
           textAnalysisPluginKey.getState(state)?.decorations,
           wikiLinkPluginKey.getState(state)?.decorations,
           commentPluginKey.getState(state)?.decorations,
@@ -27,7 +28,12 @@ export const AnnotationTooltipExtension = Extension.create({
         if (state.doc === previousDoc && sets.every((set, index) => set === previousSets[index])) return previousDecorations;
         previousDoc = state.doc;
         previousSets = sets;
-        previousDecorations = combinedAnnotationDecorations(state.doc, sets.flatMap(set => set?.find() || []));
+        const [spelling, ...others] = sets;
+        const otherMarks = others.flatMap(set => set?.find() || []);
+        // A spelling-only scene can use the mapped decoration tree directly.
+        previousDecorations = otherMarks.length
+          ? combinedAnnotationDecorations(state.doc, [...spelling.find(), ...otherMarks])
+          : spelling;
         return previousDecorations;
       } },
     })];
@@ -318,26 +324,42 @@ export const PassageHighlightExtension = Extension.create({
   },
 });
 
-function decorationsFor(doc, { items: annotations = [], enabled = true, style = "squiggly", color = "#ef4444" } = {}) {
-  if (!enabled) return DecorationSet.empty;
+function spellingMark(from, to, item, { style, color }) {
+  const suggestions = item.suggestions?.length
+    ? `Suggestions: ${item.suggestions.join(", ")}`
+    : item.suggestions ? "No suggestions available" : "Possible spelling error";
+  return Decoration.inline(from, to, {
+    class: `verwrity-spelling-error verwrity-annotation verwrity-annotation-${style}`,
+    style: `--annotation-color: ${color}`,
+    "data-verwrity-annotation-id": item.id,
+    "data-verwrity-spelling-word": item.word,
+    title: `${item.word}: ${suggestions}`,
+  }, { item, inclusiveStart: false, inclusiveEnd: false });
+}
+
+function spellingMarks(doc, items, options) {
+  if (!items.length) return DecorationSet.empty;
   const source = sourceTextAndPositions(doc);
-  const codePointToUtf16 = codePointOffsets(source.text);
-  const decorations = [];
-  for (const annotation of annotations) {
-    const positions = positionsForAnnotation(source, codePointToUtf16, annotation);
-    if (!positions) continue;
-    const suggestions = annotation.suggestions?.length
-      ? `Suggestions: ${annotation.suggestions.join(", ")}`
-      : "No suggestions available";
-    decorations.push(Decoration.inline(positions.from, positions.to, {
-      class: `verwrity-spelling-error verwrity-annotation verwrity-annotation-${style}`,
-      style: `--annotation-color: ${color}`,
-      "data-verwrity-annotation-id": annotation.id,
-      "data-verwrity-spelling-word": annotation.word,
-      title: `${annotation.word}: ${suggestions}`,
-    }, { inclusiveStart: false, inclusiveEnd: false }));
+  const offsets = codePointOffsets(source.text);
+  const marks = [];
+  for (const item of items) {
+    const positions = positionsForAnnotation(source, offsets, item);
+    if (positions) marks.push(spellingMark(positions.from, positions.to, item, options));
   }
-  return DecorationSet.create(doc, decorations);
+  return DecorationSet.create(doc, marks);
+}
+
+function mapSpelling(transaction, previous) {
+  // Map only the affected branches. Drop marks touching the edited word,
+  // including edits at either end that can change its spelling.
+  let marks = previous.map(transaction.mapping, transaction.doc);
+  transaction.mapping.maps.forEach((map, index) => {
+    const remaining = transaction.mapping.slice(index + 1);
+    map.forEach((_from, _to, start, end) => {
+      marks = marks.remove(marks.find(remaining.map(start, -1), remaining.map(end, 1)));
+    });
+  });
+  return marks;
 }
 
 export const AnnotationExtension = Extension.create({
@@ -347,18 +369,26 @@ export const AnnotationExtension = Extension.create({
     return [new Plugin({
       key: annotationPluginKey,
       state: {
-        init: () => ({ items: [], enabled: false, style: "squiggly", color: "#ef4444", decorations: DecorationSet.empty }),
+        init: () => ({ enabled: false, style: "squiggly", color: "#ef4444", decorations: DecorationSet.empty }),
         apply: (transaction, previous) => {
           const update = transaction.getMeta(annotationPluginKey);
-          if (!transaction.docChanged && update === undefined) return previous;
-          if (!previous.items.length && update === undefined) return previous;
-          let layer = transaction.docChanged ? mapAnalysisLayer(transaction, previous) : previous;
-          if (update !== undefined) {
-            const options = Array.isArray(update) ? { items: update } : update;
-            layer = { ...layer, ...options };
-            if (options.items) layer.items = options.items.map(item => ({ ...item, quote: item.word }));
+          if (!transaction.docChanged && !update) return previous;
+          const { items, suggestion, ...options } = update || {};
+          const layer = { ...previous, ...options };
+          if (items) {
+            layer.decorations = spellingMarks(transaction.doc, items, layer);
+          } else if (transaction.docChanged && previous.decorations !== DecorationSet.empty) {
+            layer.decorations = mapSpelling(transaction, previous.decorations);
           }
-          return { ...layer, decorations: decorationsFor(transaction.doc, layer) };
+          if (suggestion || layer.style !== previous.style || layer.color !== previous.color) {
+            const marks = layer.decorations.find().map(({ from, to, spec }) => {
+              const item = suggestion?.word === spec.item.word
+                ? { ...spec.item, suggestions: suggestion.suggestions } : spec.item;
+              return spellingMark(from, to, item, layer);
+            });
+            layer.decorations = DecorationSet.create(transaction.doc, marks);
+          }
+          return layer;
         },
       },
     })];
