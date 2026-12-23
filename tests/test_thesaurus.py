@@ -1,8 +1,10 @@
 from concurrent.futures import ThreadPoolExecutor
+from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
+from zipfile import ZipFile
 
 from verwrity.analysis.thesaurus import Thesaurus, DATA_PATH, _index
 from verwrity.domain.story import StoryProject
@@ -44,7 +46,13 @@ class ThesaurusTest(unittest.TestCase):
 
     def test_route_is_read_only_local_and_does_not_require_project_or_provider(self):
         project = StoryProject.demo()
-        before = export_project(project)[1]
+        def contents():
+            # ZIP entry timestamps can advance during a lookup. Compare every
+            # exported filename and its bytes independently of the clock.
+            with ZipFile(BytesIO(export_project(project)[1])) as archive:
+                return [(entry.filename, archive.read(entry)) for entry in archive.infolist()]
+
+        before = contents()
         app = create_app(ProjectStore(project))
         with TemporaryDirectory() as directory:
             app.config["PROJECT_DRAFT_ROOT"] = Path(directory)
@@ -59,7 +67,7 @@ class ThesaurusTest(unittest.TestCase):
                 response = client.post("/thesaurus", json={"word": "happy"})
                 self.assertEqual(response.status_code, 503)
                 self.assertNotIn("private path", response.get_data(as_text=True))
-        self.assertEqual(export_project(project)[1], before)
+        self.assertEqual(contents(), before)
 
     def test_data_and_licence_are_distributed_together(self):
         self.assertGreater(DATA_PATH.stat().st_size, 10_000_000)

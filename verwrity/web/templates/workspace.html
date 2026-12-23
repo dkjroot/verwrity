@@ -511,6 +511,10 @@
 {% include "_character_card.html" %}
 {% include "dialogue_dialogs.html" %}
 <div class="wiki-selection-menu" data-wiki-selection-menu role="dialog" aria-label="Manuscript actions" hidden>
+  <section data-spelling-menu hidden>
+    <strong>Spelling</strong>
+    <div class="context-actions" data-spelling-choices role="status" aria-live="polite"></div>
+  </section>
   <div class="context-actions"><button type="button" data-context-copy>Copy</button><button type="button" data-context-paste>Paste</button></div>
   <p class="muted" data-context-clipboard-status role="status" hidden></p>
   <button type="button" data-selection-question-context disabled>Use as context in Ask LLM</button>

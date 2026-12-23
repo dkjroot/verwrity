@@ -65,7 +65,7 @@ class SpellChecker:
 
     def __init__(self, words: Iterable[str] | None = None) -> None:
         self._words = frozenset(normalize_word(word.strip()) for word in (words or self._load_words()) if word.strip())
-        self._suggestion_cache: dict[str, tuple[str, ...]] = {}
+        self._suggestion_cache: dict[tuple[str, int], tuple[str, ...]] = {}
 
     @staticmethod
     def _load_words() -> Iterable[str]:
@@ -150,12 +150,24 @@ class SpellChecker:
     def suggestions_for(self, word: str, limit: int = 3, extra_words: Iterable[str] = ()) -> tuple[str, ...]:
         normalized = normalize_word(word)
         custom = frozenset(normalize_word(value) for value in extra_words)
-        cached = self._suggestion_cache.get(normalized) if not custom else None
+        cached = self._suggestion_cache.get((normalized, limit)) if not custom else None
         if cached is not None:
             return cached
         dictionary = self._words | custom
+        # A transposition can fall outside the top three fuzzy matches even
+        # for common errors such as "teh" and "recieve".
+        transposed = []
+        for i in range(min(len(normalized) - 1, 80)):
+            if normalized[i] == normalized[i + 1]:
+                continue
+            swapped = normalized[:i] + normalized[i + 1] + normalized[i] + normalized[i + 2:]
+            if swapped in dictionary:
+                transposed.append(swapped)
+        # Prefer retaining the first letter when two swaps work (teh -> the).
+        transposed.sort(key=lambda candidate: candidate[0] != normalized[0])
         candidates = (candidate for candidate in dictionary if abs(len(candidate) - len(normalized)) <= 2)
-        suggestions = tuple(get_close_matches(normalized, candidates, n=limit, cutoff=0.62))
+        matches = get_close_matches(normalized, candidates, n=limit, cutoff=0.62)
+        suggestions = tuple(dict.fromkeys(transposed + matches))[:limit]
         if not custom:
-            self._suggestion_cache[normalized] = suggestions
+            self._suggestion_cache[normalized, limit] = suggestions
         return suggestions

@@ -210,7 +210,7 @@ Verwrity has its own offline spelling checker. Turn it on in **Analysis** to che
 
 Clicking a marked word leaves the caret in your writing. To accept a spelling, right-click and choose **Word lists…**, or open **Settings → Word lists**. Add it to User words if you want it accepted across projects, or to Project Words if it belongs only to this story. [Project words](#project-words) also lets you share names and specialist terms with dictation and OCR.
 
-While **Spelling** is on, Verwrity checks each scene you open and checks again when you pause typing. It leaves the word you're typing alone until you finish it or move the cursor. Hover over a marked word to see suggestions. If you only want spelling marks when you're editing, switch **Spelling** on then. Verwrity remembers the switch when you change scenes or reload. Colours and marking styles are personal settings rather than part of the portable story.
+While **Spelling** is on, Verwrity checks each scene you open and checks again when you pause typing. It leaves the word you're typing alone until you finish it or move the cursor. Hover over a marked word to see suggestions, or right-click it and pick a correction under **Spelling**. This replaces just that occurrence and you can undo it in one step. If you only want spelling marks when you're editing, switch **Spelling** on then. Verwrity remembers the switch when you change scenes or reload. Colours and marking styles are personal settings rather than part of the portable story.
 
 #### AI scene reviews
 

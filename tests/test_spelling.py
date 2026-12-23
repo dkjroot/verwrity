@@ -36,6 +36,17 @@ class SpellCheckerTest(unittest.TestCase):
                 self.assertTrue(checker.is_correct(word))
         self.assertEqual(checker.analyze(uuid4(), " ".join(words)).annotations, ())
 
+    def test_extended_vocabulary_and_typo_boundaries(self):
+        checker = SpellChecker()
+        text = "Dnipro Dnipro’s Kharkiv performatively bloviating bloviated bloviates iteratively dismissiveness"
+        self.assertEqual(checker.analyze(uuid4(), text, suggest=False).annotations, ())
+        for typo in ("accidently", "calender", "performativly", "blovaiting", "teh"):
+            self.assertFalse(checker.is_correct(typo), typo)
+        for typo, correction in (("teh", "the"), ("recieve", "receive"), ("blovaiting", "bloviating")):
+            self.assertEqual(checker.suggestions_for(typo, limit=1), (correction,))
+            self.assertEqual(len(checker.suggestions_for(typo)), 3)
+        self.assertIn("accidentally", checker.suggestions_for("accidently"))
+
     def test_updated_dictionary_retains_typo_detection_offsets_and_author_additions(self):
         checker = SpellChecker()
         text = "😀 Colour, centre and favourites.\n\nZorvanna's recieve teh definately seperate accomodate."

@@ -362,6 +362,7 @@ async function rerunEnabledAnalyses() {
 
 function reflectAnnotationPreference(feature, preference) {
   window.verwrityEditor?.setAnnotationOptions(feature, preference);
+  if (feature === "spelling") window.verwrityEditor?.spelling?.setEnabled(preference.enabled);
   const controls = document.querySelector(`[data-annotation-controls="${feature}"]`);
   if (controls) {
     const enabled = Boolean(preference.enabled);

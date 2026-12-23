@@ -25178,8 +25178,16 @@ ${comment.body}`,
   });
 
   // verwrity/web/editor/thesaurus.js
-  function contextTarget(editor2, root2, x, y, canEdit) {
+  function matchCase(original, value) {
+    if (original === original.toUpperCase())
+      return value.toUpperCase();
+    if (/^\p{Lu}/u.test(original))
+      return value[0].toUpperCase() + value.slice(1);
+    return value;
+  }
+  function contextTarget(editor2, root2, x, y, canEdit, markedWord) {
     const doc3 = editor2.state.doc;
+    const spelling2 = annotationPluginKey.getState(editor2.state);
     let { from: from2, to, empty: empty2 } = editor2.state.selection;
     if (empty2) {
       if (!x && !y) {
@@ -25190,16 +25198,21 @@ ${comment.body}`,
       const hit = editor2.view.posAtCoords({ left: x, top: y });
       if (!hit)
         return null;
-      const position = doc3.resolve(hit.pos);
-      if (!position.parent.isTextblock)
-        return null;
-      const text = position.parent.textBetween(0, position.parent.content.size, "", "\n");
-      const words = text.matchAll(/[\p{L}\p{M}]+(?:['’\-][\p{L}\p{M}]+)*/gu);
-      const word = Array.from(words).find((match) => match.index <= position.parentOffset && position.parentOffset < match.index + match[0].length);
-      if (!word)
-        return null;
-      from2 = position.start() + word.index;
-      to = from2 + word[0].length;
+      const mark = markedWord && spelling2.enabled && spelling2.decorations.find(hit.pos, hit.pos).find((item) => item.spec.item.word === markedWord);
+      if (mark) {
+        ({ from: from2, to } = mark);
+      } else {
+        const position = doc3.resolve(hit.pos);
+        if (!position.parent.isTextblock)
+          return null;
+        const text = position.parent.textBetween(0, position.parent.content.size, "", "\n");
+        const words = text.matchAll(/[\p{L}\p{M}]+(?:['’‘ʼ＇\-‐‑][\p{L}\p{M}]+)*/gu);
+        const word = Array.from(words).find((match) => match.index <= position.parentOffset && position.parentOffset < match.index + match[0].length);
+        if (!word)
+          return null;
+        from2 = position.start() + word.index;
+        to = from2 + word[0].length;
+      }
     }
     const range = sourceOffsetsForPositions(doc3, from2, to);
     if (!range)
@@ -25207,15 +25220,14 @@ ${comment.body}`,
     return {
       range,
       isSelection: !empty2,
+      isSpellingError: spelling2.enabled && spelling2.decorations.find(from2, to).some((mark) => mark.from === from2 && mark.to === to && mark.spec.item.word === range.quote),
+      replacementText: (value) => matchCase(range.quote, value),
       isCurrent: () => root2.isConnected && doc3 === editor2.state.doc && canEdit(),
       canReplace: canEdit(),
       replace: (value) => {
         if (!root2.isConnected || doc3 !== editor2.state.doc || !canEdit() || !value || /[\r\n]/u.test(value))
           return false;
-        if (range.quote === range.quote.toUpperCase())
-          value = value.toUpperCase();
-        else if (/^\p{Lu}/u.test(range.quote))
-          value = value[0].toUpperCase() + value.slice(1);
+        value = matchCase(range.quote, value);
         editor2.view.dispatch(closeHistory(editor2.state.tr).insertText(value, from2, to));
         editor2.view.focus();
         editor2.view.dispatch(closeHistory(editor2.state.tr));
@@ -25334,10 +25346,11 @@ ${comment.body}`,
       clearTimeout(timer);
       clearTimeout(hoverTimer);
       active?.controller.abort();
-      lookup?.abort();
+      lookup?.controller.abort();
       active = lookup = null;
       typing = queued = deferredWord = failed = false;
       suggestions.clear();
+      window.dispatchEvent(new Event("verwrity-spelling-reset"));
       if (status)
         status.textContent = "";
       notify();
@@ -25387,38 +25400,50 @@ ${comment.body}`,
       if (!transaction.docChanged)
         finishWord();
     });
-    dom.addEventListener("pointerover", (event) => {
+    async function suggestionsFor(word) {
       clearTimeout(hoverTimer);
       if (!available())
+        return null;
+      if (suggestions.has(word))
+        return suggestions.get(word);
+      if (lookup?.word === word)
+        return lookup.promise;
+      lookup?.controller.abort();
+      const controller = new AbortController();
+      const doc3 = editor2.state.doc;
+      const promise = check(word, controller, false).then(async ([item]) => {
+        await idle();
+        if (lookup?.controller !== controller || !available() || item?.word !== word)
+          return null;
+        if (suggestions.size >= 256)
+          suggestions.delete(suggestions.keys().next().value);
+        suggestions.set(word, item.suggestions);
+        if (doc3 === editor2.state.doc) {
+          editor2.view.dispatch(editor2.state.tr.setMeta(annotationPluginKey, { suggestion: item }));
+        }
+        return item.suggestions;
+      }).catch(() => null).finally(() => {
+        if (lookup?.controller === controller)
+          lookup = null;
+      });
+      lookup = { word, controller, promise };
+      return promise;
+    }
+    dom.addEventListener("pointerover", (event) => {
+      clearTimeout(hoverTimer);
+      if (!available() || document.querySelector("[data-wiki-selection-menu]:not([hidden])"))
         return;
       const mark = event.target.closest("[data-verwrity-spelling-word]");
       const word = mark?.dataset.verwritySpellingWord;
       if (!word || suggestions.has(word))
         return;
-      const request = version;
-      hoverTimer = setTimeout(async () => {
-        if (!current(request) || !mark.matches(":hover"))
-          return;
-        lookup?.abort();
-        const controller = new AbortController();
-        lookup = controller;
-        try {
-          const [item] = await check(word, controller, false);
-          await idle();
-          if (lookup !== controller || !current(request) || item?.word !== word)
-            return;
-          if (suggestions.size >= 256)
-            suggestions.delete(suggestions.keys().next().value);
-          suggestions.set(word, item.suggestions);
-          editor2.view.dispatch(editor2.state.tr.setMeta(annotationPluginKey, { suggestion: item }));
-        } catch (_) {
-        } finally {
-          if (lookup === controller)
-            lookup = null;
-        }
+      hoverTimer = setTimeout(() => {
+        const hovered = dom.querySelector("[data-verwrity-spelling-word]:hover");
+        if (hovered?.dataset.verwritySpellingWord === word)
+          suggestionsFor(word);
       }, 120);
     });
-    return { setEnabled, refresh, get busy() {
+    return { setEnabled, refresh, suggestionsFor, get busy() {
       return Boolean(active);
     }, get failed() {
       return failed;
@@ -25616,7 +25641,6 @@ ${comment.body}`,
   }
   var spelling = root && liveSpelling(editor, sceneId, getText3, setAnnotations);
   function renderSpellingAnnotations() {
-    spelling?.setEnabled(annotationOptions.spelling.enabled);
     editor.view.dispatch(editor.state.tr.setMeta(annotationPluginKey, annotationOptions.spelling));
   }
   function setComments(comments, resetHistory = false) {
@@ -25642,12 +25666,13 @@ ${comment.body}`,
   }
   window.verwrityEditor = {
     getText: getText3,
-    getContextTarget: (x, y) => contextTarget(
+    getContextTarget: (x, y, markedWord) => contextTarget(
       editor,
       root,
       x,
       y,
-      () => editor.isEditable && !typewriterMode
+      () => editor.isEditable && !typewriterMode,
+      markedWord
     ),
     captureClipboardTarget: (x, y) => {
       const view = editor.view;

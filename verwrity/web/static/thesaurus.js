@@ -1,6 +1,8 @@
 const editor = document.querySelector("[data-rich-editor]");
 const menu = document.querySelector("[data-wiki-selection-menu]");
 const section = menu?.querySelector("[data-thesaurus]");
+const spelling = menu?.querySelector("[data-spelling-menu]");
+const choices = spelling?.querySelector("[data-spelling-choices]");
 const form = section?.querySelector("form");
 const input = section?.querySelector("input");
 const results = section?.querySelector("[data-thesaurus-results]");
@@ -24,6 +26,39 @@ function closeMenu() {
   clipboardTarget = null;
   if (menu) menu.hidden = true;
 }
+
+async function showSpelling(snapshot) {
+  spelling.hidden = !snapshot?.isSpellingError || !snapshot.canReplace;
+  choices.replaceChildren();
+  if (spelling.hidden) return;
+  choices.textContent = "Checking suggestions…";
+  const word = snapshot.range.quote;
+  const suggestions = await window.verwrityEditor.spelling.suggestionsFor(word);
+  if (target !== snapshot || menu.hidden || spelling.hidden) return;
+  if (!snapshot.isCurrent()) { closeMenu(); return; }
+  choices.textContent = !suggestions ? "Suggestions unavailable. Try again."
+    : suggestions.length ? "" : "No suggestions found.";
+  for (const suggestion of suggestions || []) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = snapshot.replacementText(suggestion);
+    button.title = `Replace “${word}” with “${button.textContent}”`;
+    button.addEventListener("click", () => {
+      if (target !== snapshot || menu.hidden || spelling.hidden) return;
+      if (!snapshot.replace(suggestion)) {
+        choices.textContent = "The target changed. Right-click the word again.";
+        return;
+      }
+      closeMenu();
+    });
+    choices.append(button);
+  }
+  positionMenu();
+}
+
+window.addEventListener("verwrity-spelling-reset", () => {
+  if (target?.isSpellingError) closeMenu();
+});
 
 async function lookup() {
   controller?.abort();
@@ -91,7 +126,8 @@ async function lookup() {
 editor?.addEventListener("contextmenu", (event) => {
   if (event.shiftKey) { closeMenu(); return; }
   if (!menu) return;
-  const next = window.verwrityEditor?.getContextTarget(event.clientX, event.clientY);
+  const markedWord = event.target.closest("[data-verwrity-spelling-word]")?.dataset.verwritySpellingWord;
+  const next = window.verwrityEditor?.getContextTarget(event.clientX, event.clientY, markedWord);
   const clipboard = window.verwrityEditor?.captureClipboardTarget(event.clientX, event.clientY);
   if (!next && !clipboard?.canPaste && !clipboard?.text) { closeMenu(); return; }
   event.preventDefault();
@@ -100,6 +136,8 @@ editor?.addEventListener("contextmenu", (event) => {
   clipboardTarget = clipboard;
   anchor = { x: event.clientX || 8, y: event.clientY || 8 };
   menu.hidden = false;
+  menu.scrollTop = 0;
+  showSpelling(next);
   copyButton.disabled = !clipboard?.text;
   pasteButton.disabled = !clipboard?.canPaste;
   clipboardStatus.hidden = true;

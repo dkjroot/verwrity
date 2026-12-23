@@ -102,10 +102,11 @@ export function liveSpelling(editor, sceneId, getText, setAnnotations) {
     clearTimeout(timer);
     clearTimeout(hoverTimer);
     active?.controller.abort();
-    lookup?.abort();
+    lookup?.controller.abort();
     active = lookup = null;
     typing = queued = deferredWord = failed = false;
     suggestions.clear();
+    window.dispatchEvent(new Event("verwrity-spelling-reset"));
     if (status) status.textContent = "";
     notify();
   }
@@ -146,31 +147,46 @@ export function liveSpelling(editor, sceneId, getText, setAnnotations) {
     if (!transaction.docChanged) finishWord();
   });
 
+  // Hover and the context menu share both cached and in-flight lookups.
+  // The word is independent of its position. A source or vocabulary reset
+  // cancels the lookup and clears the cache.
+  async function suggestionsFor(word) {
+    clearTimeout(hoverTimer);
+    if (!available()) return null;
+    if (suggestions.has(word)) return suggestions.get(word);
+    if (lookup?.word === word) return lookup.promise;
+    lookup?.controller.abort();
+    const controller = new AbortController();
+    const doc = editor.state.doc;
+    const promise = check(word, controller, false).then(async ([item]) => {
+      await idle();
+      if (lookup?.controller !== controller || !available() || item?.word !== word) return null;
+      if (suggestions.size >= 256) suggestions.delete(suggestions.keys().next().value);
+      suggestions.set(word, item.suggestions);
+      // If writing resumed, let the next live check pick up the cached result.
+      if (doc === editor.state.doc) {
+        editor.view.dispatch(editor.state.tr.setMeta(annotationPluginKey, { suggestion: item }));
+      }
+      return item.suggestions;
+    }).catch(() => null).finally(() => {
+      if (lookup?.controller === controller) lookup = null;
+    });
+    lookup = { word, controller, promise };
+    return promise;
+  }
+
   dom.addEventListener("pointerover", event => {
     clearTimeout(hoverTimer);
-    if (!available()) return;
+    if (!available() || document.querySelector("[data-wiki-selection-menu]:not([hidden])")) return;
     const mark = event.target.closest("[data-verwrity-spelling-word]");
     const word = mark?.dataset.verwritySpellingWord;
     if (!word || suggestions.has(word)) return;
-    const request = version;
-    hoverTimer = setTimeout(async () => {
-      if (!current(request) || !mark.matches(":hover")) return;
-      lookup?.abort();
-      const controller = new AbortController();
-      lookup = controller;
-      try {
-        const [item] = await check(word, controller, false);
-        await idle();
-        if (lookup !== controller || !current(request) || item?.word !== word) return;
-        if (suggestions.size >= 256) suggestions.delete(suggestions.keys().next().value);
-        suggestions.set(word, item.suggestions);
-        editor.view.dispatch(editor.state.tr.setMeta(annotationPluginKey, { suggestion: item }));
-      } catch (_) {
-        // Leave the underline in place. Hovering again retries the lookup.
-      } finally {
-        if (lookup === controller) lookup = null;
-      }
+    hoverTimer = setTimeout(() => {
+      // A live check can redraw the same word during the hover delay.
+      // Edits cancel this timer, but a redraw alone should not cancel it.
+      const hovered = dom.querySelector("[data-verwrity-spelling-word]:hover");
+      if (hovered?.dataset.verwritySpellingWord === word) suggestionsFor(word);
     }, 120);
   });
-  return { setEnabled, refresh, get busy() { return Boolean(active); }, get failed() { return failed; } };
+  return { setEnabled, refresh, suggestionsFor, get busy() { return Boolean(active); }, get failed() { return failed; } };
 }

@@ -56,7 +56,9 @@ License: permissive SCOWL notice; full upstream copyright, permission and
 disclaimers are preserved in verwrity/analysis/data/SCOWL_LICENSE.txt, including
 Benjamin Titze's notice for Australian English. Commercial use is permitted.
 The bundled standard size-60 list recognizes American, British (-ise/-ize),
-Canadian and Australian English, with three valid legacy compatibility entries.
+Canadian and Australian English. It also includes selected -ly and -ness forms
+from the same release's large lists, additional Verwrity vocabulary and three
+legacy compatibility entries.
 Pinned sources, checksums, generation policy and rebuild instructions are in
 verwrity/analysis/data/SPELLING_SOURCE.txt. It is replaceable application analysis
 data; it never changes manuscript text or user/project dictionaries.

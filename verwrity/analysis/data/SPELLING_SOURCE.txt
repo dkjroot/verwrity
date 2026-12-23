@@ -2,17 +2,21 @@ Verwrity English spelling word list
 Upstream: English Speller Database (ESDB, formerly SCOWLv2) rel-2026.02.25
 Generated-output repository revision: 71d7dd07676edb60ade43552e10b41314b7e9287
 Source: https://wordlist.aspell.net/dicts/
-Retrieved: 2026-10-03
+Retrieved: 2026-12-23
 Vocabulary level: standard size 60; US, GB (-ise and -ize), CA, AU.
 Policy: recognize these dialects together; spelling does not enforce dialect consistency.
-Do not merge WordNet or the size-70/80/95 lexicons into this default.
+Size 70 supplement: 883 additional lowercase -ly and -ness forms of standard entries.
+Use only alphabetic forms of at least eight letters with the adjective endings in the generator.
+Exclude accidently so the checker can suggest accidentally.
+Verwrity vocabulary additions: bakhmut, bloviate, bloviated, bloviates, bloviating, bloviation, bloviator, cherkasy, chernihiv, chornobyl, dnipro, kharkiv, kherson, kramatorsk, luhansk, lviv, mykolaiv, odesa, performatively, performativity, sumy, vinnytsia, zaporizhzhia.
+Do not merge WordNet or entire size-70/80/95 lexicons into this default.
 Larger lexicons admit more rare words that can conceal ordinary typing mistakes.
 Normalization: retain complete tokenizable entries; normalize apostrophes,
 casefold, deduplicate, omit redundant possessives, sort, UTF-8 with LF.
 Compatibility entries retained from the previous SCOWL list: kiev, reactance, trabecula.
 Previous source: https://github.com/ArmiKorhonen/SCOWL-wordlist
-Generated entries: 92290
-Generated SHA-256: 281b634c488494e60f06a40cadb702f04e6463b125722fe54ca514768ecbe25d
+Generated entries: 93196
+Generated SHA-256: 569f22d800cb522f51f1cd8733bd08b1acc3fbb2a7455b6c2526d1de5d0d9ab2
 
 Input files and SHA-256:
 https://raw.githubusercontent.com/en-wl/wordlist-diff/rel-2026.02.25/en_US.txt
@@ -25,6 +29,14 @@ https://raw.githubusercontent.com/en-wl/wordlist-diff/rel-2026.02.25/en_CA.txt
   905b1b6b0a98fcb3701c9c59290a090a4d6ab9127809017fefacbe9c2c6f15a4
 https://raw.githubusercontent.com/en-wl/wordlist-diff/rel-2026.02.25/en_AU.txt
   d115ebf51c6dcd819c8624019b762c59e185a5c875b97247e5ad2d3d8efe6c1d
+https://raw.githubusercontent.com/en-wl/wordlist-diff/rel-2026.02.25/en_US-large.txt
+  fa1f9a1382df724be887d3a5d2d743095e6f33fc0949ebb22415c1554bb42fa7
+https://raw.githubusercontent.com/en-wl/wordlist-diff/rel-2026.02.25/en_GB-large.txt
+  cde5031d8719181cb03c045c4af1e7c20052e9afe09118c5a5e616beed95ea61
+https://raw.githubusercontent.com/en-wl/wordlist-diff/rel-2026.02.25/en_CA-large.txt
+  745afe309e19ec770de54e63838db3e787030c4cdd254537414de8f2db0c176a
+https://raw.githubusercontent.com/en-wl/wordlist-diff/rel-2026.02.25/en_AU-large.txt
+  d233225d5087f2299ae44efac933d3f00b74a5dffb6453528bdd3ef7cd71be99
 https://raw.githubusercontent.com/en-wl/wordlist-diff/rel-2026.02.25/Copyright
   090575a131b4260926c7a6b30a90aca0f5db5fbb5c46778e0c5855227bf6ebc3
 

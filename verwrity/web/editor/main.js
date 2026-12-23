@@ -201,7 +201,6 @@ function setWikiPages(pages) {
 const spelling = root && liveSpelling(editor, sceneId, getText, setAnnotations);
 
 function renderSpellingAnnotations() {
-  spelling?.setEnabled(annotationOptions.spelling.enabled);
   editor.view.dispatch(editor.state.tr.setMeta(annotationPluginKey, annotationOptions.spelling));
 }
 
@@ -223,8 +222,8 @@ function setAnnotationOptions(feature, options) {
 
 window.verwrityEditor = {
   getText,
-  getContextTarget: (x, y) => contextTarget(editor, root, x, y,
-    () => editor.isEditable && !typewriterMode),
+  getContextTarget: (x, y, markedWord) => contextTarget(editor, root, x, y,
+    () => editor.isEditable && !typewriterMode, markedWord),
   captureClipboardTarget: (x, y) => {
     const view = editor.view;
     const { doc, selection } = view.state;

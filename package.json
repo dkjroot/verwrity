@@ -17,7 +17,7 @@
     "test:workspace-layout": "node tests/browser/workspace-layout.cjs && node tests/browser/workspace-navigation.cjs",
     "test:gym": "node tests/browser/gym-catalogue.cjs && node tests/browser/gym.cjs && node tests/browser/gym-mac.cjs && node tests/browser/gym-bridges.cjs && node tests/browser/gym-catalogue-pages.cjs && node tests/browser/gym-arcade.cjs && node tests/browser/gym-plot.cjs && node tests/browser/gym-galaxy.cjs && node tests/browser/gym-atmosphere.cjs && node tests/browser/gym-boss.cjs && node tests/browser/gym-regions.cjs && node tests/browser/gym-library.cjs && node tests/browser/gym-story.cjs && node tests/browser/gym-vortex.cjs && node tests/browser/gym-workshop.cjs && node tests/browser/gym-homeward.cjs && node tests/browser/gym-nemesis.cjs && node tests/browser/gym-expeditions.cjs && node tests/browser/gym-chain.cjs && node tests/browser/gym-fleet.cjs && node tests/browser/gym-depth.cjs && node tests/browser/gym-orbits.cjs && node tests/browser/gym-descent.cjs && node tests/browser/gym-audio.cjs && node tests/browser/gym-g11.cjs",
     "test:speed-reader": "node tests/browser/speed-reader.cjs",
-    "test:annotations": "node tests/browser/annotations.cjs && node tests/browser/live-spelling.cjs",
+    "test:annotations": "node tests/browser/annotations.cjs && node tests/browser/live-spelling.cjs && node tests/browser/spelling-menu.cjs",
     "test:annotation-tooltips": "node tests/browser/annotation-tooltips.cjs",
     "test:comments": "node tests/browser/comments.cjs",
     "test:project-files": "node tests/browser/project-files.cjs",
