@@ -1,4 +1,4 @@
-import { desk, ui, project, status, node, btn, field, panel, group, closeSide } from "./study-ui.js";
+import { desk, ui, project, status, node, btn, field, choice, panel, group, closeSide } from "./study-ui.js";
 
 export const data = {};
 export const local = { missing: [] };
@@ -81,7 +81,9 @@ export function edit(title, record, fields, apply, extra = []) {
   const form = node("form");
   const draft = {...record};
   for (const [key, text, type] of fields) {
-    const label = field(text, draft[key], type, value => { draft[key] = value; });
+    const update=value=>{draft[key]=value;};
+    const label = Array.isArray(type)?choice(text,[["","Choose…"],...type],draft[key]||"",update):field(text,draft[key],type,update);
+    if(type==="number"){label.lastChild.min=0;label.lastChild.step="any";if(text.includes("%"))label.lastChild.max=100;}
     if (key === "title") label.lastChild.required = true;
     form.append(label);
   }
@@ -97,7 +99,7 @@ export function edit(title, record, fields, apply, extra = []) {
     changed();
   };
   panel(title, form);
-  form.querySelector("input,textarea")?.focus();
+  form.querySelector("input,textarea,select")?.focus();
 }
 export function byId(entries, key) { return entries.find(entry => entry.id === key); }
 export function drop(entries, entry) {

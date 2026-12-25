@@ -19,9 +19,8 @@ function enable(on) {
 }
 enable(desk.dataset.enabled === "1");
 window.addEventListener("verwrity-project-features-changed", event => enable(!!event.detail.study_mode));
-pages.set("Today", () => {
-  main.append(heading("Today", btn("Planning", planning)), node("p", "Open your planning grid, current notes or mind map."));
-});
+import { today } from "./study-course.js";
+pages.set("Today",today);
 
 pages.set("Read", read);
 pages.set("Write", write);
