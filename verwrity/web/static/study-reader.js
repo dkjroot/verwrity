@@ -129,6 +129,7 @@ export async function reader(item, markId, requested, carry=[]) {
   }
   if (epoch!==ui.epoch) return;
   loading.remove();
+  ui.resume("Read",item.id);
   sessionStorage.setItem(key,index);
   const part={page:index,label:page.label||"",crop:page.crop||null,rotation:page.rotation||0,rects:[],text:""};
   const root=node("div","",page.image?"study-image":"study-text prose");

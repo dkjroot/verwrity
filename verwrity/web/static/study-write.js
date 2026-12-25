@@ -96,6 +96,7 @@ export function write(key,position={}) {
       ...data.essays.map(e=>btn(e.title+"\n"+(e.question||""),()=>go("Write",e.id),"entry")));
     return;
   }
+  ui.resume("Write",essay.id);
   if(position.outline)return ui.outline(essay);
   const editor=node("textarea");
   editor.value=essay.text;

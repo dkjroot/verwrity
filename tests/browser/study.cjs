@@ -150,6 +150,18 @@ const { chromium } = require("playwright");
     await fill("Weight (%)","40");
     await click("Apply");
     await desk.getByText(/100% unmarked/).waitFor();
+    await click("Plan backwards");
+    await fill("Daily minutes","30");
+    await click("Preview dates");
+    await desk.getByText(/270 min will not fit/).waitFor();
+    await fill("Daily minutes","120");
+    await click("Preview dates");
+    await desk.getByText("Fits available time.").waitFor();
+    await click("Apply plan");
+    await desk.getByText("Next task").waitFor();
+    await desk.locator("main .entry").filter({hasText:"Research ·"}).first().click();
+    await page.locator("#planning").getByText("Contingency",{exact:true}).first().waitFor();
+    await click("Close planning",page.locator("#planning"));
     // Journey
     assert.deepEqual(errors,[]);
     console.log("PASS: Study workspace, navigation and project recovery.");
