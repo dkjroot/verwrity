@@ -119,6 +119,15 @@ def page(identity, index):
         return {"error": "Page unavailable. Check the original, format, password protection and reader dependencies."}, 400
 
 
+@study.post("/study/submission")
+def submission():
+    from verwrity.project.submission import word_document
+    workspace()
+    data = request.get_json()
+    return send_file(word_document(data["title"],data["body"],data["notes"],data["references"]),
+                     download_name="Submission.docx",as_attachment=True)
+
+
 @study.post("/study/references")
 def references():
     from verwrity.project import references as refs

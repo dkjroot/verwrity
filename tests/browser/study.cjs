@@ -124,6 +124,14 @@ const { chromium } = require("playwright");
     await click("Close ×");
     await click("Return to draft");
     assert.doesNotMatch(await draft.inputValue(),/Test the baseline/);
+    await click("Review");
+    await click("Check and export");
+    const fileReady=page.waitForEvent("download");
+    await click("Word document");
+    assert.equal((await fileReady).suggestedFilename(),"Submission.docx");
+    await desk.getByText("Submitted copies",{exact:true}).click();
+    await click("Keep dated snapshot");
+    await draft.waitFor();
     // Journey
     assert.deepEqual(errors,[]);
     console.log("PASS: Study workspace, navigation and project recovery.");

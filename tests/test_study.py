@@ -14,6 +14,19 @@ from verwrity.web.app import create_app
 
 
 class Study(TestCase):
+    def test_anonymous_submission_with_footnote(self):
+        from docx import Document
+        binary = self.client.post("/study/submission",headers=self.headers,json={
+            "title":"Question","body":"## Part one\n"+"A line\n"*100+"Quotation\ufff91\ufffb",
+            "notes":["Example (2022), 45."],"references":["Example"],"private":"never include me"}).data
+        doc = Document(BytesIO(binary))
+        self.assertEqual(doc.paragraphs[1].style.name,"Heading 1")
+        self.assertFalse(doc.core_properties.author)
+        with ZipFile(BytesIO(binary)) as docx:
+            self.assertIn(b"footnoteReference",docx.read("word/document.xml"))
+            self.assertIn(b"Example (2022)",docx.read("word/footnotes1.xml"))
+            self.assertNotIn(b"never include me",b"".join(docx.read(k) for k in docx.namelist()))
+
     def test_references(self):
         from verwrity.project.references import format_citations, parse_records, exchange
         examples = [{"id":str(uuid4()),"author":"Smith, Jane","title":title,"year":"2021",

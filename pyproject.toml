@@ -9,7 +9,7 @@ description = "A Python-first writing and story-development environment."
 license = "GPL-3.0-only"
 license-files = ["license.txt", "THIRD_PARTY_NOTICES.txt", "third_party/*.txt"]
 requires-python = ">=3.11"
-dependencies = ["Flask>=3.1,<4", "pypdfium2>=5.16,<6", "Pillow>=11.3,<13", "citeproc-py>=0.13.2,<0.14", "citeproc-py-styles==0.2.0", "rispy>=0.10,<0.11", "bibtexparser>=1.4,<2"]
+dependencies = ["Flask>=3.1,<4", "pypdfium2>=5.16,<6", "Pillow>=11.3,<13", "citeproc-py>=0.13.2,<0.14", "citeproc-py-styles==0.2.0", "rispy>=0.10,<0.11", "bibtexparser>=1.4,<2", "python-docx>=1.2,<2"]
 
 [project.optional-dependencies]
 local-tts = ["kokoro-onnx>=0.6,<1", "soundfile>=0.12,<1", "onnxruntime>=1.17,<2"]
