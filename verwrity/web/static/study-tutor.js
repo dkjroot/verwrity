@@ -1,7 +1,7 @@
 import { ui, side, leave, panel, group, field, btn, node, status, choice, id, run } from "./study-ui.js";
 import { api, data, changed, details, byId } from "./study-data.js";
 
-export async function askTutor(mode, question, material, host) {
+export async function askTutor(mode, question, material, host, signal) {
   if (data.settings.noAI) throw new Error("Tutor switched off in Today.");
   const model = await api("/tutor");
   if (!model.model) throw new Error("Choose a language model in Settings → AI Models.");
@@ -13,6 +13,8 @@ export async function askTutor(mode, question, material, host) {
     if(!consent || !host.isConnected)return;
   }
   const controller=new AbortController();
+  if(signal?.aborted)return;
+  signal?.addEventListener("abort",()=>controller.abort(),{once:true});
   leave.add(()=>controller.abort());
   const stop=btn("Stop waiting",()=>controller.abort());
   host.replaceChildren(node("p","Thinking · "+model.model),stop);

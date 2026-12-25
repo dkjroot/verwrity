@@ -231,6 +231,8 @@ def transcribe_audio():
     try:
         _ai_stage("checking provider configuration and audio consent")
         provider = current_app.extensions["stt_registry"].get(configured["provider"])
+        if request.headers.get("X-Verwrity-Local-Only") and provider.is_remote(configured):
+            return jsonify(error="Choose local transcription in AI Models."), 403
         provider.validate(configured)
         if provider.is_remote(configured) and configured["remote_consent_endpoint"] != configured["endpoint"]:
             return jsonify({"error": "Online audio transcription requires consent for this exact endpoint in AI Models."}), 403
@@ -316,6 +318,8 @@ def read_llm_answer_aloud():
     configured = _settings().load(_user_id())["tts"]
     try:
         provider = current_app.extensions["tts_registry"].get(configured["provider"])
+        if request.headers.get("X-Verwrity-Local-Only") and provider.is_remote:
+            return jsonify(error="Choose a local voice in AI Models."), 403
         if provider.is_remote and not configured["remote_consent"]:
             return jsonify({"error": "Remote text-to-speech is not enabled. Acknowledge the provider's data disclosure in AI Models first."}), 403
         options, configuration = provider.prepare(configured)

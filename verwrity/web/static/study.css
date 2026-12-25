@@ -73,3 +73,5 @@
 #study .study-steps li { background:var(--tint); padding:12px; border-radius:8px; }
 #study .study-steps li+li { margin-top:27px; }
 #study .study-steps li+li:before { content:"↓"; display:block; color:var(--accent); margin:-38px 0 12px; }
+
+#study .study-concept { border:1px solid var(--line); padding:8px 12px; border-radius:8px; background:var(--tint); }
