@@ -79,7 +79,8 @@ export const cluster=key=>data.essays.flatMap(e=>e.clusters||[]).find(c=>c.ref==
 export const parts=key=>cluster(key)?.parts||[{key}];
 export async function format(e){
   const records=new Map(),groups=[],positions=[],inline=[],footnotes=[];
-  citations(e.text).forEach((m,i)=>{
+  const matches=citations(e.text);
+  matches.forEach((m,i)=>{
     const group=[];
     for(const p of parts(m[1])){
       const {source,mark}=resolve(p.key);
@@ -93,7 +94,7 @@ export async function format(e){
   });
   const r=await references({action:"format",style:e.style,locale:e.locale,records:[...records.values()],groups});
   r.inline.forEach((text,i)=>{
-    const pos=positions[i], first=groups[i][0], c=cluster(citations(e.text)[pos][1]);
+    const pos=positions[i], first=groups[i][0], c=cluster(matches[pos][1]);
     if(r.notes){footnotes.push(text);inline[pos]="["+footnotes.length+"]";}
     else if(c?.prose){
       const author=records.get(first.id).author?.split("\n")[0].split(",")[0].replace(/[{}]/g,"");

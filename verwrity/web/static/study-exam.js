@@ -91,7 +91,7 @@ function sit(a){
       if(a.breaks>=allowance)a.paused=false;
     }
     const q=e.questions[a.index];
-    a.spent[q.id]=(a.spent[q.id]||0)+Math.max(0,a.elapsed+delta-Math.max(a.elapsed,reading));
+    a.spent[q.id]=(a.spent[q.id]||0)+Math.max(0,Math.min(total,a.elapsed+delta)-Math.max(a.elapsed,reading));
     a.elapsed+=delta;
     if(a.elapsed>=total)return finish("Time up");
     const read=a.elapsed<reading;

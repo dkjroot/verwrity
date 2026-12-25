@@ -14,6 +14,65 @@ from verwrity.web.app import create_app
 
 
 class Study(TestCase):
+    def test_figure_contains_only_the_selected_area(self):
+        from PIL import Image
+        raw = BytesIO()
+        Image.new("RGB",(100,200),"orange").save(raw,"PNG")
+        source = self.add(raw.getvalue(),"diagram.png")
+        mark = dict(id=str(uuid4()),source=source["id"],hash=source["hash"],
+                    parts=[dict(page=0,text="",region=True,rects=[[0.1,0.1,0.5,0.2]])])
+        self.save(dict(sources=[source],marks=[mark]))
+        binary = self.client.post("/study/submission",headers=self.headers,json={
+            "title":"Test","body":"A figure","notes":[],"references":[],"figures":{"0":mark["id"]}}).data
+        with ZipFile(BytesIO(binary)) as docx:
+            with Image.open(BytesIO(docx.read("word/media/image1.png"))) as image:
+                self.assertEqual(image.size,(50,40))
+
+    def test_interrupted_storage_new_edition_and_no_ai(self):
+        from unittest.mock import patch
+        from verwrity.project.sources import store_original
+        from verwrity.domain.study import read_study
+        papers = self.root / "storage"
+        with patch("verwrity.project.sources.os.fsync",side_effect=OSError("disk full")):
+            with self.assertRaises(OSError):
+                store_original(papers,BytesIO(b"interrupted"))
+        self.assertEqual(list(papers.iterdir()),[])
+        first,second = self.add(b"first"),self.add(b"second")
+        self.assertNotEqual(first["hash"],second["hash"])
+        self.save({"sources":[first,second],"settings":{"noAI":True}})
+        self.assertEqual(self.client.get("/study/tutor",headers=self.headers).status_code,403)
+        with self.assertRaises(ValueError):
+            read_study({"sources":[second],"marks":[dict(id=str(uuid4()),source=second["id"],
+                        hash=first["hash"],parts=[dict(page=0,text="first",rects=[])])]})
+        for collection in ["sessions","sittings","essays"]:
+            with self.assertRaises(ValueError):
+                read_study({collection:[dict(id=str(uuid4()),title="Malformed")]})
+
+    def test_lost_original_relink_and_partial_portable(self):
+        item = self.add(b"notes")
+        self.save({"sources":[item]})
+        (self.root / "local-user" / ".study-files" / item["hash"]).unlink()
+        self.assertEqual(self.client.get("/study",headers=self.headers).json["missing"],[item["hash"]])
+        req = self.client.post("/project/save",headers={"Accept":"application/json"})
+        self.assertEqual(req.status_code,400)
+        response = self.client.post("/project/save",data={"omit":"1"})
+        self.addCleanup(response.close)
+        self.assertEqual(import_project(response.data).study["sources"],[item])
+        self.add(b"notes")
+        self.assertFalse(self.client.get("/study",headers=self.headers).json["missing"])
+
+    def test_bad_source_inventory_does_not_activate_project(self):
+        from verwrity.project.archive import export_project
+        record = self.add(b"paper")
+        self.save({"sources":[record]})
+        raw = export_project(self.store.get())[1]
+        for bad in ["other.json","sources/"+record["hash"],"sources/"+("0"*64)]:
+            out = BytesIO(raw)
+            with ZipFile(out,"a") as z:
+                z.writestr(bad,b"other")
+            with self.assertRaises(ValueError):
+                import_project(out.getvalue())
+
     def test_anonymous_submission_with_footnote(self):
         from docx import Document
         binary = self.client.post("/study/submission",headers=self.headers,json={
@@ -99,6 +158,10 @@ class Study(TestCase):
         project = StoryProject.demo()
         project.features = ProjectFeatures(True, True)
         self.app = create_app(ProjectStore(project))
+        from verwrity.ai.settings import UserAISettings
+        from verwrity.project.preferences import UserPreferences
+        self.app.extensions["ai_settings"] = UserAISettings(self.root)
+        self.app.extensions["user_preferences"] = UserPreferences(self.root)
         self.app.config.update(TESTING=True, PROJECT_DRAFT_ROOT=self.root / "drafts",
                                PROJECT_LIBRARY=ProjectLibrary(self.root))
         self.client = self.app.test_client()

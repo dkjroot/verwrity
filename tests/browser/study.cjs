@@ -2,6 +2,7 @@ const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
 
 (async () => {
+  const offline=process.argv.includes("--without-ai");
   const browser = await chromium.launch({headless:true});
   const page = await browser.newPage({viewport:{width:1366,height:768}});
   const url = process.env.VERWRITY_TEST_URL || "http://127.0.0.1:8765";
@@ -29,6 +30,11 @@ const { chromium } = require("playwright");
     await page.getByText(/Features saved/).waitFor();
     await click("Close",page.locator("#project-features-dialog"));
     await page.click("[data-study-open]");
+    if(offline){
+      await desk.getByText("Study settings",{exact:true}).click();
+      await desk.getByLabel("Study tutor").selectOption("Off");
+      await page.route("**/study/tutor",r=>{errors.push("Tutor contacted");return r.abort();});
+    }
     await click("Planning");
     await click("Close planning",page.locator("#planning"));
     await page.keyboard.press("Control+k");
@@ -65,24 +71,28 @@ const { chromium } = require("playwright");
     await desk.locator(".study-box").first().waitFor();
     assert.match(await desk.locator("aside").innerText(),/Same words/);
     await shot("study-read");
-    await page.route("**/study/tutor",route=>route.fulfill({json:route.request().method()==="GET"?
-      {model:"demo",remote:false,endpoint:"http://localhost"}:
-      {answer:"Compare both groups",quote:"Same words",steps:["Before","After"],check:"What changed?"}}));
-    await click("Explain");
-    await click("Ask tutor");
-    await desk.getByText("Compare both groups").waitFor();
-    await click("Make editable mind map");
-    await page.locator("#planning .plan-concept").first().waitFor();
-    await click("Close planning",page.locator("#planning"));
-    await click("Keep with notes");
-    await page.unroute("**/study/tutor");
+    if(!offline){
+      await page.route("**/study/tutor",route=>route.fulfill({json:route.request().method()==="GET"?
+        {model:"demo",remote:false,endpoint:"http://localhost"}:
+        {answer:"Compare both groups",quote:"Same words",steps:["Before","After"],check:"What changed?"}}));
+      await click("Explain");
+      await click("Ask tutor");
+      await desk.getByText("Compare both groups").waitFor();
+      await click("Make editable mind map");
+      await page.locator("#planning .plan-concept").first().waitFor();
+      await click("Close planning",page.locator("#planning"));
+      await click("Keep with notes");
+      await page.unroute("**/study/tutor");
+    }
     const pin = desk.locator(".study-box").first();
     const y = await pin.evaluate(n=>n.style.top);
     await click("+");
     assert.equal(await pin.evaluate(n=>n.style.top),y);
     await click("Close ×");
-    await click("›");
+    await page.keyboard.press("ArrowRight");
+    await page.waitForFunction(()=>document.querySelector("#study .study-page-number input")?.value==="2");
     await desk.locator(".study-image span").first().waitFor();
+    assert.match(await desk.locator(".study-image").innerText(),/Final/);
     await click("Marks · 1");
     await desk.locator("aside .entry").first().click();
     await pin.waitFor();
@@ -198,10 +208,52 @@ const { chromium } = require("playwright");
     await fill("Content · Full","RR = A / B unless B = 0");
     await desk.getByLabel("Keep intact").selectOption("Locked");
     await click("Keep block");
+    const blocks=[
+      ["Random allocation","Allocate participants to groups by chance. This balances measured and unmeasured differences on average. A small sample can still have a large imbalance."],
+      ["Allocation concealment","Can the recruiter predict which group a participant will enter? A concealed sequence protects the decision to enrol."],
+      ["Blinding","Who knew the allocation after enrolment? Participants, assessors and analysts can each be blinded separately."],
+      ["Comparison group","Write down what happened to the comparison group. Usual care, a placebo and no intervention answer different questions."],
+      ["Baseline risk","Compare both groups before the programme. Check whether participants had different starting points or opportunities to improve."],
+      ["Confounding","Sketch a common cause of both exposure and outcome. Ask whether the suggested adjustment controls that path."],
+      ["Measurement","Define the outcome, the time point and the instrument. Check whether both groups were measured the same way."],
+      ["Attrition","How many people left each group and why? Consider whether the unobserved outcomes might differ from the recorded outcomes."],
+      ["Absolute difference","Subtract the comparison risk from the intervention risk. Give the units and follow-up period. A change from 10% to 8% is two percentage points."],
+      ["Uncertainty","Which effects are compatible with the interval? Distinguish an imprecise estimate from evidence of a negligible effect."],
+      ["Generalisability","Compare the study population with the people the conclusion concerns. Check setting, eligibility and follow-up."],
+      ["Exam check","Answer the question, name the design, explain the mechanism and give one limitation that could change the interpretation."]
+    ];
+    for(const [title,value] of blocks){
+      await click("+ Block");
+      await fill("Heading or prompt",title);
+      await fill("Content · Full",value);
+      await click("Keep block");
+    }
     await desk.getByLabel("Version",{exact:true}).selectOption("One side");
     await click("Preview sheet");
     await desk.getByText(/1 content page/).waitFor();
+    assert.equal(await desk.locator(".study-col").count(),2);
     assert.match(await desk.locator(".study-paper").innerText(),/unless B = 0/);
+    // Capture just the print document and use Chromium's print engine.
+    await page.evaluate(()=>{
+      const create=document.createElement.bind(document);
+      document.createElement=(tag,...args)=>{
+        const el=create(tag,...args);
+        if(tag==="iframe")new MutationObserver((_,observer)=>{
+          if(el.isConnected){
+            observer.disconnect();
+            el.contentWindow.print=()=>{window.printSheet=el.contentDocument.documentElement.outerHTML;};
+          }
+        }).observe(document.body,{childList:true});
+        return el;
+      };
+    });
+    await click("Print / PDF");
+    await page.waitForFunction(()=>window.printSheet);
+    const print=await browser.newPage();
+    await print.setContent(await page.evaluate(()=>window.printSheet));
+    const renderedPdf=await print.pdf({preferCSSPageSize:true,path:".test-runtime/study-sheet.pdf"});
+    assert.equal(renderedPdf.toString("latin1").match(/\/Type\s*\/Page\b/g).length,1);
+    await print.close();
     await click("Hide answers");
     assert.doesNotMatch(await desk.locator(".study-paper").innerText(),/unless B = 0/);
     await click("Revise");
@@ -257,9 +309,15 @@ const { chromium } = require("playwright");
     await click("Options");
     await click("Skip");
     await desk.getByText("Session complete.").waitFor();
+    await click("Write");
+    await desk.locator("main .entry").first().click();
+    await draft.fill("Test [[Project notes|Wiki link]]");
+    await desk.locator(".study-wiki button").first().click();
+    await desk.waitFor({state:"hidden"});
+    assert.match(await page.locator("[data-wiki-current-page]").innerText(),/Project notes/);
     // Journey
     assert.deepEqual(errors,[]);
-    console.log("PASS: Study workspace, navigation and project recovery.");
+    console.log("PASS: Study workspace, navigation and project recovery · "+(offline?"tutor off":"simulated tutor"));
   } catch(error) {
     await shot("study-failed");
     throw error;

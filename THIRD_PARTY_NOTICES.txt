@@ -179,6 +179,17 @@ Additional observed optional-STT dependencies (installed separately)
   supported optional extra. Preserve native component notices, such as ONNX
   Runtime's ThirdPartyNotices.txt and NumPy's wheel-specific licenses.
 
+Study dependencies installed separately
+  pypdfium2 (BSD-3-Clause / Apache-2.0), PDFium and native third-party
+    components: retain the full notices included with the installed wheel.
+  Pillow: MIT-CMU. python-docx: MIT. lxml: BSD-3-Clause.
+  citeproc-py: BSD-2-Clause-Views. citeproc-py-styles package: MIT.
+    Individual Citation Style Language styles and locales have their own
+    attribution and licence information. See the installed CSL files and
+    https://github.com/citation-style-language/styles
+  rispy: MIT. bibtexparser 1.x: LGPLv3 or BSD. pyparsing: MIT.
+  Sources and project links: https://pypi.org/ and package metadata.
+
 Distribution scope
   This review covers the current source checkout, bundled browser dependencies,
   bundled dictionaries, and identified optional integrations. Model weights and

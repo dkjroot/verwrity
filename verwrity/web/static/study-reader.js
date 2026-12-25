@@ -1,8 +1,14 @@
 import { main, side, ui, leave, node, heading, group, btn, panel, status, go, project, id, field, choice, run, closeSide } from "./study-ui.js";
 import { data, api, changed, byId } from "./study-data.js";
-import { sourceMenu } from "./study-library.js";
+import { sourceMenu, searchLibrary } from "./study-library.js";
 
-const purposes = ["Key point","Supports","Challenges","Definition","Unclear","Quotation"];
+const purposes = ["★ Key point","✓ Supports","↯ Challenges","≡ Definition","? Unclear","“ ” Quotation"];
+export const purposeNames=()=>data.settings.purposes||purposes;
+export function purposeSettings(){
+  const names=purposeNames().slice();
+  panel("Highlight purposes",...names.map((name,i)=>field("Purpose "+(i+1),name,"text",v=>names[i]=v.trim()||purposes[i])),
+    btn("Keep names",()=>{data.settings.purposes=names;changed();closeSide();}));
+}
 const pigments = ["#ffcf49","#34bb97","#ff716d","#6cabff","#c38bff","#ff9847"];
 export const fragments = mark => mark.parts || [];
 export const atPage = (item, part) => part.label || (item.file.toLowerCase().endsWith(".pdf") ? "PDF " : "Page ") + (part.page+1);
@@ -112,7 +118,9 @@ async function ocr(img, coords, input) {
 export async function reader(item, markId, requested, carry=[]) {
   const saved = byId(data.marks, markId);
   const key = "study-page:"+project+":"+item.id;
-  const index = requested ?? saved?.parts[0].page ?? Number(sessionStorage.getItem(key)||0);
+  let last=0;
+  try {last=Number(sessionStorage.getItem(key)||0);} catch {}
+  const index = requested ?? saved?.parts[0].page ?? last;
   const epoch = ui.epoch;
   const controller = new AbortController();
   leave.add(()=>controller.abort());
@@ -130,13 +138,23 @@ export async function reader(item, markId, requested, carry=[]) {
   if (epoch!==ui.epoch) return;
   loading.remove();
   ui.resume("Read",item.id);
-  sessionStorage.setItem(key,index);
+  try {sessionStorage.setItem(key,index);} catch {}
   const part={page:index,label:page.label||"",crop:page.crop||null,rotation:page.rotation||0,rects:[],text:""};
   const root=node("div","",page.image?"study-image":"study-text prose");
   const area=node("div","","study-scroll");
   area.append(root);
   let selection, zoom=100;
   const nav = n => go("Read",item.id,null,n,carry);
+  const turn=e=>{
+    if(!side.hidden||!main.closest("dialog")?.open||e.target.closest("input,textarea,select")||e.altKey||e.ctrlKey||e.metaKey)return;
+    if(e.key==="ArrowLeft"&&index>0){e.preventDefault();nav(index-1);}
+    if(e.key==="ArrowRight"&&index+1<page.count){e.preventDefault();nav(index+1);}
+  };
+  const desk=main.closest("dialog");
+  desk.addEventListener("keydown",turn);
+  leave.add(()=>desk.removeEventListener("keydown",turn));
+  const scrollKey=key+":"+index;
+  area.onscroll=()=>{try{sessionStorage.setItem(scrollKey,area.scrollTop);}catch{}};
   const jump=field("Page",index+1,"number");
   jump.lastChild.min=1;
   jump.lastChild.max=page.count;
@@ -152,7 +170,7 @@ export async function reader(item, markId, requested, carry=[]) {
   const marks=data.marks.filter(m=>m.source===item.id);
   const bar=group(previous,jump,node("span","of "+page.count),next,btn("−",()=>changeZoom(-20)),btn("+",()=>changeZoom(20)),
     btn("Find",()=>find()),btn("Marks · "+marks.length,()=>panel("Saved passages",
-      ...marks.flatMap(m=>m.parts.map(p=>btn(atPage(item,p)+" · "+(m.quote||m.locator),()=>go("Read",item.id,m.id,p.page),"entry"))))));
+      ...marks.flatMap(m=>m.parts.map(p=>btn(purposeNames()[m.purpose||0]+" · "+atPage(item,p)+" · "+(m.quote||m.locator),()=>go("Read",item.id,m.id,p.page),"entry"))))));
   jump.className="study-page-number";
   if (page.outline?.length) bar.append(btn("Contents",()=>panel("Contents",
     ...page.outline.map(([name,n])=>btn(name,()=>nav(n),"entry")))));
@@ -167,7 +185,7 @@ export async function reader(item, markId, requested, carry=[]) {
   function find() {
     const q=field("Words on this page","","search");
     const result=node("p");
-    panel("Find",q,result);
+    panel("Find",q,result,btn("Search whole document",()=>searchLibrary([item],q.lastChild.value)));
     q.lastChild.oninput=()=>{
       const text=q.lastChild.value.toLowerCase();
       const elements=page.image?[...root.querySelectorAll("span")]:[root];
@@ -182,7 +200,7 @@ export async function reader(item, markId, requested, carry=[]) {
     actions.replaceChildren(btn(selection?"Keep passage":"Bookmark",()=>keep(selection||part),"primary"));
     if (page.image) actions.append(btn("Mark region",()=>drawRegion(root,part,p=>keep(p))));
     if (selection && !next.disabled) actions.append(btn("Continue on next page",()=>go("Read",item.id,null,index+1,[...carry,selection])));
-    if (selection && ui.explain) actions.append(btn("Explain",()=>ui.explain(item,selection,page.text)));
+    if (selection && ui.explain && !data.settings.noAI) actions.append(btn("Explain",()=>ui.explain(item,selection,page.text)));
     if (ui.moreReading) ui.moreReading(actions,item,selection);
   }
   function select() {
@@ -197,7 +215,7 @@ export async function reader(item, markId, requested, carry=[]) {
     const locator=field("Printed page, section or figure",parts.map(f=>atPage(item,f)).join(" – "));
     const transcribe=field("Transcription · check against the image","","area");
     let purpose=0;
-    const purposeField=choice("Purpose",purposes.map((t,i)=>[i,t]),0,v=>{purpose=+v;});
+    const purposeField=choice("Purpose",purposeNames().map((t,i)=>[i,t]),0,v=>{purpose=+v;});
     const quote=parts.map(f=>f.text.trim()).join(" ").trim();
     const note=field("My interpretation","","area");
     const save=btn("Save passage",()=>{
@@ -229,6 +247,9 @@ export async function reader(item, markId, requested, carry=[]) {
       }
     }
   }
+  if(!saved)requestAnimationFrame(()=>{
+    try{area.scrollTop=Number(sessionStorage.getItem(scrollKey)||0);}catch{}
+  });
   if(saved) {
     if (ui.evidence) ui.evidence(item,saved);
     else panel(saved.locator,node("blockquote",saved.quote||saved.transcription),node("p",saved.note));

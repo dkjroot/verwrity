@@ -17,13 +17,7 @@ import "./study-submit.js";
 import "./study-argument.js";
 import "./study-references.js";
 import { status } from "./study-ui.js";
-const launcher = document.querySelector("[data-study-open]");
-function enable(on) {
-  launcher.hidden = !on;
-  document.querySelector("[data-planning-open]").hidden = on;
-}
-enable(desk.dataset.enabled === "1");
-window.addEventListener("verwrity-project-features-changed", event => enable(!!event.detail.study_mode));
+import { appendWikiLinks } from "./wiki-rendering.js";
 import { today } from "./study-course.js";
 pages.set("Today",today);
 
@@ -31,7 +25,7 @@ pages.set("Read", read);
 pages.set("Write", write);
 import { revise } from "./study-recall.js";
 pages.set("Revise",revise);
-launcher.onclick = async () => {
+async function launch() {
   desk.showModal();
   try { await load(); } catch (error) { status(error.message, true); return; }
   if (!desk.open) return;
@@ -51,16 +45,49 @@ async function exit() {
   desk.close();
 }
 desk.querySelector("#study-exit").onclick = exit;
-window.addEventListener("verwrity-study-reference", async event => {
-  if (launcher.hidden || ui.locked) return;
+window.verwrityDismissStudy = exit;
+// Keep links outside the editable value so typing, selection and undo stay native.
+const links=node("div","","study-row study-wiki");
+function refreshLinks(event){
+  const input=event.target;
+  if(ui.locked||!input.matches("textarea,input[type=text]"))return;
+  links.remove();
+  const keys=[...new Set(input.value.match(/\[\[[^\]\n]+\]\]/g))];
+  if(!keys.length)return;
+  links.replaceChildren();
+  appendWikiLinks(links,keys.join(" "),window.verwrityWiki.pageNames());
+  (input.closest("label")||input).after(links);
+}
+desk.addEventListener("focusin",refreshLinks);
+desk.addEventListener("input",refreshLinks);
+desk.addEventListener("click",async event=>{
+  const link=event.target.closest("[data-wiki-page-id], [data-wiki-create-title]");
+  if(!link||ui.locked)return;
+  const {wikiPageId,wikiCreateTitle}=link.dataset;
+  if(wikiCreateTitle&&!await window.verwrityDialog.confirm("Create “"+wikiCreateTitle+"” in the wiki?",{acceptLabel:"Create"}))return;
+  if(!await window.verwrityWiki.canNavigate())return;
+  await exit();
+  if(desk.open)return;
+  const wiki=document.querySelector("#wiki-panel");
+  if(wiki.hidden)document.querySelector('[data-panel-toggle="wiki"]').click();
+  if(wikiPageId)await window.verwrityWiki.open(wikiPageId);
+  else {
+    const form=wiki.querySelector("[data-wiki-create-form]");
+    form.elements.title.value=wikiCreateTitle;
+    form.requestSubmit();
+  }
+  wiki.scrollIntoView({block:"nearest"});
+});
+export async function showStudy(ref) {
+  if (ui.locked) return;
   if (document.querySelector("#planning").open) {
     if (!await window.verwritySavePlans()) return;
     document.querySelector("#planning").close();
     ui.returnPlanning = true;
   }
-  if (!desk.open) await launcher.onclick();
-  await visit(event.detail);
-});
+  if (!desk.open) await launch();
+  if (ref && !ui.locked && desk.open) await visit(ref);
+}
 desk.addEventListener("close", () => {
   if (ui.returnPlanning) { ui.returnPlanning=false; planning(); }
 });

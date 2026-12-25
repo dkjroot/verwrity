@@ -12,7 +12,7 @@ export function printOnly(content,css=""){
   doc.head.append(node("style","@page {size:A4;margin:22mm; @bottom-center {content:counter(page)}} body{margin:0;font:12pt/1.55 Georgia,serif;overflow-wrap:anywhere} p{white-space:pre-wrap} h1,h2{break-after:avoid} "+css));
   doc.body.append(content.cloneNode(true));
   w.onafterprint=()=>setTimeout(()=>frame.remove(),200);
-  w.print();
+  Promise.all([...doc.images].map(img=>img.decode())).then(()=>w.print()).catch(()=>{frame.remove();status("Could not load a figure for printing.",true);});
 }
 const words=text=>text.trim().match(/\S+/g)?.length||0;
 function audit(e,result,focus){
@@ -70,7 +70,13 @@ function criteria(e,editor){
 async function review(e,editor){
   const original=e.text, result=await format(e);
   if(!editor.isConnected||original!==e.text)return;
-  const clean=original.replace(/[\ufff9\ufffb]/g,"");
+  const figures={};
+  const clean=original.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g,(_,name,alias)=>alias||name).replace(/[\ufff9\ufffb]/g,"").split("\n").map((line,n)=>line.replace(/^!figure\[([\w-]+)\] /,(_,key)=>{
+    const mark=resolve(key).mark;
+    if(!mark?.parts.some(p=>p.region))throw Error("Check the figure reference on line "+(n+1));
+    figures[n]=mark.id;
+    return "";
+  })).join("\n");
   function body(word=false){
     let index=0;
     return clean.replace(/\[@[\w-]+\]/g,()=>{
@@ -80,10 +86,23 @@ async function review(e,editor){
   }
   const paper=node("div","","sheet");
   paper.append(node("h1",e.title));
-  for(const line of body().split("\n"))paper.append(line.startsWith("## ")?node("h2",line.slice(3)):node("p",line));
+  for(const [n,line] of body().split("\n").entries()){
+    const paragraph=line.startsWith("## ")?node("h2",line.slice(3)):node("p",line);
+    if(figures[n]){
+      const image=node("img");
+      image.src="/study/figure/"+figures[n]+"?project="+project;
+      image.alt=line;
+      image.style.cssText="display:block;max-width:100%;max-height:185mm";
+      const fig=node("figure");
+      fig.style.breakInside="avoid";
+      fig.append(image,paragraph);paper.append(fig);
+      await image.decode();
+    }else paper.append(paragraph);
+  }
+  if(!editor.isConnected||original!==e.text)return;
   for(const [heading,lines] of [["Notes",result.footnotes.map((s,i)=>(i+1)+". "+s)],["References",result.bibliography]])
     if(lines.length)paper.append(node("h2",heading),...lines.map(s=>node("p",s)));
-  const payload={title:e.title,body:body(true),notes:result.footnotes,references:result.bibliography};
+  const payload={figures,title:e.title,body:body(true),notes:result.footnotes,references:result.bibliography};
   const output=[e.title,body(),...result.footnotes.map((s,i)=>(i+1)+". "+s),...result.bibliography].join("\n\n");
   const plain=clean.replace(/\[@[\w-]+\]/g,"").replace(/^## /gm,"");
   const focus=start=>go("Write",e.id,{start});

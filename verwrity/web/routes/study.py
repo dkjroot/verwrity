@@ -28,7 +28,8 @@ def root():
 @study.route("/study/tutor", methods=["GET", "POST"])
 def tutor():
     with PROJECT_LOCK:
-        workspace()
+        if workspace().study.get("settings",{}).get("noAI"):
+            return {"error":"Tutor switched off in Today."}, 403
     settings = current_app.extensions["ai_settings"].load(current_app.config["USER_ID"])["llm"]
     remote = not _is_loopback(settings["endpoint"])
     if request.method == "GET":
@@ -119,12 +120,39 @@ def page(identity, index):
         return {"error": "Page unavailable. Check the original, format, password protection and reader dependencies."}, 400
 
 
+def clipped_region(key):
+    from base64 import b64decode
+    from io import BytesIO
+    from PIL import Image
+    mark = next((m for m in workspace().study.get("marks",[]) if m["id"] == key), None)
+    part = next((p for p in mark["parts"] if p.get("region") and p["rects"]),None) if mark else None
+    if not part:
+        abort(404)
+    source,path = source_record(mark["source"])
+    page = read_page(source,path,part["page"])
+    x,y,w,h = part["rects"][0]
+    result = BytesIO()
+    with Image.open(BytesIO(b64decode(page["image"]))) as image:
+        # Encode just the visible pixels. Do not embed the full page or original metadata.
+        bounds = (round(max(0,x)*image.width),round(max(0,y)*image.height),
+                  round(min(1,x+w)*image.width),round(min(1,y+h)*image.height))
+        image.crop(bounds).save(result,format="PNG")
+    result.seek(0)
+    return result
+
+
+@study.get("/study/figure/<uuid:identity>")
+def figure(identity):
+    return send_file(clipped_region(str(identity)),mimetype="image/png")
+
+
 @study.post("/study/submission")
 def submission():
     from verwrity.project.submission import word_document
     workspace()
     data = request.get_json()
-    return send_file(word_document(data["title"],data["body"],data["notes"],data["references"]),
+    figures = {int(line):clipped_region(key) for line,key in data.get("figures",{}).items()}
+    return send_file(word_document(data["title"],data["body"],data["notes"],data["references"],figures),
                      download_name="Submission.docx",as_attachment=True)
 
 

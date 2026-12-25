@@ -1,6 +1,8 @@
 import { main, ui, jumps, node, btn, group, heading, field, id, go, panel, closeSide, status } from "./study-ui.js";
 import { data, edit, changed, byId, details } from "./study-data.js";
 import { sourceMenu } from "./study-library.js";
+import { purposeNames, purposeSettings } from "./study-reader.js";
+import { choice } from "./study-ui.js";
 import { answerView } from "./study-tutor.js";
 
 export function reference(record) {
@@ -31,12 +33,12 @@ export function visit(key, back) {
   return go("Read",source.id,mark?.id);
 }
 export function evidence(item,mark) {
-  const used = data.essays.filter(essay => essay.text.includes(token(mark)));
+  const used = data.essays.filter(essay => citations(essay.text).some(m=>m[1]===reference(mark)||ui.cluster?.(m[1])?.parts.some(p=>p.key===reference(mark))));
   const buttons = group(btn("Use in essay",()=>chooseEssay(mark),"primary"),btn("Copy link",async()=>{
     await navigator.clipboard.writeText(token(mark));
     status("Paste this reference into Planning, Wiki or an essay.");
   }));
-  if (ui.explain) buttons.append(btn("Explain",()=>ui.explain(item,mark.parts[0],"",mark)));
+  if (ui.explain && !data.settings.noAI) buttons.append(btn("Explain",()=>ui.explain(item,mark.parts[0],"",mark)));
   if (ui.makeCard) buttons.append(btn("Make card",()=>ui.makeCard(mark)));
   const value = (key,label,type="area")=>field(label,mark[key],type,v=>{mark[key]=v;changed();});
   panel(mark.locator || item.title, node("small",item.title+" · "+(mark.quote?"Selected words":"Region or bookmark")),
@@ -45,7 +47,8 @@ export function evidence(item,mark) {
     value("note","My interpretation"),value("relevance","Why it matters"),value("question","My question"),
     ...(mark.tutor||[]).map(reply=>details("Tutor · "+reply.mode,answerView(reply),node("p",reply.steps.join(" → ")),
       node("small","Material used"),node("blockquote",reply.material))),
-    details("Location and links", value("locator","Printed locator","text"),value("tags","Topics","text"),
+    details("Location and links", choice("Purpose",purposeNames().map((t,i)=>[i,t]),mark.purpose||0,v=>{mark.purpose=+v;changed();go("Read",item.id,mark.id);}),
+      btn("Rename purposes",purposeSettings),value("locator","Printed locator","text"),value("tags","Topics","text"),
       node("small",token(mark)),...mark.parts.map(p=>btn("Page "+(p.page+1),()=>go("Read",item.id,mark.id,p.page)))),
     ...used.map(e=>btn("Used in "+e.title,()=>go("Write",e.id),"entry")));
 }
@@ -127,6 +130,11 @@ export function write(key,position={}) {
   function confirm(record) {
     const buttons=group(btn("Insert reference",()=>insert(token(record)),"primary"));
     if(record.quote) buttons.append(btn("Quote and cite",()=>insert("“"+record.quote+"” "+token(record))));
+    if(record.parts?.some(p=>p.region))buttons.append(btn("Include figure",()=>{
+      const caption=field("Caption","Figure · ");
+      panel("Include the marked region",node("small","Check permission and the crop in Check and export."),caption,
+        btn("Insert figure",()=>insert("\n!figure["+reference(record)+"] "+caption.lastChild.value+" "+token(record)+"\n")));
+    }));
     buttons.append(btn("Group or change locator",()=>ui.compose(essay,record,insert)));
     panel("Cite this source",node("p",label(reference(record))),
       node("blockquote",record.quote||record.transcription||"Whole work"),buttons);
@@ -169,4 +177,4 @@ export function write(key,position={}) {
   if(position.insert)confirm(position.insert);
 }
 jumps.push(()=>[...data.essays.map(e=>["Essay · "+e.title,()=>go("Write",e.id)]),
-  ...data.marks.map(m=>["Evidence · "+label(reference(m))+" · "+(m.quote||m.note),()=>visit(reference(m))])]);
+  ...data.marks.map(m=>["Evidence · "+[label(reference(m)),m.quote,m.note,m.tags,m.question,m.relevance].filter(Boolean).join(" · "),()=>visit(reference(m))])]);

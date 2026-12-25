@@ -18,7 +18,7 @@ export function dueDate(card,history,now=day()){
   if(card.postpone&&card.postpone>due){due=card.postpone;why="Postponed";}
   if(card.horizon&&card.horizon>=now&&card.horizon<due){due=card.horizon;why="Exam date";}
   const state=!last?"Untested":last.rating===0&&last.confidence==="High"?"Confidently wrong":
-    last.rating===1?"Uncertain":due<=now?"Due":"Recalled";
+    last.rating<2?"Uncertain":due<=now?"Due":"Recalled";
   return {state,due,why,last};
 }
 export function allocate({start,due,minutes,days,blocked,rows,busy={}}){

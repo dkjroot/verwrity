@@ -1,8 +1,9 @@
 import { ui, side, leave, panel, group, field, btn, node, status, choice, id, run } from "./study-ui.js";
-import { api, data, changed, details, byId } from "./study-data.js";
+import { api, data, changed, details, byId, flush } from "./study-data.js";
 
 export async function askTutor(mode, question, material, host, signal) {
   if (data.settings.noAI) throw new Error("Tutor switched off in Today.");
+  if (!await flush()) return;
   const model = await api("/tutor");
   if (!model.model) throw new Error("Choose a language model in Settings → AI Models.");
   if (!host.isConnected) return;
@@ -37,7 +38,7 @@ export function answerView(result) {
   return view;
 }
 
-function diagram(steps,title) {
+function diagram(steps,title,update) {
   const wrap=node("div"), chart=node("ol","","study-steps");
   chart.setAttribute("aria-label","Steps in order");
   const input=field("One step per line",steps.join("\n"),"area",draw);
@@ -46,6 +47,7 @@ function diagram(steps,title) {
   function draw() {
     chart.replaceChildren(...values().map(t=>node("li",t)));
     create.disabled=values().length<2;
+    update?.(values());
   }
   draw();
   wrap.append(chart,details("Edit diagram",input),create);
@@ -89,12 +91,13 @@ export function explain(item,part,pageText,existing) {
     try {
       const q=question.lastChild.value;
       const request=q+(previous?"\nEarlier explanation (unverified)\n"+previous.slice(0,2500):"");
-      const reply=await askTutor(mode,request,context,result);
+      const sent={mode,context};
+      const reply=await askTutor(sent.mode,request,sent.context,result);
       if(!reply)return;
       previous=reply.answer;
-      const keep={...reply,question:q,material:context};
+      const keep={...reply,question:q,material:sent.context};
       result.replaceChildren(answerView(reply));
-      if(reply.steps.length)result.append(diagram(reply.steps,"Tutor · "+item.title));
+      if(reply.steps.length)result.append(diagram(reply.steps,"Tutor · "+item.title,steps=>keep.steps=steps));
       result.append(group(btn("Keep with notes",()=>save(keep)),btn("Another way",()=>{
         mode=modes[(modes.indexOf(mode)+1)%modes.length];
         style.lastChild.value=mode;

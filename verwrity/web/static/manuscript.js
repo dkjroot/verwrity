@@ -290,6 +290,8 @@ document.querySelector("#add-scene-dialog form")?.addEventListener("submit", asy
 document.querySelector("#export-project-form")?.addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
+  if (window.verwritySaveStudy && !(await window.verwritySaveStudy())) return;
+  if (window.verwritySavePlans && !(await window.verwritySavePlans())) return;
   if (window.verwrityShowSceneHead && !(await window.verwrityShowSceneHead())) return;
   if (!(await window.verwritySaveActiveScene())) return;
   syncProjectFields(form);

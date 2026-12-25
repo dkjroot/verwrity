@@ -12,7 +12,7 @@ export function memberships(obj){
 }
 function coverage(o){
   const links=o.links||[];
-  const attempts=data.attempts.filter(a=>links.includes(a.card)&&!a.undone);
+  const attempts=data.attempts.filter(a=>links.includes(a.card)&&!a.undone&&byId(data.cards,a.card)?.version===a.version);
   if(attempts.length)return attempts.some(a=>a.rating>=2)?"Recall recorded":"Practised · review";
   if(o.first)return "First pass";
   return [...data.sources,...data.marks].some(x=>links.includes(x.id))?"Has material":"Needs material";

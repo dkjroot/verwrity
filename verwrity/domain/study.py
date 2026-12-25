@@ -36,6 +36,36 @@ def read_study(data):
         for entry in records(collection):
             if "title" in entry:
                 _require(isinstance(entry["title"], str))
+            if name in {"essays","modules","outcomes","tasks","cards","sheets","exams","feedback"}:
+                _require(entry.get("title", "").strip())
+            for child in ("blocks", "questions", "criteria", "schedule"):
+                if child in entry:
+                    for nested in records(entry[child]):
+                        _require(isinstance(nested.get("title"), str))
+            for field in ("links", "tutor", "submissions", "steps", "clusters"):
+                if field in entry:
+                    _require(isinstance(entry[field],list))
+            if name == "essays":
+                _require(isinstance(entry.get("text"),str))
+                _require(isinstance(entry.get("claims",{}),dict))
+                for cluster in entry.get("clusters",[]):
+                    _require(isinstance(cluster,dict) and isinstance(cluster.get("ref"),str))
+                    _require(isinstance(cluster.get("parts"),list) and cluster["parts"])
+                    _require(all(isinstance(p,dict) and isinstance(p.get("key"),str) and
+                                 not p["key"].startswith("cite-") for p in cluster["parts"]))
+            if name == "sessions":
+                steps = entry.get("steps")
+                _require(isinstance(steps,list) and all(isinstance(s,dict) and s.get("key") in
+                         ("recall","cards","teach","break","exam","gaps","work") for s in steps))
+                _require(type(entry.get("index")) is int and 0 <= entry["index"] <= len(steps))
+                _require(entry.get("stop") or entry["index"] < len(steps))
+            if name == "sittings":
+                paper = entry.get("paper")
+                _require(isinstance(paper,dict) and isinstance(paper.get("questions"),list))
+                _require(type(entry.get("index")) is int and 0 <= entry["index"] < len(paper["questions"]))
+                _require(all(isinstance(entry.get(k),dict) for k in ("answers","spent","selected")))
+                _require(all(type(entry.get(k)) in (int,float) for k in ("elapsed","start","last","breaks")))
+                _require(all(isinstance(q,dict) and isinstance(q.get("title"),str) for q in paper["questions"]))
     for source in data.get("sources", []):
         _require(source.get("title", "").strip())
         if "hash" in source:
@@ -43,6 +73,8 @@ def read_study(data):
             _require(type(source.get("size")) is int and source["size"] >= 0)
             _require(isinstance(source.get("file"), str))
     sources = {source["id"]: source for source in data.get("sources", [])}
+    _require(len({(s.get("hash"),s.get("size")) for s in sources.values() if s.get("hash")})
+             == len(attachments(data)))
     for mark in data.get("marks", []):
         _require(isinstance(mark.get("source"), str) and mark["source"] in sources)
         _require(mark.get("hash") == sources[mark["source"]].get("hash"))
@@ -52,6 +84,9 @@ def read_study(data):
             _require(isinstance(part.get("text"), str) and isinstance(part.get("rects"), list))
             for rect in part["rects"]:
                 _require(isinstance(rect, list) and len(rect) == 4 and all(type(v) in (int, float) for v in rect))
+    for item in data.get("essays",[]):
+        for claim in item.get("claims",{}).values():
+            _require(isinstance(claim,dict) and isinstance(claim.get("keys",[]),list))
     study_base(data)
     return data
 

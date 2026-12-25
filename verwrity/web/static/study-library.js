@@ -45,7 +45,7 @@ function add(target) {
         local.missing = local.missing.filter(key => key !== result.hash);
         changed();
       }
-      if (await flush()) go("Read");
+      if (await flush() && start.isConnected) go("Read");
     } finally { start.disabled = false; chooser.disabled = false; }
   }, "primary");
   start.disabled = true;
@@ -56,6 +56,7 @@ function add(target) {
   };
   panel(target ? "Relink original" : "Add sources", chooser, info, progress,
     group(start, btn("Cancel", () => { controller.abort(); go("Read"); })));
+  leave.add(()=>controller.abort());
 }
 export function sourceMenu(item) {
   const uses = data.marks.filter(m => m.source === item.id);
@@ -69,6 +70,7 @@ export function sourceMenu(item) {
       changed();
       go("Read");
     }));
+  if(ui.back)controls.prepend(btn("← Back",()=>{const back=ui.back;ui.back=null;return back();}));
   panel(item.title, node("small",[item.author,item.year,item.edition,item.file,item.size && mb(item.size)].filter(Boolean).join(" · ")),
     controls, node("p",item.notes || ""), ...(item.imported?[details("Original metadata",node("pre",JSON.stringify(item.imported,null,2)))]:[]), ...uses.map(mark => btn(mark.quote || mark.locator, () => go("Read", item.id, mark.id), "entry")));
 }
@@ -104,8 +106,8 @@ export function read(key, mark, page, carry) {
   if (removed.childElementCount > 1) main.append(removed);
   if (item) sourceMenu(item);
 }
-function searchLibrary(sources) {
-  const q=field("Words in these sources","","search"), out=node("div"), progress=node("p");
+export function searchLibrary(sources,initial="") {
+  const q=field("Words in these sources",initial,"search"), out=node("div"), progress=node("p");
   const check=details("Check extraction");
   let controller;
   const search=btn("Scan offline",async()=>{
@@ -133,5 +135,6 @@ function searchLibrary(sources) {
     progress.textContent=out.childElementCount+" matching sections · "+(check.childElementCount-1)+" sources with unreadable or blank pages";
   },"primary");
   panel("Search attached files",q,group(search,btn("Stop",()=>{controller?.abort();progress.textContent="Stopped";})),progress,check,out);
+  if(initial)search.click();
 }
 jumps.push(() => data.sources.map(s => ["Source · " + s.title, () => go("Read",s.id)]));

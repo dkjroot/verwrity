@@ -205,6 +205,12 @@ def import_project(data, *, originals=None) -> StoryProject:
             if (not isinstance(manifest, dict) or type(manifest.get("archive_version")) is not int
                     or manifest["archive_version"] not in SUPPORTED_ARCHIVE_VERSIONS):
                 raise ValueError("Unsupported project archive version")
+            if manifest["archive_version"] >= 12:
+                known = {"manifest.json", "manuscript.txt", "project_features.json", "fingal_studio.json",
+                         "scenes.json", "scene_changes.json", "wiki.json", "wiki_portraits.json", "storyboard.json",
+                         "spelling_dictionary.json", "project_words.json", "study.json"}
+                if any(name not in known and not name.startswith("sources/") for name in names):
+                    raise ValueError("Unexpected project member.")
             project_id = UUID(_text(manifest, "project_id", None))
             if manifest["archive_version"] >= 6 and "project_features.json" not in names:
                 raise ValueError("Missing project features")

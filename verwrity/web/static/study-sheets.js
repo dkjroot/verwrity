@@ -36,6 +36,7 @@ function block(s,old={id:id()}){
     btn("Keep block",()=>{
       b.title=title.lastChild.value.trim();
       if(!b.title)throw Error("Add a prompt first.");
+      if(b.locked)b.excluded=false;
       if(level==="Full"||b.locked||!s.blocks.includes(old))b.text=content.lastChild.value;
       if(level!=="Full"&&!b.locked)(b.versions||={})[level]=content.lastChild.value;
       if(s.blocks.includes(old))Object.assign(old,b);else s.blocks.push(b);
@@ -48,7 +49,7 @@ function preview(s,test=false){
   const columns=Number(s.columns)||2;
   const size=s.size==="Letter"?[216,279]:[210,297];
   const layout=".study-paper{box-sizing:border-box;display:grid;grid-template-columns:repeat("+columns+",minmax(0,1fr));gap:7mm;width:"+size[0]+"mm;height:"+size[1]+"mm;padding:"+margin+"mm;background:white;color:black;font:"+font+"pt/1.25 Georgia,serif;break-after:page;overflow-wrap:anywhere}"+
-    ".study-paper:last-child{break-after:auto}.study-col{min-height:0}.study-col article{white-space:pre-wrap;padding:0 0 3mm}.study-col strong{display:block}";
+    ".study-paper:last-child{break-after:auto}.study-col{min-height:0}.study-col article{white-space:pre-wrap;padding:0 0 3mm}.study-col strong{display:block}.study-paper:first-child .study-col:first-child article:first-child{font-size:1.35em;border-bottom:1pt solid;margin-bottom:3mm}";
   const style=node("style",layout);
   const pages=node("div"), scroll=node("div","","study-pages"), count=node("p");
   scroll.append(pages);
@@ -74,6 +75,7 @@ function preview(s,test=false){
     if(limit&&pages.childElementCount>limit)overflow.push(title);
   }
   page();
+  add(s.title,"");
   const refs=[],phone=[s.title];
   for(const b of s.blocks.filter(b=>!b.excluded)){
     const ref=b.key?" ["+refs.push(label(b.key))+"]":"";
@@ -84,6 +86,20 @@ function preview(s,test=false){
   const n=pages.childElementCount;
   if(refs.length&&s.refs==="Include"&&!test){
     page();refs.forEach((r,i)=>add("["+(i+1)+"]",r));
+  }
+  // Move whole blocks only and preserve reading order on partially filled pages.
+  const height=c=>[...c.children].reduce((n,b)=>n+b.getBoundingClientRect().height+parseFloat(getComputedStyle(b).marginBottom),0);
+  for(const page of pages.children){
+    const [left,right]=page.children;
+    if(!right)continue;
+    while(left.childElementCount>1){
+      const before=height(left), block=left.lastElementChild;
+      right.prepend(block);
+      if(height(right)>=before||right.scrollHeight>right.clientHeight+1){
+        left.append(block);
+        break;
+      }
+    }
   }
   const bodyOverflow=overflow.filter(t=>!t.startsWith("["));
   count.textContent=n+" content page(s) · "+(pages.childElementCount-n)+" extra reference page(s) outside the target · "+font+" pt · "+margin+" mm"+

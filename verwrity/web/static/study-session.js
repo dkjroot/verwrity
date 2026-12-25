@@ -116,8 +116,9 @@ function configure(single=false){
       },"primary"));
   }
   if(single)return preview();
-  panel("Plan a session",minutes,choice("Activity",modes,mode,v=>mode=v),
-    choice("Energy",["Normal","Tired"],"Normal",v=>{if(v==="Tired"){mode="Light review";minutes.lastChild.value=10;}}),
+  const activity=choice("Activity",modes,mode,v=>{mode=v;if(v==="Audio only")voice=true;});
+  panel("Plan a session",minutes,activity,
+    choice("Energy",["Normal","Tired"],"Normal",v=>{if(v==="Tired"){mode="Light review";activity.lastChild.value=mode;minutes.lastChild.value=10;}}),
     choice("Voice",["Written","Offer local speech"],"Written",v=>voice=v!=="Written"),btn("Preview session",preview),
     details("History",...data.sessions.slice().reverse().map(s=>node("p",s.title+" · "+s.steps.map(t=>t.result||"—").join(", ")))));
 }

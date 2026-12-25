@@ -60,7 +60,8 @@ export function heading(title, ...actions) {
 export function closeSide() {
   side.hidden = true;
   side.replaceChildren();
-  ui.returnFocus?.focus({ preventScroll: true });
+  main.tabIndex=-1;
+  (main.contains(ui.returnFocus)?ui.returnFocus:main).focus({ preventScroll: true });
   ui.returnFocus = null;
 }
 export function panel(title, ...children) {
@@ -76,9 +77,11 @@ export function go(name, ...args) {
   for (const dispose of leave) dispose();
   leave.clear();
   closeSide();
+  if(name!=="Read"||!args[0])ui.back=null;
   ui.page = name;
   ui.epoch++;
   main.replaceChildren();
+  main.focus({preventScroll:true});
   main.scrollTop = 0;
   desk.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-pressed", b.textContent === name));
   try { sessionStorage.setItem("study-view:" + project, name); } catch {}

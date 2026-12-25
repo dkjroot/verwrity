@@ -3,7 +3,7 @@ from io import BytesIO
 import re
 
 
-def word_document(title, body, notes, references):
+def word_document(title, body, notes, references, figures=None):
     from docx import Document
     from docx.opc.part import Part
     from docx.opc.constants import CONTENT_TYPE as CT, RELATIONSHIP_TYPE as RT
@@ -41,7 +41,13 @@ def word_document(title, body, notes, references):
         part = Part(package.next_partname("/word/footnotes%d.xml"),CT.WML_FOOTNOTES,
                     tostring(footnotes,encoding="UTF-8",xml_declaration=True),package)
         doc.part.relate_to(part,RT.FOOTNOTES)
-    for line in body.splitlines():
+    for n,line in enumerate(body.split("\n")):
+        if figures and n in figures:
+            picture = doc.add_picture(figures[n],width=Mm(145))
+            if picture.height > Mm(195):
+                picture.width = int(picture.width*Mm(195)/picture.height)
+                picture.height = Mm(195)
+            doc.paragraphs[-1].paragraph_format.keep_with_next = True
         heading = line.startswith("## ")
         p = doc.add_paragraph(style="Heading 1" if heading else "Normal")
         for part in re.split(r"(\uFFF9\d+\uFFFB)",line[3:] if heading else line):

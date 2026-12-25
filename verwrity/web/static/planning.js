@@ -236,6 +236,10 @@ dialog.addEventListener("click", async event => {
   if (wikiCreateTitle && !await window.verwrityDialog.confirm(
     `Create a wiki page called “${wikiCreateTitle}”?`, { title: "New wiki page", acceptLabel: "Create page" })) return;
   if (!await flush()) return;
+  if(document.querySelector("#study")?.open){
+    await window.verwrityDismissStudy?.();
+    if(document.querySelector("#study").open)return;
+  }
   const wiki = document.querySelector("#wiki-panel");
   if (wiki.hidden) document.querySelector('[data-panel-toggle="wiki"]').click();
   if (wikiPageId) {

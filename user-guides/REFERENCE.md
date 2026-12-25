@@ -4,6 +4,7 @@ This guide explains the tools you can use in Verwrity, how to set up the optiona
 
 - [Writing workspace](#writing-workspace): editing, layout, scene notes, spelling and the wiki.
 - [Planning and mind maps](#planning-and-mind-maps)
+- [Study](#study)
 - [AI and speech capabilities](#ai-and-speech-capabilities): read-aloud, questions, dictation, Project words and OCR.
 - [Project files and recovery](#project-files-and-recovery): saves, backups, history and recovering your work.
 - [Dialogue and scene operations](#dialogue-scene-structure-and-plain-text-backups): speaker labels, splitting and joining scenes, and text exports.
@@ -27,6 +28,66 @@ On the map, double-click empty space or use **+ Concept**. **+ Branch** makes a 
 Type `[[Page title]]` or `[[Page title|shorter label]]` in names, stage notes and relationship labels. Click the link to open the wiki page. A dashed link offers to create the page. Click **Planning** to come back.
 
 The grid and map go into the recovery draft as you work. Use **Save** or Ctrl+S to save the project in your library. Portable project archives include your plans. They don’t appear in the manuscript.
+
+## Study
+
+Go to **Settings → Prototype features**, tick **Enable Study mode**, then **Save features**. Click **Study** where Planning used to be. Your plans are under **Today → Planning**. Turning Study off hides it and keeps the work. Save the project as well to update the named library copy.
+
+The controls work the same way on Windows and Linux. If you've already got Verwrity installed, update its dependencies in the project folder, then restart Verwrity as described in the README.
+
+| System | Command |
+| --- | --- |
+| Windows PowerShell | `.\venv\Scripts\python.exe -m pip install -r requirements.txt` |
+| Linux | `venv/bin/python -m pip install -r requirements.txt` |
+
+### Start with one paper
+
+1. In **Read**, choose **+ Add sources**, select a paper and click **Keep a copy**. Verwrity stores the original in your local library. Check you have permission to keep and copy the material, particularly recordings. Use **New reference** for something you've only got on paper.
+2. Open the document and select a passage. Use **Keep passage**, check the page number printed on the paper and add your own interpretation. PDF page 7 might actually be page 3 of the article. Use **Continue on next page** for a quotation that runs over. Use **Mark region** for a diagram or a scan. Type the transcription yourself or try local OCR and check it. With the side pane closed, the left and right arrows turn pages. Open **Location and links** on a saved passage to change or rename its highlight purpose.
+3. Choose **Use in essay**. Pick an assignment or create one. **Quote and cite** inserts the selected words and a reference. Click the reference in **Preview** to see the original highlight. **← Back** returns to the draft. **Copy link** gives you a reference to paste into the wiki or a planning note.
+4. Try **Explain → Assumed knowledge** if the writer has skipped a step. Choose **Another way** to try a different explanation. The tutor needs a model in **Settings → AI Models**. You can choose which passages to include. A remote request shows its destination and material before you send it. Check all replies against the original, particularly illustrations and implied conclusions. Saving a reply keeps its provenance with your notes. A quotation matching the supplied words doesn't prove the explanation is right.
+
+**Today → Study settings** lets you switch the tutor off. Reading, planning, drafting and self-testing work offline. Identifier lookups, remote models and local speech or OCR are separate choices. Follow your course rules on assistance.
+
+### What the reader can show
+
+| Source | What you can get back to |
+| --- | --- |
+| PDF | Page image, selected words or boxed area. Check reading order, equations, columns and rotated text against the page. |
+| JPEG, PNG, WebP, BMP and TIFF | Page image and marked region. A scan needs a transcription to quote it as text. |
+| Unprotected EPUB | Reading order, section and text range. Changing type size doesn't change the saved text offset. |
+| DOCX and ODT | Extracted paragraphs, including table text. Word footnotes and endnotes are separate blocks. |
+| PPTX | Slide text and available speaker notes. Use PDF slides if the diagram or layout matters. |
+| Saved HTML and XHTML | Inert text blocks. Scripts and remote resources don't run. Record the URL and access date in Details. |
+| Markdown, plain text, TeX, CSV and TSV | UTF-8 source lines. TeX is never executed. |
+| JATS XML | Extracted paragraphs, titles, figures and equations with IDs where available. Check specialist notation in the published PDF. |
+| SRT and VTT | Caption text and time range. Keep recordings separately as originals. There isn't a synchronised media player. |
+
+**Filter and search inside sources** searches locally in batches. Stop the scan at any time. **Check extraction** lists documents with blank or unreadable sections. Search runs again from the originals, so there's no separate index to back up. Reflowable documents give you text locations. Use a publisher's PDF when appearance or printed pagination matters. Protected, damaged, very complex or unsupported documents may only offer **Details → Download original**. A new edition gets its own record. Relinking checks the original file's fingerprint.
+
+### Write an assignment
+
+Enter the question, scope and word target in **Brief**. In **Outline** give each claim a budget, add a counterargument and attach passages. **Argument map** uses the same Planning items. Adding an arrow doesn't supply evidence. Moving claims leaves the draft alone. **Preview sections** lets you edit the proposed text before appending it.
+
+In a draft, type `[@` to pick a whole work or a passage. Use **Group or change locator** for several sources, author in prose or a particular page range, figure or section. Leave the reference codes intact. Changing a source's details updates the next preview. Use one author per line, e.g. `Smith, Jane` or `{Example Council}` for an organisation.
+
+Choose **Citations** to set the style and locale. APA, MLA, Chicago full notes and Anglia Ruskin Harvard have shortcuts. You can enter another installed CSL style ID. Check punctuation, italics, repeated authors, page ranges, missing dates and course-specific rules yourself. Formatting uses plain text. **Read → Exchange references** imports or exports CSL JSON, RIS, BibTeX and BibLaTeX. Export a collection from Zotero to use it here. Check duplicates and fields before applying them. Interchange copies common fields and can lose specialist or rich formatting. Original imported fields stay in the project. DOI and ISBN lookups are optional online requests to Crossref and Open Library respectively.
+
+Select draft text before adding a marking criterion in **Review**. You can import criteria as tab-separated title, percentage and description. **Check and export** flags possible quotation and citation problems. It can't spot every one. Word counts use whitespace, with separate counts for quotations and notes. Check your department's rules. Use `## ` to start a heading. DOCX includes native footnotes for note styles. Print and text place notes at the end. Inspect the file, figures, captions, numbering and anonymous marking requirements before handing it in. To include a figure, save a marked region and choose **Include figure** when inserting its citation. Check the crop in **Check and export**. Word and print include the cropped picture. Text keeps the caption. **Submitted copies** keeps a dated private snapshot. Nothing is submitted for you.
+
+### Organise the term
+
+In **Today**, add a module and its assessments. **Weight** is how much the assessment counts towards the module. Leave **Mark received** blank until you've got it. **From brief** lets you compare a saved passage with a proposed learning outcome. Link each reading, assignment, paper or recall card to as many outcomes as you need.
+
+**Plan backwards** reserves whole work blocks before the due day. Enter available minutes, breaks, working days and days off. Fix any dates you need to keep. Check the preview before applying it, especially if the deadline changes. **Calendar** shows a week at a time. Use the time zone of the deadline. The calendar uses civil dates and doesn't convert every entry to your current time zone. Tick work off in **Planning → Now**.
+
+### Practise
+
+- **Revise → + Card** starts a question. You can also make one from a passage or a map connection. Choose confidence before revealing the answer, then rate what you actually recalled. Missed answers are due again today, partial answers tomorrow. Consecutive successful recalls give intervals of 2, 5, 12, 28 and then 56 days from the attempt. Review early, postpone, suspend or set an exam date. Undo keeps the old result for reference. Editing the answer starts a new version.
+- **Blank sheet** freezes your attempt before revealing the reference. For a map, type one connection per line, e.g. `A -> supports -> B`. Give equivalent names and record your own judgement. **Talk it through** works by typing or holding the talk button. Release it to stop recording. Check the transcript before asking a question. Speech here needs local providers. Stop interrupts playback and listening and discards outstanding replies. A model server may still finish a request.
+- **Revision sheets** lets you shorten material in stages. Lock a formula and its exceptions together. The preview uses a minimum of 10 pt. Check the overflow warning and split oversized blocks. **Hide answers** makes a practice copy. Reference pages are extra. For PDF, print at actual size with browser headers and footers off.
+- **Exams** keeps the past paper, mark scheme and specimen answer as separate links. Enter the questions and put alternatives in the same named choice group. A closed mock hides the other tools until you finish. The clock continues through reloads and sleep. This is practice. Review your responses, record mistakes and make follow-up cards.
+- Use **Feedback** to separate the lecturer's actual words from what you're going to do about them. Your actions appear in your next submission checklist. **Plan a session** or ask for **Just one thing**. The short session includes setup time. You can swap or skip an activity.
 
 ## Writing workspace
 
@@ -631,11 +692,15 @@ wiki.json                    # pages, authorship/evidence and history
 wiki_portraits.json          # small pictures shared by wiki pages and their revisions, if used
 storyboard.json              # chapter ranges, custom columns and scene-cell values
 spelling_dictionary.json     # project-specific accepted words
+study.json                   # private study records if Study is in use
+sources/                     # attached originals in full portable exports
 ```
 
-The current format is version 11. Older versions 1–10 can still be imported, with missing newer fields starting empty or disabled. Provider keys, personal appearance settings, model downloads, generated read-aloud audio, browser dictation/OCR buffers and temporary AI answers aren't included.
+Study projects use version 12. Projects without Study data or Study mode still use version 11. Versions 1–11 can be opened. Provider keys, personal appearance settings, model downloads, generated read-aloud audio, browser dictation/OCR buffers and temporary AI answers aren't included. Tutor replies you've chosen to keep are private project records.
 
-Imports have size limits to avoid opening an unexpectedly large archive: 25 MiB compressed, 20 MiB per member, 64 MiB expanded and 32 members. Upload overhead can make the practical HTTP limit slightly smaller than 25 MiB. If an archive is rejected, keep the original and read the error before changing anything; deleting writing to guess at the cause isn't a good recovery strategy.
+There's no fixed project archive size or file count limit. You still need space for the originals, temporary copies and the ZIP, and enough memory for the manuscript, notes, history and file list. Only open archives you trust. Limits on separate manuscript import and individual reading tools still apply.
+
+For a backup you can take elsewhere, use **Export project** and leave **Without source files** unticked. A named library save and a recovery draft both share originals in the library user's hidden `.study-files` folder. Copy the whole library including hidden folders for disaster recovery. Removing a reading from the list leaves its original available for other saves. If you open a copy without its files, keep the project and use **Read → Details → Relink file** with the matching original. If saving fails, leave the tab open, check available space and retry. A conflict means another tab has changed the project. Copy your unsaved text before reloading.
 
 ### Working heads, named saves, and recovery
 
