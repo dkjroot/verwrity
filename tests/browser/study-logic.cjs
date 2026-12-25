@@ -10,6 +10,18 @@ const read=name=>import("data:text/javascript;base64,"+fs.readFileSync("verwrity
   const result=allocate(cfg);
   assert.deepEqual(result.rows.map(r=>r.date),["2026-03-25","2026-03-28","2026-03-29"]);
   assert.equal(allocate({...cfg,start:"2026-04-01"}).shortfall,40);
+  const {dueDate}=await read("dates");
+  const card={id:"x",version:1};
+  const attempt={card:"x",rating:2,date:"2026-05-01",version:1};
+  const due=(history,now="2026-05-02")=>dueDate(card,history,now);
+  assert.equal(due([attempt]).due,"2026-05-03");
+  assert.equal(due([attempt],"2026-05-04").state,"Due");
+  assert.equal(due([attempt,{...attempt,date:"2026-05-02"}]).due,"2026-05-07");
+  const missed={...attempt,rating:0,confidence:"High"};
+  assert.equal(due([attempt,missed]).state,"Confidently wrong");
+  assert.equal(due([attempt,{...missed,undone:true}]).state,"Recalled");
+  card.version=2;
+  assert.equal(due([attempt]).state,"Untested");
   // More checks
   console.log("PASS: Study scheduling and review logic.");
 })().catch(e=>{console.error(e);process.exitCode=1;});

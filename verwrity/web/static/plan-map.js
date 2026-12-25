@@ -98,6 +98,7 @@ function concept(ui, item, add) {
       rename(item, "Rename concept", change), del);
   }
   node.append(title, bar);
+  if(window.verwrityRecallOverlay)node.prepend(el("strong","plan-recall",window.verwrityRecallOverlay(item.id)));
   if (!origin) {
     const stage = plan.stages.find(s => s.id === item.track?.stage);
     const text = !stage ? "+ Track on grid" : item.track.done ? "✓ Finished" : "Grid · " + stage.title;

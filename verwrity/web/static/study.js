@@ -25,6 +25,8 @@ pages.set("Today",today);
 
 pages.set("Read", read);
 pages.set("Write", write);
+import { revise } from "./study-recall.js";
+pages.set("Revise",revise);
 launcher.onclick = async () => {
   desk.showModal();
   try { await load(); } catch (error) { status(error.message, true); return; }

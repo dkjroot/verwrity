@@ -7,6 +7,20 @@ export function offset(key,n){
   d.setUTCDate(d.getUTCDate()+n);
   return d.toISOString().slice(0,10);
 }
+export function dueDate(card,history,now=day()){
+  const active=history.filter(a=>a.card===card.id&&!a.undone&&a.version===card.version);
+  const last=active.at(-1);
+  let streak=0;
+  for(let i=active.length-1;i>=0&&active[i].rating>=2;i--)streak++;
+  const interval=!last?0:last.rating===0?0:last.rating===1?1:[2,5,12,28,56][Math.min(streak-1,4)];
+  let due=last?offset(last.date,interval):now;
+  let why=last?"Last rating · "+["Missed","Partial","Recalled"][last.rating]+" · "+interval+" days":"Untested";
+  if(card.postpone&&card.postpone>due){due=card.postpone;why="Postponed";}
+  if(card.horizon&&card.horizon>=now&&card.horizon<due){due=card.horizon;why="Exam date";}
+  const state=!last?"Untested":last.rating===0&&last.confidence==="High"?"Confidently wrong":
+    last.rating===1?"Uncertain":due<=now?"Due":"Recalled";
+  return {state,due,why,last};
+}
 export function allocate({start,due,minutes,days,blocked,rows,busy={}}){
   const available={};
   const capacity=date=>days.includes(String(new Date(date+"T12:00Z").getUTCDay()))&&!blocked.includes(date)?minutes:0;
