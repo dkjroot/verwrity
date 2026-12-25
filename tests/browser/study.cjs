@@ -65,6 +65,17 @@ const { chromium } = require("playwright");
     await desk.locator(".study-box").first().waitFor();
     assert.match(await desk.locator("aside").innerText(),/Same words/);
     await shot("study-read");
+    await page.route("**/study/tutor",route=>route.fulfill({json:route.request().method()==="GET"?
+      {model:"demo",remote:false,endpoint:"http://localhost"}:
+      {answer:"Compare both groups",quote:"Same words",steps:["Before","After"],check:"What changed?"}}));
+    await click("Explain");
+    await click("Ask tutor");
+    await desk.getByText("Compare both groups").waitFor();
+    await click("Make editable mind map");
+    await page.locator("#planning .plan-concept").first().waitFor();
+    await click("Close planning",page.locator("#planning"));
+    await click("Keep with notes");
+    await page.unroute("**/study/tutor");
     const pin = desk.locator(".study-box").first();
     const y = await pin.evaluate(n=>n.style.top);
     await click("+");

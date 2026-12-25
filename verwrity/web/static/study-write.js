@@ -1,6 +1,7 @@
 import { main, ui, jumps, node, btn, group, heading, field, id, go, panel, closeSide, status } from "./study-ui.js";
 import { data, edit, changed, byId, details } from "./study-data.js";
 import { sourceMenu } from "./study-library.js";
+import { answerView } from "./study-tutor.js";
 
 export function reference(record) {
   return record.ref || record.id;
@@ -38,6 +39,8 @@ export function evidence(item,mark) {
     node("blockquote",mark.quote||mark.transcription||"Bookmark"),buttons,
     ...(mark.parts.some(p=>p.region)?[value("transcription","My transcription")]:[]),
     value("note","My interpretation"),value("relevance","Why it matters"),value("question","My question"),
+    ...(mark.tutor||[]).map(reply=>details("Tutor · "+reply.mode,answerView(reply),node("p",reply.steps.join(" → ")),
+      node("small","Material used"),node("blockquote",reply.material))),
     details("Location and links", value("locator","Printed locator","text"),value("tags","Topics","text"),
       node("small",token(mark)),...mark.parts.map(p=>btn("Page "+(p.page+1),()=>go("Read",item.id,mark.id,p.page)))),
     ...used.map(e=>btn("Used in "+e.title,()=>go("Write",e.id),"entry")));

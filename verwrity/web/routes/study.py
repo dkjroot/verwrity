@@ -8,6 +8,8 @@ from uuid import uuid4
 from flask import Blueprint, abort, current_app, request, send_file
 
 from verwrity.domain.study import attachments, read_study, study_base
+from verwrity.ai.llm import _is_loopback, LLMRequestError, LLMConfigurationError
+from verwrity.ai.study import prompt_for, response_for
 from verwrity.project.archive import write_project
 from verwrity.project.study_reader import read_page
 from verwrity.project.drafts import DraftConflict
@@ -21,6 +23,32 @@ study = Blueprint("study", __name__)
 def root():
     cfg = current_app.config
     return cfg["PROJECT_LIBRARY"]._user_dir(cfg["USER_ID"]) / ".study-files"
+
+
+@study.route("/study/tutor", methods=["GET", "POST"])
+def tutor():
+    with PROJECT_LOCK:
+        workspace()
+    settings = current_app.extensions["ai_settings"].load(current_app.config["USER_ID"])["llm"]
+    remote = not _is_loopback(settings["endpoint"])
+    if request.method == "GET":
+        return {"remote": remote, "endpoint": settings["endpoint"], "model": settings["model"]}
+    data = request.get_json()
+    if not isinstance(data, dict) or not settings["model"]:
+        return {"error": "Choose a language model in Settings → AI Models first."}, 400
+    if data.get("endpoint") != settings["endpoint"] or data.get("model") != settings["model"]:
+        return {"error": "Model settings changed. Review the destination again."}, 409
+    if remote and (settings["remote_consent_endpoint"] != settings["endpoint"]
+                   or data.get("consent") is not True):
+        return {"error": "Confirm this exact endpoint in AI Models and before this request."}, 403
+    try:
+        material = data.get("material")
+        prompt = prompt_for(data.get("mode"), data.get("question"), material)
+        client = current_app.extensions["llm_registry"].get(settings["standard"])
+        raw = client.complete(settings["endpoint"], settings["model"], settings["token"], prompt)
+        return response_for(raw, material)
+    except (ValueError, LLMRequestError, LLMConfigurationError) as error:
+        return {"error": str(error)}, 400
 
 
 def workspace():

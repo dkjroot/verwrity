@@ -3,6 +3,8 @@ import { desk, main, side, ui, pages, project, planning, jump, go, node, btn, he
 import { load } from "./study-data.js";
 import { read } from "./study-library.js";
 import { reader } from "./study-reader.js";
+import { explain } from "./study-tutor.js";
+ui.explain = explain;
 import { evidence, visit, write } from "./study-write.js";
 ui.evidence = evidence;
 ui.reader = reader;

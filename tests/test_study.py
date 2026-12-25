@@ -14,6 +14,24 @@ from verwrity.web.app import create_app
 
 
 class Study(TestCase):
+    def test_tutor_rejects_invented_evidence_and_remote_without_consent(self):
+        from unittest.mock import patch, Mock
+        app = self.app
+        settings = dict(endpoint="https://example.org/v1", remote_consent_endpoint="https://example.org/v1",
+                        model="demo", standard="openai_compatible", token="")
+        client = Mock()
+        client.complete.return_value = '{"answer":"Check both groups","quote":"invented","steps":[42]}'
+        with patch.object(app.extensions["ai_settings"], "load", return_value={"llm":settings}), \
+                patch.object(app.extensions["llm_registry"], "get", return_value=client):
+            req = {"model":"demo","endpoint":settings["endpoint"],"mode":"Plain","question":"Explain",
+                   "material":"Same words"}
+            self.assertEqual(self.client.post("/study/tutor", headers=self.headers, json=req).status_code, 403)
+            client.complete.assert_not_called()
+            result = self.client.post("/study/tutor", headers=self.headers, json=dict(req,consent=True)).json
+            self.assertEqual(result["quote"], "")
+            self.assertEqual(result["steps"], [])
+            self.assertNotIn("Write the discovery scene", client.complete.call_args.args[-1])
+
     def setUp(self):
         temp = TemporaryDirectory()
         self.addCleanup(temp.cleanup)

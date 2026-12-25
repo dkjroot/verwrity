@@ -181,6 +181,18 @@ select.onchange = () => { active = select.value; resetView(); render(); };
 pick("new").onclick = newPlan;
 pick("undo").onclick = () => restore(undo, redo);
 pick("redo").onclick = () => restore(redo, undo);
+window.verwrityPlanFromSteps = (title, steps) => {
+  const items = steps.map((text,i) => ({id:crypto.randomUUID(),title:text,color:i%6,track:null,
+    position:[(i%3)*410,Math.floor(i/3)*220]}));
+  const links = items.slice(1).map((item,i)=>({source:items[i].id,target:item.id,label:""}));
+  change(()=>{
+    active=crypto.randomUUID();
+    plans.push({id:active,title,stages:["To do","Doing","Review"].map(title=>({id:crypto.randomUUID(),title})),items,links});
+    resetView();
+    view="map";
+  },false);
+  document.querySelector("[data-planning-open]").click();
+};
 document.querySelector("[data-planning-open]").onclick = () => {
   dialog.showModal();
   render();
