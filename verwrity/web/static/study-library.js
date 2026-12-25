@@ -13,7 +13,7 @@ export function metadata(item) {
   const fresh = !data.sources.includes(item);
   edit(fresh ? "New reference" : "Source details", item, [
     ["title","Title"],["author","Authors (one per line)","area"],["year","Year"],["edition","Edition"],
-    ["publisher","Publisher"],["journal","Journal or collection"],["volume","Volume"],["issue","Issue"],
+    ["kind","CSL type (book, chapter, article-journal…)"],["editor","Editors (one per line)","area"],["publisher","Publisher"],["journal","Journal or collection"],["volume","Volume"],["issue","Issue"],
     ["pages","Pages"],["doi","DOI"],["isbn","ISBN"],["url","URL"],["accessed","Accessed","date"],["module","Module names"],["reading","Reading status"],["tags","Topics"],["notes","Reading notes","area"],
   ], () => {
     if (fresh) data.sources.push(item);
@@ -70,7 +70,7 @@ export function sourceMenu(item) {
       go("Read");
     }));
   panel(item.title, node("small",[item.author,item.year,item.edition,item.file,item.size && mb(item.size)].filter(Boolean).join(" · ")),
-    controls, node("p",item.notes || ""), ...uses.map(mark => btn(mark.quote || mark.locator, () => go("Read", item.id, mark.id), "entry")));
+    controls, node("p",item.notes || ""), ...(item.imported?[details("Original metadata",node("pre",JSON.stringify(item.imported,null,2)))]:[]), ...uses.map(mark => btn(mark.quote || mark.locator, () => go("Read", item.id, mark.id), "entry")));
 }
 export const libraryActions = [];
 export function read(key, mark, page, carry) {

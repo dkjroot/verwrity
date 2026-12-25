@@ -119,6 +119,21 @@ def page(identity, index):
         return {"error": "Page unavailable. Check the original, format, password protection and reader dependencies."}, 400
 
 
+@study.post("/study/references")
+def references():
+    from verwrity.project import references as refs
+    workspace()
+    req = request.get_json()
+    try:
+        if req["action"] == "import":
+            return {"records":refs.parse_records(req["format"],req["text"])}
+        if req["action"] == "export":
+            return {"text":refs.exchange(req["format"],req["records"])}
+        return refs.format_citations(req)
+    except Exception:
+        return {"error":"Check the reference data, installed citation tools and CSL style ID."}, 400
+
+
 @study.post("/study/search/<uuid:identity>/<int:index>")
 def search(identity, index):
     record, path = source_record(identity)

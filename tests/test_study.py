@@ -14,6 +14,25 @@ from verwrity.web.app import create_app
 
 
 class Study(TestCase):
+    def test_references(self):
+        from verwrity.project.references import format_citations, parse_records, exchange
+        examples = [{"id":str(uuid4()),"author":"Smith, Jane","title":title,"year":"2021",
+                     "journal":"Examples","volume":"3","pages":"3-27"} for title in ("Alpha","Bravo")]
+        examples += [{"id":str(uuid4()), "title":"Delta","author":"{Example Council}"},
+                     {"id":str(uuid4()),"title":"Gamma","kind":"chapter","editor":"West, Lee",
+                      "journal":"Handbook","year":"2010","author":"Brown, Alex","pages":"32-51"}]
+        for fmt in ["CSL JSON","BibTeX","BibLaTeX","RIS"]:
+            back = parse_records(fmt,exchange(fmt,examples))
+            self.assertEqual(sorted(s["title"] for s in back),["Alpha","Bravo","Delta","Gamma"])
+        groups = [[{"id":s["id"],"locator":"pp. 3-5"} for s in examples[:2]],
+                  [{"id":examples[2]["id"]}], [{"id":examples[3]["id"]}], [{"id":examples[0]["id"]}]]
+        for style in ["apa","chicago-fullnote-bibliography","modern-language-association",
+                      "harvard-anglia-ruskin-university"]:
+            result = format_citations(dict(style=style,records=examples,groups=groups))
+            self.assertEqual(len(result["bibliography"]),4)
+            self.assertEqual(result["notes"],style.startswith("chicago"))
+            self.assertIn("Smith",result["inline"][0])
+
     def test_frozen_sections_search_and_reopen(self):
         from verwrity.project.study_reader import read_page, search_pages
         for suffix, content in {

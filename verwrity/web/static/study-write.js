@@ -15,12 +15,16 @@ export function resolve(key) {
   return {mark, source};
 }
 export function label(key) {
+  const c=ui.cluster?.(key);
+  if(c)return c.parts.map(p=>resolve(p.key).source?.title||"Missing").join(" · ");
   const {mark,source} = resolve(key);
   if (!source) return "Missing reference · " + key;
   return [source.author || source.title, source.year || "n.d.", mark?.locator].filter(Boolean).join(", ");
 }
 export const citations = text => [...text.matchAll(/\[@([\w-]+)\]/g)];
 export function visit(key, back) {
+  const c=ui.cluster?.(key);
+  if(c)return panel("Cited works",...c.parts.map(p=>btn(label(p.key),()=>visit(p.key,back),"entry")));
   const {source,mark} = resolve(key);
   if (!source) return status("The reference is missing.",true);
   ui.back = back;
@@ -121,6 +125,7 @@ export function write(key,position={}) {
   function confirm(record) {
     const buttons=group(btn("Insert reference",()=>insert(token(record)),"primary"));
     if(record.quote) buttons.append(btn("Quote and cite",()=>insert("“"+record.quote+"” "+token(record))));
+    buttons.append(btn("Group or change locator",()=>ui.compose(essay,record,insert)));
     panel("Cite this source",node("p",label(reference(record))),
       node("blockquote",record.quote||record.transcription||"Whole work"),buttons);
   }
@@ -131,8 +136,13 @@ export function write(key,position={}) {
     sync();
     if(editor.value.slice(editor.selectionStart-2,editor.selectionStart)==="[@")pick();
   };
-  const tools=group(btn("Insert citation",pick,"primary"),btn("Preview",()=>{
-    const preview=rendered(essay.text,open);
+  const tools=group(btn("Insert citation",pick,"primary"),btn("Preview",async()=>{
+    const saved=essay.text, result=await ui.format(essay);
+    if(!editor.isConnected||saved!==essay.text||editor.hidden)return;
+    if(!essay.version){Object.assign(essay,{style:result.style,locale:result.locale,version:result.version});changed();}
+    const preview=rendered(saved,open,result.inline);
+    if(result.notes)preview.append(node("h3","Notes"),...result.footnotes.map((n,i)=>node("p",(i+1)+". "+n)));
+    if(result.bibliography.length)preview.append(node("h3","References"),...result.bibliography.map(n=>node("p",n)));
     editor.hidden=true;
     links.hidden=true;
     const back=btn("Return to draft",()=>{

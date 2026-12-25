@@ -44,6 +44,7 @@ export function field(title, value = "", type = "text", edit) {
 export function choice(title, values, value, edit) {
   const label = node("label", title);
   const select = node("select");
+  select.setAttribute("aria-label",title);
   for (const item of values) {
     const [key, text] = Array.isArray(item) ? item : [item, item];
     select.add(new Option(text, key));

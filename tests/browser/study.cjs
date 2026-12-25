@@ -102,6 +102,12 @@ const { chromium } = require("playwright");
     assert.equal(await pin.evaluate(n=>n.style.top),y);
     await click("← Back");
     assert.match(await draft.inputValue(),/Same words/);
+    await click("Citations");
+    await desk.getByLabel("Style",{exact:true}).selectOption("chicago-fullnote-bibliography");
+    await click("Use style");
+    await click("Preview");
+    await desk.getByText("Notes",{exact:true}).waitFor();
+    await click("Return to draft");
     // Journey
     assert.deepEqual(errors,[]);
     console.log("PASS: Study workspace, navigation and project recovery.");
