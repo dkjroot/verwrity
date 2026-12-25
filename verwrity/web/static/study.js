@@ -8,6 +8,7 @@ ui.explain = explain;
 import { evidence, visit, write } from "./study-write.js";
 ui.evidence = evidence;
 ui.reader = reader;
+import "./study-sheets.js";
 import "./study-practice.js";
 import "./study-calendar.js";
 import "./study-submit.js";
