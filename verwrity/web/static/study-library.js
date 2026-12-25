@@ -1,5 +1,5 @@
-import { main, ui, node, heading, group, btn, panel, field, go, jumps, project, id } from "./study-ui.js";
-import { data, local, changed, flush, edit, upload, byId, details } from "./study-data.js";
+import { main, ui, node, heading, group, btn, panel, field, go, jumps, project, id, leave, choice } from "./study-ui.js";
+import { data, api, local, changed, flush, edit, upload, byId, details } from "./study-data.js";
 
 const mb = bytes => (bytes / 1048576).toFixed(1) + " MiB";
 export const sourceURL = item => "/study/original/" + item.id + "?project=" + project;
@@ -14,7 +14,7 @@ export function metadata(item) {
   edit(fresh ? "New reference" : "Source details", item, [
     ["title","Title"],["author","Authors (one per line)","area"],["year","Year"],["edition","Edition"],
     ["publisher","Publisher"],["journal","Journal or collection"],["volume","Volume"],["issue","Issue"],
-    ["pages","Pages"],["doi","DOI"],["isbn","ISBN"],["url","URL"],["tags","Topics"],["notes","Reading notes","area"],
+    ["pages","Pages"],["doi","DOI"],["isbn","ISBN"],["url","URL"],["accessed","Accessed","date"],["module","Module names"],["reading","Reading status"],["tags","Topics"],["notes","Reading notes","area"],
   ], () => {
     if (fresh) data.sources.push(item);
     go("Read");
@@ -32,6 +32,8 @@ function add(target) {
     chooser.disabled = true;
     try {
       for (const file of chooser.files) {
+        if (/^(audio|video)\//.test(file.type) && !await window.verwrityDialog.confirm(
+          "Keep this recording in the project and portable backups? Check permission first.",{acceptLabel:"Keep recording"})) continue;
         if (controller.signal.aborted) break;
         info.textContent = "Importing " + file.name;
         const result = await upload(file, progress, controller.signal);
@@ -71,18 +73,25 @@ export function sourceMenu(item) {
     controls, node("p",item.notes || ""), ...uses.map(mark => btn(mark.quote || mark.locator, () => go("Read", item.id, mark.id), "entry")));
 }
 export const libraryActions = [];
-export function read(key, mark) {
+export function read(key, mark, page, carry) {
   const item = byId(data.sources,key);
-  if (item?.hash && !local.missing.includes(item.hash) && ui.reader) return ui.reader(item,mark);
+  if (item?.hash && !local.missing.includes(item.hash) && ui.reader) return ui.reader(item,mark,page,carry);
   const list = node("div");
   const filter = field("Find by title, author or topic","","search",render);
+  const filters = ["module","author","tags","year","reading"].map((key,i) => {
+    const input=field(["Module","Author","Topic","Year","Reading status"][i],"","search",()=>render());
+    return [key,input];
+  });
+  let visible=[];
   const removed = details("Removed from list");
   main.append(heading("Sources",btn("+ Add sources",()=>add(),"primary"),
-    btn("New reference",()=>metadata({id:id()}))),filter, list);
+    btn("New reference",()=>metadata({id:id()}))),filter, details("Filter and search inside sources",group(...filters.map(f=>f[1])),
+      btn("Search full text",()=>searchLibrary(visible))), list);
   for (const fn of libraryActions) main.append(fn());
-  function render(query="") {
+  function render(query=filter.lastChild.value) {
     list.replaceChildren();
-    const sources = data.sources.filter(s => !s.detached && [s.title,s.author,s.year,s.tags,s.notes].join(" ").toLowerCase().includes(query.toLowerCase()));
+    const sources = visible = data.sources.filter(s => !s.detached &&
+      filters.every(([key,input])=>String(s[key]||"").toLowerCase().includes(input.lastChild.value.toLowerCase())) && [s.title,s.author,s.year,s.tags,s.notes].join(" ").toLowerCase().includes(query.toLowerCase()));
     if (!sources.length) list.append(node("p","No matching readings. Add a paper or enter a reference."));
     for (const s of sources) {
       const missing = local.missing.includes(s.hash);
@@ -94,5 +103,35 @@ export function read(key, mark) {
   for (const s of data.sources.filter(s => s.detached)) removed.append(btn(s.title,()=>sourceMenu(s),"entry"));
   if (removed.childElementCount > 1) main.append(removed);
   if (item) sourceMenu(item);
+}
+function searchLibrary(sources) {
+  const q=field("Words in these sources","","search"), out=node("div"), progress=node("p");
+  const check=details("Check extraction");
+  let controller;
+  const search=btn("Scan offline",async()=>{
+    controller?.abort();
+    const job=controller=new AbortController();
+    leave.add(()=>job.abort());
+    out.replaceChildren();
+    while(check.children.length>1)check.lastChild.remove();
+    const words=q.lastChild.value.trim();
+    for(const s of sources.filter(s=>s.hash)){
+      let start=0, review=false;
+      do {
+        if(!out.isConnected||job.signal.aborted)return;
+        progress.textContent=s.title+" · "+(start+1);
+        let batch;
+        try { batch=await api("/search/"+s.id+"/"+start,{words},job.signal); }
+        catch(e){ if(job.signal.aborted)return; throw e; }
+        review ||= batch.check;
+        for(const [page,label,text] of batch.hits)
+          out.append(btn(s.title+" · "+(label||page+1)+"\n"+text,()=>go("Read",s.id,null,page),"entry"));
+        start=batch.next;
+      } while(start);
+      if(review)check.append(btn(s.title,()=>go("Read",s.id),"entry"));
+    }
+    progress.textContent=out.childElementCount+" matching sections · "+(check.childElementCount-1)+" sources with unreadable or blank pages";
+  },"primary");
+  panel("Search attached files",q,group(search,btn("Stop",()=>{controller?.abort();progress.textContent="Stopped";})),progress,check,out);
 }
 jumps.push(() => data.sources.map(s => ["Source · " + s.title, () => go("Read",s.id)]));

@@ -14,6 +14,34 @@ from verwrity.web.app import create_app
 
 
 class Study(TestCase):
+    def test_frozen_sections_search_and_reopen(self):
+        from verwrity.project.study_reader import read_page, search_pages
+        for suffix, content in {
+            "docx":{"word/document.xml":"<d><p>needle</p></d>"},
+            "odt":{"content.xml":"<d><p>needle</p></d>"},
+            "pptx":{"ppt/presentation.xml":'<d xmlns:r="r"><sldId r:id="a"/></d>',
+                    "ppt/_rels/presentation.xml.rels":'<d><r Id="a" Target="slides/slide3.xml"/></d>',
+                    "ppt/slides/slide3.xml":"<d><p>needle</p></d>"},
+            "epub":{"META-INF/container.xml":'<d><rootfile full-path="b.opf"/></d>',
+                    "b.opf":'<d><item href="a.html" id="s"/><itemref idref="s"/></d>',
+                    "a.html":"<p>needle</p>"},
+            "html":"<script>evil</script><p>needle</p><img src='https://example.org'>",
+            "xml":"<article><p id='p2'>needle</p></article>",
+            "srt":"1\n00:00:01 --> 00:00:05\nneedle", "tex":"needle","md":"needle","csv":"needle",
+            "txt":"x\n"*60+"needle",
+        }.items():
+            path = self.root / ("book." + suffix)
+            if isinstance(content, dict):
+                with ZipFile(path,"w") as z:
+                    for name, text in content.items():
+                        z.writestr(name, text)
+            else:
+                path.write_text(content, encoding="utf-8")
+            record = {"file":path.name}
+            index, label, text = search_pages(record, path, 0, "needle")["hits"][0]
+            page = read_page(record,path,index)
+            self.assertEqual((page["label"],page["text"]),(label,"needle"))
+
     def test_tutor_rejects_invented_evidence_and_remote_without_consent(self):
         from unittest.mock import patch, Mock
         app = self.app

@@ -158,7 +158,10 @@ export async function reader(item, markId, requested, carry=[]) {
   const actions=group();
   main.append(bar,node("small",[page.label,carry.length?"Continuing selection":"Select words or keep a bookmark"].filter(Boolean).join(" · ")), actions, area);
   if(page.image) layer(root,page);
-  else root.textContent=page.text;
+  else {
+    root.textContent=page.text;
+    area.before(node("small","Extracted text · check figures, layout and pagination in the original."));
+  }
 
   function find() {
     const q=field("Words on this page","","search");

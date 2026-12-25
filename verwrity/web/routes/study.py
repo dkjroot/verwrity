@@ -11,7 +11,7 @@ from verwrity.domain.study import attachments, read_study, study_base
 from verwrity.ai.llm import _is_loopback, LLMRequestError, LLMConfigurationError
 from verwrity.ai.study import prompt_for, response_for
 from verwrity.project.archive import write_project
-from verwrity.project.study_reader import read_page
+from verwrity.project.study_reader import read_page, search_pages
 from verwrity.project.drafts import DraftConflict
 from verwrity.project.files import PROJECT_LOCK
 from verwrity.project.sources import store_original, source_path
@@ -117,6 +117,15 @@ def page(identity, index):
         return read_page(record, path, index), {"Cache-Control": "no-store"}
     except Exception:
         return {"error": "Page unavailable. Check the original, format, password protection and reader dependencies."}, 400
+
+
+@study.post("/study/search/<uuid:identity>/<int:index>")
+def search(identity, index):
+    record, path = source_record(identity)
+    try:
+        return search_pages(record, path, index, request.get_json()["words"])
+    except Exception:
+        return {"check": True, "hits": []}
 
 
 @study.get("/study/original/<uuid:identity>")

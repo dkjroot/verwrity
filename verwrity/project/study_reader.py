@@ -76,4 +76,36 @@ def read_page(record, path, index, *, text_only=False):
             frame = ImageOps.exif_transpose(image)
             frame.thumbnail((2200, 2200))
             return {"count": getattr(image, "n_frames", 1), "label": "", "text": "", **picture(frame)}
-    raise ValueError("Unsupported source type.")
+    from .study_formats import segment
+    return segment(path, kind, index)
+
+
+def search_pages(record, path, start, needle):
+    from .study_formats import extract
+    kind = Path(record["file"]).suffix.lower()
+
+    def pages():
+        if kind == ".pdf":
+            index = start
+            while True:
+                page = pdf_page(path, index, text_only=True)
+                yield index, page["label"], page["text"]
+                index += 1
+                if index >= page["count"]:
+                    return
+        else:
+            for index, (label, text) in enumerate(extract(path, kind)):
+                if index >= start:
+                    yield index, label, text
+
+    result = {"hits": [], "check": False}
+    for index, label, text in pages():
+        if not text.strip():
+            result["check"] = True
+        pos = text.lower().find(needle.lower())
+        if pos >= 0 and needle:
+            result["hits"].append([index, label, text[max(0, pos-60):pos+100]])
+        if index - start >= 23:
+            result["next"] = index + 1
+            break
+    return result
