@@ -96,6 +96,7 @@ if (panel) {
     }
   }
   window.verwrityWiki = { canNavigate, hasPending, prepareSceneNavigation: () => navigation.preserve(), open: id => requestOpen(pages.find(page => page.id === id)),
+    pageNames: () => pages.map(({ id, title, aliases }) => ({ id, title, aliases })),
     savePending: async () => {
       if (editor.hidden) return true;
       const form = editor.querySelector('form');
@@ -331,6 +332,7 @@ if (panel) {
     actions.append(cancel, save);
     form.append(titleLabel, aliasesLabel, tagsLabel, purposeLabel, authorshipHelp, ownershipLegend, selectionHelp, bodyLabel, tools, ownershipStatus, preview, help, actions);
     async function saveSnapshot(signal) {
+      if (await window.verwritySavePlans?.() === false) throw new Error("Save the plan before renaming a page.");
       if (!form.reportValidity()) throw new Error("Complete the page title before running an instruction.");
       if (await window.verwritySaveActiveScene?.() === false) throw new Error("Save the current scene successfully first.");
       if (signal?.aborted) throw new DOMException("Cancelled", "AbortError");
@@ -345,9 +347,12 @@ if (panel) {
         const response = await fetch(`${form.action}?response=json`, { method: "POST", headers: { Accept: "application/json" }, body: snapshot });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || "Your edits could not be saved. Keep the buffer and retry.");
+        const planning = data.planning;
+        delete data.planning;
         const wordsChanged = page.title !== data.title || page.aliases.join(", ") !== data.aliases.join(", ");
         Object.assign(page, data, { tags: data.tags.join(", ") });
         Object.assign(pages.find(item => item.id === page.id), page);
+        if (planning) window.dispatchEvent(new CustomEvent("verwrity-plans-renamed", { detail: planning }));
         if (wordsChanged) window.dispatchEvent(new Event("verwrity-wiki-words-changed"));
         form.elements.page_hash.value = page.page_hash;
         title.value = page.title; aliases.value = page.aliases.join(", "); tags.value = page.tags;

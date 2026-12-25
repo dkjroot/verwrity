@@ -3,11 +3,30 @@
 This guide explains the tools you can use in Verwrity, how to set up the optional features, and what to try if something goes wrong. I don't expect anyone to read it all. If you're stuck on something, search for it in here and you might find useful information.  For installation, see [the README](../README.md); for a tour of the workspace, start with [Your first days with Verwrity](START-HERE.md).
 
 - [Writing workspace](#writing-workspace): editing, layout, scene notes, spelling and the wiki.
+- [Planning and mind maps](#planning-and-mind-maps)
 - [AI and speech capabilities](#ai-and-speech-capabilities): read-aloud, questions, dictation, Project words and OCR.
 - [Project files and recovery](#project-files-and-recovery): saves, backups, history and recovering your work.
 - [Dialogue and scene operations](#dialogue-scene-structure-and-plain-text-backups): speaker labels, splitting and joining scenes, and text exports.
 
 The shorter [dictation, OCR and speed reading guide](IMPORT-AND-READING.md) walks through those tools as practical tasks. This reference has the extra settings and troubleshooting details when you need them.
+
+## Planning and mind maps
+
+On Windows and Linux, click **Planning** on the main toolbar. Choose **Study plan**, **Novel plan**, **Free form** or **Mind map**. You can have several plans in the same project. Switch between them using the list at the top. Use the pencil beside a name to change it.
+
+Each row is one thing you’re working on. It could be a topic to revise or a clue to plant in your novel. Use **+ Item** for another row and **+ Stage** for another column. The arrows beside the names move rows and columns. Click a coloured dot to change the colour.
+
+Click any note to write in it, even if you haven’t got that far yet. Click away or press Ctrl+Enter when you’re done writing. Drag the coloured note, choose **Move here** or use **Done** to advance. Stages to the left count as done. If you move back or rearrange the stages, the ticks follow the new order. The writing stays with the stage. Use **Finish** at the end of a row. You can hide finished rows or reopen them.
+
+Choose **Now** to see the current note for each unfinished item. You can write on it and tick off a stage here too. **Open row** takes you back to that item in the grid.
+
+Click **+ Map** to put a row on the mind map, or **+ Track on grid** to bring a concept into the grid. It’s the same item, so a change of name or colour shows up in both places. Removing it from one view leaves it in the other. Removing a row also removes its notes. Removing a concept takes its arrows with it. Use the undo and redo buttons if you make a mistake.
+
+On the map, double-click empty space or use **+ Concept**. **+ Branch** makes a new concept with an arrow to it. To draw an arrow between existing concepts, click **Connect** on the first and **Connect here** on the second. You might label it “depends on”, “contradicts” or “knows about”. Drag a concept or focus it and use the arrow keys. Drag the background to pan, use **+** and **−** to zoom, or **Fit** to see the whole map.
+
+Type `[[Page title]]` or `[[Page title|shorter label]]` in names, stage notes and relationship labels. Click the link to open the wiki page. A dashed link offers to create the page. Click **Planning** to come back.
+
+The grid and map go into the recovery draft as you work. Use **Save** or Ctrl+S to save the project in your library. Portable project archives include your plans. They don’t appear in the manuscript.
 
 ## Writing workspace
 

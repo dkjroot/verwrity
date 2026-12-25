@@ -234,6 +234,7 @@ class StoryProject:
     project_words: tuple[str, ...] = ()
     fingal_studio: FingalStudio = field(default_factory=FingalStudio)
     chapters: list[Chapter] = field(default_factory=list)
+    plans: list[dict] = field(default_factory=list)
 
     @property
     def manuscript(self) -> str:

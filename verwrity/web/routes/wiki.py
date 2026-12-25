@@ -10,6 +10,7 @@ from flask import Blueprint, abort, redirect, request, session, url_for, jsonify
 from itsdangerous import URLSafeTimedSerializer, BadSignature
 
 from verwrity.domain.story import WikiPage, WikiRevision
+from verwrity.domain.planning import planning_base
 from verwrity.domain.wiki_provenance import human_edit_annotations, read_annotations
 from verwrity.analysis.wiki import page_hash, manuscript_hash
 from verwrity.analysis.wiki_instruction import accept_replacement
@@ -149,6 +150,24 @@ def _replace_title_links(body: str, old_title: str, new_title: str) -> str:
     return _LINK.sub(replace, body)
 
 
+def _rename_plan_links(plans, old_title, new_title):
+    def update(record, key):
+        record[key] = _replace_title_links(record[key], old_title, new_title)
+
+    for plan in plans:
+        update(plan, "title")
+        for stage in plan["stages"]:
+            update(stage, "title")
+        for item in plan["items"]:
+            update(item, "title")
+            if item["track"]:
+                notes = item["track"]["notes"]
+                for key in notes:
+                    update(notes, key)
+        for link in plan["links"]:
+            update(link, "label")
+
+
 def _renamed_links(page, body, old_title, new_title, history):
     annotations = []
     for a in page.annotations:
@@ -218,7 +237,13 @@ def save_page(page_id: str):
     project.wiki_pages[page_index] = replace(existing, title=title, body=body, tags=tags,
         revisions=revisions[-100:], aliases=aliases, purpose=purpose, portrait=portrait,
         annotations=annotations)
+    plan_update = None
     if title != existing.title:
+        before = planning_base(project.plans)
+        _rename_plan_links(project.plans, existing.title, title)
+        after = planning_base(project.plans)
+        if before != after:
+            plan_update = {"before": before, "base": after, "plans": project.plans}
         for index, linked_page in enumerate(project.wiki_pages):
             if linked_page.id == existing.id:
                 continue
@@ -229,7 +254,10 @@ def save_page(page_id: str):
     store.commit()
     session["has_chosen_project"] = True
     if request.args.get("response") == "json":
-        return jsonify(page_response(project.wiki_pages[page_index], project))
+        result = page_response(project.wiki_pages[page_index], project)
+        if plan_update:
+            result["planning"] = plan_update
+        return jsonify(result)
     return redirect(url_for("workspace.index", wiki_page=page_id))
 
 
@@ -257,6 +285,7 @@ def restore_revision(page_id: str, revision_id: str):
         tags=revision.tags, revisions=history[-100:], aliases=revision.aliases,
         purpose=revision.purpose, annotations=revision.annotations, portrait=revision.portrait)
     if page.title != revision.title:
+        _rename_plan_links(project.plans, page.title, revision.title)
         for index, linked_page in enumerate(project.wiki_pages):
             if linked_page.id == page.id:
                 continue

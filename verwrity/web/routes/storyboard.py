@@ -5,11 +5,30 @@ from uuid import UUID, uuid4
 from flask import Blueprint, redirect, request, url_for
 
 from verwrity.domain.story import StoryboardColumn
+from verwrity.domain.planning import planning_base, read_plans
+from verwrity.project.drafts import DraftConflict
 from verwrity.web.services.chapters import apply_board_order
 from verwrity.web.services.workspace import active_store
 
 
 storyboard_blueprint = Blueprint("storyboard", __name__)
+
+
+@storyboard_blueprint.post("/planning/save")
+def save_plans():
+    store = active_store()
+    project = store.get()
+    data = request.get_json()
+    if not isinstance(data, dict) or not request.headers.get("X-Verwrity-Project-Id"):
+        raise ValueError("Missing planning data or project.")
+    plans = read_plans(data.get("plans"))
+    # A lost response can cause a retry of an already committed revision.
+    if plans != project.plans:
+        if data.get("base") != planning_base(project.plans):
+            raise DraftConflict("Plans changed in another tab. Copy your changes before reloading.")
+        project.plans = plans
+        store.commit()
+    return {"base": planning_base(project.plans)}
 
 
 @storyboard_blueprint.post("/storyboard/chapters")

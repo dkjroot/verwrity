@@ -16,6 +16,7 @@ import zlib
 from uuid import UUID, uuid4
 
 from verwrity.domain.chapters import read_chapters
+from verwrity.domain.planning import read_plans
 from verwrity.domain.story import (
     ManuscriptComment, Scene, SceneRevision, SceneRevisionComment, StoryboardColumn,
     StoryProject, WikiPage, WikiRevision,
@@ -86,6 +87,7 @@ def export_project(project: StoryProject) -> tuple[str, bytes]:
         for page in project.wiki_pages
     ]
     storyboard = {
+        "plans": project.plans,
         "chapters": [asdict(chapter) for chapter in project.chapters],
         "columns": [{"id": str(column.id), "title": column.title} for column in project.storyboard_columns],
         "cells": [
@@ -276,6 +278,7 @@ def import_project(data: bytes) -> StoryProject:
             project = StoryProject(_text(manifest, "title", None), project_id, scenes, pages, columns, cells,
                 {word.replace("’", "'").casefold() for word in words}, features)
             project.chapters = read_chapters(storyboard.get("chapters", []), len(project.current_scenes()))
+            project.plans = read_plans(storyboard.get("plans", []))
             from verwrity.domain.project_words import checked_project_words
             if manifest["archive_version"] >= 10 and "project_words.json" not in names:
                 raise ValueError("Missing project words")

@@ -238,6 +238,7 @@ document.querySelector("#save-project-form")?.addEventListener("submit", async (
     }
     if (!(await window.verwritySaveActiveScene())) return;
     if (window.verwritySaveFingalStudio && !(await window.verwritySaveFingalStudio())) return;
+    if (window.verwritySavePlans && !(await window.verwritySavePlans())) return;
     syncProjectFields(form);
     const version = projectChangeVersion;
     const title = form.elements.project_title.value.trim() || "Untitled story";

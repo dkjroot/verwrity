@@ -1,0 +1,22 @@
+<link rel="stylesheet" href="{{ url_for('static', filename='planning.css') }}">
+<dialog id="planning" aria-labelledby="planning-title">
+  <header>
+    <h2 id="planning-title">Planning</h2>
+    <select aria-label="Choose plan" id="plan-select"></select>
+    <button type="button" id="plan-new">+ New plan</button>
+    <div class="plan-gap"></div>
+    <button type="button" id="plan-undo" title="Undo" aria-label="Undo">↶</button>
+    <button type="button" id="plan-redo" title="Redo" aria-label="Redo">↷</button>
+    <button type="button" data-save-project>Save</button>
+    <button type="button" id="plan-close" aria-label="Close planning">×</button>
+  </header>
+  <div id="plan-tools"></div>
+  <div id="plan-content"></div>
+  <footer>
+    <span id="plan-tip"></span>
+    <span id="plan-status" role="status"></span>
+    <button type="button" id="plan-retry" hidden>Retry</button>
+  </footer>
+</dialog>
+<script type="application/json" id="planning-data" data-base="{{ planning_base }}" data-project="{{ project.project_id }}" data-url="{{ url_for('storyboard.save_plans') }}">{{ project.plans|tojson }}</script>
+<script type="module" src="{{ url_for('static', filename='planning.js') }}"></script>

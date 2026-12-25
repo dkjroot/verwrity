@@ -48,6 +48,16 @@ function appendSource(parent, text, start, annotations) {
   }
 }
 
+export function appendWikiLinks(parent, text, pages) {
+  let start = 0;
+  for (const match of text.matchAll(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g)) {
+    parent.append(text.slice(start, match.index));
+    appendInline(parent, match[0], pages);
+    start = match.index + match[0].length;
+  }
+  parent.append(text.slice(start));
+}
+
 function appendInline(parent, text, pages, annotations = [], sourceStart = 0) {
   const pattern = /\[\[([^\]|]+)(?:\|([^\]]+))?\]\]|\*\*([^*]+)\*\*|\*([^*]+)\*|`([^`]+)`|\[([^\]]+)\]\(([^)\s]+)\)/g;
   let start = 0;
