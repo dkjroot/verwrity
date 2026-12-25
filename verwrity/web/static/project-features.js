@@ -7,16 +7,19 @@ if (projectFeaturesDialog) {
   const save = projectFeaturesDialog.querySelector("[data-save-project-features]");
   const close = [...projectFeaturesDialog.querySelectorAll("[data-close-project-features]")];
   const mode = form.elements.namedItem("fingal_mode");
+  const study = form.elements.namedItem("study_mode");
   let expected = null, loading = null, saving = false;
 
   function setBusy(busy) {
     save.disabled = busy;
     mode.disabled = busy;
+    study.disabled = busy;
     close.forEach(button => { button.disabled = saving; });
   }
   function populate(features) {
     expected = features;
     mode.checked = features.fingal_mode;
+    study.checked = !!features.study_mode;
     document.querySelector("[data-workspace]").dataset.fingalEnabled = String(features.fingal_mode);
   }
   document.querySelectorAll("[data-open-project-features]").forEach(button => button.addEventListener("click", async () => {
@@ -47,7 +50,7 @@ if (projectFeaturesDialog) {
   form.addEventListener("submit", async event => {
     event.preventDefault();
     if (saving || !expected || save.disabled) return;
-    const features = { fingal_mode: mode.checked };
+    const features = { fingal_mode: mode.checked, study_mode: study.checked };
     saving = true;
     setBusy(true);
     status.textContent = "Saving project features…";

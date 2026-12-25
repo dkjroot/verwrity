@@ -1,0 +1,41 @@
+import { desk, main, side, ui, pages, project, planning, jump, go, node, btn, heading, closeSide, leave } from "./study-ui.js";
+
+const launcher = document.querySelector("[data-study-open]");
+function enable(on) {
+  launcher.hidden = !on;
+  document.querySelector("[data-planning-open]").hidden = on;
+}
+enable(desk.dataset.enabled === "1");
+window.addEventListener("verwrity-project-features-changed", event => enable(!!event.detail.study_mode));
+pages.set("Today", () => {
+  main.append(heading("Today", btn("Planning", planning)), node("p", "Open your planning grid, current notes or mind map."));
+});
+
+launcher.onclick = () => {
+  desk.showModal();
+  const nav = desk.querySelector("nav");
+  nav.replaceChildren(...[...pages.keys()].map(name => btn(name, () => go(name))));
+  let last;
+  try { last = sessionStorage.getItem("study-view:" + project); } catch {}
+  go(pages.has(last) ? last : "Today");
+};
+async function exit() {
+  if (ui.locked || await window.verwritySaveStudy?.() === false) return;
+  for (const dispose of leave) dispose();
+  leave.clear();
+  closeSide();
+  desk.close();
+}
+desk.querySelector("#study-exit").onclick = exit;
+desk.querySelector("#study-jump").onclick = jump;
+desk.oncancel = event => {
+  event.preventDefault();
+  if (!side.hidden) closeSide();
+  else exit();
+};
+desk.onkeydown = event => {
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+    event.preventDefault();
+    jump();
+  }
+};
