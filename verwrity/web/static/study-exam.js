@@ -43,6 +43,7 @@ function setup(e){
 }
 function lock(active){
   ui.locked=active;
+  ui.session?.();
   desk.querySelector("header").hidden=active;
   desk.classList.toggle("exam-active",active);
 }
