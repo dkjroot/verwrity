@@ -8,6 +8,7 @@ ui.explain = explain;
 import { evidence, visit, write } from "./study-write.js";
 ui.evidence = evidence;
 ui.reader = reader;
+import "./study-argument.js";
 import "./study-references.js";
 import { status } from "./study-ui.js";
 const launcher = document.querySelector("[data-study-open]");

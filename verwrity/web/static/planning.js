@@ -181,6 +181,28 @@ select.onchange = () => { active = select.value; resetView(); render(); };
 pick("new").onclick = newPlan;
 pick("undo").onclick = () => restore(undo, redo);
 pick("redo").onclick = () => restore(redo, undo);
+// Study keeps its annotations by item ID. Planning owns the items, order and links.
+window.verwrityBoards = {
+  list: () => structuredClone(plans),
+  edit(id, title, fn) {
+    const current = plans.find(p => p.id === id);
+    const next = current ? structuredClone(current) : {id,title,items:[],links:[],
+      stages:["To do","Doing","Review"].map(title=>({id:crypto.randomUUID(),title}))};
+    fn(next);
+    change(()=>{
+      if (current) plans[plans.indexOf(current)]=next;
+      else plans.push(next);
+    },false);
+    return next;
+  },
+  open(id, mode="map", after) {
+    active=id;
+    view=mode;
+    resetView();
+    if(after)dialog.addEventListener("close",after,{once:true});
+    document.querySelector("[data-planning-open]").click();
+  },
+};
 window.verwrityPlanFromSteps = (title, steps) => {
   const items = steps.map((text,i) => ({id:crypto.randomUUID(),title:text,color:i%6,track:null,
     position:[(i%3)*410,Math.floor(i/3)*220]}));
