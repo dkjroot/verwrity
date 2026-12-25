@@ -1,5 +1,8 @@
 import { desk, main, side, ui, pages, project, planning, jump, go, node, btn, heading, closeSide, leave } from "./study-ui.js";
 
+import { load } from "./study-data.js";
+import { read } from "./study-library.js";
+import { status } from "./study-ui.js";
 const launcher = document.querySelector("[data-study-open]");
 function enable(on) {
   launcher.hidden = !on;
@@ -11,8 +14,11 @@ pages.set("Today", () => {
   main.append(heading("Today", btn("Planning", planning)), node("p", "Open your planning grid, current notes or mind map."));
 });
 
-launcher.onclick = () => {
+pages.set("Read", read);
+launcher.onclick = async () => {
   desk.showModal();
+  try { await load(); } catch (error) { status(error.message, true); return; }
+  if (!desk.open) return;
   const nav = desk.querySelector("nav");
   nav.replaceChildren(...[...pages.keys()].map(name => btn(name, () => go(name))));
   let last;

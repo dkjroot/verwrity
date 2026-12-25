@@ -11,6 +11,14 @@ from verwrity.project.archive import export_project, import_project
 from verwrity.project.files import PROJECT_LOCK, atomic_write
 
 
+def _fingerprint(path):
+    digest = sha256()
+    with path.open("rb") as stream:
+        while block := stream.read(1024 * 1024):
+            digest.update(block)
+    return digest.hexdigest()
+
+
 class DraftConflict(ValueError):
     """Another session saved this project after this working copy was loaded."""
 
@@ -35,7 +43,7 @@ class DraftRepository:
     def generation(self, project_id: UUID) -> str | None:
         current = self.directory(project_id) / self.NAMES[0]
         try:
-            return sha256(current.read_bytes()).hexdigest()
+            return _fingerprint(current)
         except FileNotFoundError:
             return None
 
@@ -50,7 +58,7 @@ class DraftRepository:
         for name in self.NAMES:
             path = directory / name
             try:
-                project = import_project(path.read_bytes())
+                project = import_project(path)
                 if project.project_id == project_id:
                     return RecoveryDraft(project, path)
             except (OSError, ValueError):

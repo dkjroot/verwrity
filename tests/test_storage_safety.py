@@ -98,7 +98,7 @@ class StorageSafetyTest(TestCase):
             os.utime(old, ns=(1, 1))
             self.assertEqual(library.find_project_id("alice", project.project_id), (current.name, project))
 
-    def test_export_limits_preserve_existing_named_save_and_draft(self):
+    def test_export_errors_preserve_existing_named_save_and_draft(self):
         with TemporaryDirectory() as directory:
             library = ProjectLibrary(directory)
             project = StoryProject.demo()
@@ -107,7 +107,7 @@ class StorageSafetyTest(TestCase):
             store.commit()
             named_before, draft_before = saved.read_bytes(), store._persist_path.read_bytes()
             project.scenes[0].text = "large" * 1000
-            with patch("verwrity.project.archive.MAX_MEMBER_BYTES", 1000):
+            with patch("verwrity.project.archive.zipfile.ZipFile.writestr", side_effect=ValueError("invalid member")):
                 with self.assertRaises(ValueError):
                     library.save("alice", project)
                 with self.assertRaises(ValueError):
@@ -115,11 +115,10 @@ class StorageSafetyTest(TestCase):
             self.assertEqual(saved.read_bytes(), named_before)
             self.assertEqual(store._persist_path.read_bytes(), draft_before)
 
-    def test_export_checks_compressed_and_total_expanded_limits(self):
-        for constant in ("MAX_ARCHIVE_BYTES", "MAX_EXPANDED_BYTES"):
-            with self.subTest(constant=constant), patch("verwrity.project.archive." + constant, 100):
-                with self.assertRaises(ValueError):
-                    export_project(StoryProject.demo())
+    def test_export_validates_its_own_output(self):
+        with patch("verwrity.project.archive.import_project", side_effect=ValueError("invalid archive")):
+            with self.assertRaises(ValueError):
+                export_project(StoryProject.demo())
 
     def test_malformed_nested_structures_are_controlled_rejections(self):
         for member, value in [
@@ -418,12 +417,12 @@ class StorageRoutesTest(TestCase):
         self.assertEqual(response.status_code, 200)
         store.assert_not_called()
 
-    def test_size_failure_rolls_back_memory_and_preserves_disk(self):
+    def test_serialization_failure_rolls_back_memory_and_preserves_disk(self):
         self.store.commit()
         before = deepcopy(self.store.get())
         current = self.store.drafts.directory(before.project_id) / "current.verwrity.zip"
         data = current.read_bytes()
-        with patch("verwrity.project.archive.MAX_MEMBER_BYTES", 1000):
+        with patch("verwrity.project.archive.zipfile.ZipFile.writestr", side_effect=ValueError("invalid member")):
             response = self.client.post(f"/scene/{self.scene.id}/text", data={"scene_text": "large" * 1000})
         self.assertEqual(response.status_code, 400)
         self.assertEqual(self.store.get(), before)

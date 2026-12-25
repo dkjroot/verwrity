@@ -235,6 +235,7 @@ class StoryProject:
     fingal_studio: FingalStudio = field(default_factory=FingalStudio)
     chapters: list[Chapter] = field(default_factory=list)
     plans: list[dict] = field(default_factory=list)
+    study: dict = field(default_factory=dict)
 
     @property
     def manuscript(self) -> str:

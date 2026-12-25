@@ -27,14 +27,12 @@ from verwrity.domain.scene_metadata import SceneMetadata
 from verwrity.domain.project_features import ProjectFeatures
 from verwrity.domain.fingal_studio import FingalStudio
 from verwrity.domain.wiki_provenance import read_annotations
+from verwrity.domain.study import read_study
+from verwrity.project.sources import package_sources, unpack_sources
 
 
-ARCHIVE_VERSION = 11
+ARCHIVE_VERSION = 12
 SUPPORTED_ARCHIVE_VERSIONS = set(range(1, ARCHIVE_VERSION + 1))
-MAX_ARCHIVE_BYTES = 25 * 1024 * 1024
-MAX_MEMBER_BYTES = 20 * 1024 * 1024
-MAX_MEMBER_COUNT = 32
-MAX_EXPANDED_BYTES = 64 * 1024 * 1024
 SCENE_NOTE_COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
 SPELLING_WORD = re.compile(r"[^\W\d_]+(?:['’\-][^\W\d_]+)*", re.UNICODE)
 
@@ -46,8 +44,17 @@ def safe_filename(title: str) -> str:
 
 
 def export_project(project: StoryProject) -> tuple[str, bytes]:
-    """Serialize a project to a named ZIP archive."""
-    manifest = {"archive_version": ARCHIVE_VERSION, "title": project.title, "project_id": str(project.project_id)}
+    """Compact snapshot used by the local library and recovery."""
+    output = io.BytesIO()
+    filename = write_project(project, output)
+    return filename, output.getvalue()
+
+
+def write_project(project, output, *, originals=None, omit=False):
+    version = ARCHIVE_VERSION if project.study or project.features.study_mode else 11
+    manifest = {"archive_version": version, "title": project.title, "project_id": str(project.project_id)}
+    if version >= 12:
+        manifest["originals"] = "omitted" if omit else "included" if originals is not None else "local"
     scenes = [
         {
             "id": str(scene.id), "title": scene.title, "summary": scene.summary,
@@ -111,22 +118,17 @@ def export_project(project: StoryProject) -> tuple[str, bytes]:
     }
     if portraits:
         members["wiki_portraits.json"] = json.dumps(portraits)
-    encoded = {name: value.encode("utf-8") for name, value in members.items()}
-    if any(len(value) > MAX_MEMBER_BYTES for value in encoded.values()):
-        raise ValueError("Project source or history exceeds the archive member size limit")
-    if sum(map(len, encoded.values())) > MAX_EXPANDED_BYTES:
-        raise ValueError("Project exceeds the expanded archive size limit")
-    output = io.BytesIO()
-    with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:
-        for name, value in encoded.items():
+    if version >= 12:
+        members["study.json"] = json.dumps(read_study(project.study), ensure_ascii=False)
+    with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED, allowZip64=True) as archive:
+        for name, value in members.items():
             archive.writestr(name, value)
-    data = output.getvalue()
-    if len(data) > MAX_ARCHIVE_BYTES:
-        raise ValueError("Project exceeds the archive size limit")
-    # A successful save must satisfy exactly the same identity/shape contract
-    # as an import. Validate before any existing file is replaced.
-    import_project(data)
-    return f"{safe_filename(project.title)}.verwrity.zip", data
+        if originals is not None and not omit:
+            package_sources(archive, project.study, originals)
+    output.seek(0)
+    import_project(output)
+    output.seek(0)
+    return f"{safe_filename(project.title)}.verwrity.zip"
 
 
 def _objects(value):
@@ -187,20 +189,16 @@ def _comments(items, text, revision=False):
     return result
 
 
-def import_project(data: bytes) -> StoryProject:
-    """Load readable sources; reject malformed containers and ambiguous IDs."""
-    if len(data) > MAX_ARCHIVE_BYTES:
-        raise ValueError("Project archive is too large")
+def import_project(data, *, originals=None) -> StoryProject:
+    """Read from a seekable stream, path or legacy in-memory buffer."""
     try:
-        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        with zipfile.ZipFile(io.BytesIO(data) if isinstance(data, (bytes, bytearray)) else data) as archive:
             members = archive.infolist()
             names = set(archive.namelist())
-            if len(members) > MAX_MEMBER_COUNT or len(names) != len(members):
-                raise ValueError("Too many or duplicate archive members")
-            if any(info.file_size > MAX_MEMBER_BYTES for info in members):
-                raise ValueError("Project archive member is too large")
-            if sum(info.file_size for info in members) > MAX_EXPANDED_BYTES:
-                raise ValueError("Project archive expanded size is too large")
+            if len(members) != len(names) or any(
+                    not re.fullmatch(r"(?:[A-Za-z0-9_-]+\.(?:json|txt)|sources/[0-9a-f]{64})", m.filename)
+                    or (m.external_attr >> 16) & 0o170000 == 0o120000 for m in members):
+                raise ValueError("Invalid or duplicate archive members.")
             if not {"manifest.json", "manuscript.txt"}.issubset(names):
                 raise ValueError("Missing required source files")
             manifest = json.loads(archive.read("manifest.json"))
@@ -294,6 +292,11 @@ def import_project(data: bytes) -> StoryProject:
                         raise ValueError("Missing dialogue speaker wiki page")
             if "fingal_studio.json" in names:
                 project.fingal_studio = FingalStudio.from_dict(json.loads(archive.read("fingal_studio.json")))
+            if manifest["archive_version"] >= 12:
+                project.study = read_study(json.loads(archive.read("study.json")))
+                unpack_sources(archive, project.study, manifest["originals"], originals)
+            elif any(n.startswith("sources/") or n == "study.json" for n in names):
+                raise ValueError("Unexpected study files.")
             return project
     except (KeyError, ValueError, TypeError, UnicodeDecodeError, zipfile.BadZipFile,
             RuntimeError, NotImplementedError, RecursionError, OverflowError, EOFError, zlib.error) as exc:

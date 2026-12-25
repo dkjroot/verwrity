@@ -11,7 +11,10 @@ from verwrity.domain.dialogue import characters
 from verwrity.domain.project_features import ProjectFeatures
 from verwrity.project.drafts import DraftConflict
 from verwrity.project.exercises import ExerciseShelf, exercise_scene
-from verwrity.project.archive import export_project, import_project
+from verwrity.project.archive import import_project
+from verwrity.web.routes.study import portable, root
+from verwrity.domain.study import attachments
+from verwrity.project.sources import source_path
 from verwrity.project.manuscript_import import MAX_IMPORT_BYTES, import_manuscript
 from verwrity.web.services.workspace import active_store, draft_repository, sync_active_scene, workspace_context
 
@@ -192,8 +195,12 @@ def save_project():
     project = active_store().get()
     sync_active_scene(project)
     project.title = request.form.get("project_title", "").strip() or "Untitled story"
-    filename, data = export_project(project)
-    return send_file(BytesIO(data), as_attachment=True, download_name=filename, mimetype="application/zip")
+    omit = request.form.get("omit") == "1"
+    if request.accept_mimetypes.best == "application/json":
+        if not omit and any(not source_path(root(), key).exists() for key in attachments(project.study)):
+            raise ValueError("Relink missing sources or choose an export without source files.")
+        return jsonify(url=url_for("study.download", identity=project.project_id, omit=int(omit)))
+    return portable(project, omit)
 
 
 @project_blueprint.post("/project/open")
@@ -203,7 +210,7 @@ def open_project():
     if upload is None or not upload.filename:
         return redirect(url_for("workspace.index"))
     try:
-        project = import_project(upload.read())
+        project = import_project(upload.stream, originals=root())
     except ValueError as exc:
         current_app.logger.warning("Project: imported archive rejected (%s)", type(exc).__name__)
         return render_template("workspace.html", **workspace_context(), error=str(exc)), 400

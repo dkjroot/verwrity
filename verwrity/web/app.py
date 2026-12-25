@@ -32,6 +32,7 @@ from verwrity.web.routes.analysis import analysis_blueprint
 from verwrity.web.routes.projects import project_blueprint
 from verwrity.web.routes.scenes import scene_blueprint
 from verwrity.web.routes.storyboard import storyboard_blueprint
+from verwrity.web.routes.study import study
 from verwrity.web.routes.workspace import workspace_blueprint
 from verwrity.web.routes.wiki import wiki_blueprint
 from verwrity.web.routes.fingal import fingal_blueprint
@@ -83,6 +84,7 @@ def create_app(project_store: ProjectStore | None = None) -> Flask:
     app.register_blueprint(dialogue_ai_blueprint)
     app.register_blueprint(structure_blueprint)
     app.register_blueprint(storyboard_blueprint)
+    app.register_blueprint(study)
     app.register_blueprint(project_blueprint)
     app.register_blueprint(analysis_blueprint)
     app.register_blueprint(ai_blueprint)

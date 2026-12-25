@@ -1,0 +1,112 @@
+"""Project-scoped study workspace, attachment storage and portable downloads."""
+from copy import deepcopy
+from pathlib import Path
+from tempfile import TemporaryFile
+from shutil import disk_usage
+from uuid import uuid4
+
+from flask import Blueprint, abort, current_app, request, send_file
+
+from verwrity.domain.study import attachments, read_study, study_base
+from verwrity.project.archive import write_project
+from verwrity.project.drafts import DraftConflict
+from verwrity.project.files import PROJECT_LOCK
+from verwrity.project.sources import store_original, source_path
+from verwrity.web.services.workspace import active_store
+
+study = Blueprint("study", __name__)
+
+
+def root():
+    cfg = current_app.config
+    return cfg["PROJECT_LIBRARY"]._user_dir(cfg["USER_ID"]) / ".study-files"
+
+
+def workspace():
+    project = active_store().get()
+    expected = request.headers.get("X-Verwrity-Project-Id") or request.args.get("project")
+    if not project.features.study_mode or expected != str(project.project_id):
+        raise DraftConflict("Study is closed or the project changed. Reopen the project.")
+    return project
+
+
+def source_record(identity):
+    source = next((s for s in workspace().study.get("sources", []) if s["id"] == str(identity)), None)
+    if not source or not source.get("hash"):
+        abort(404)
+    return source, source_path(root(), source["hash"])
+
+
+@study.get("/study")
+def read():
+    with PROJECT_LOCK:
+        data = deepcopy(workspace().study)
+    missing = [key for key in attachments(data) if not source_path(root(), key).exists()]
+    return {"data": data, "base": study_base(data), "missing": missing,
+            "free": disk_usage(root().parent).free}, {"Cache-Control": "no-store"}
+
+
+@study.post("/study/save")
+def save():
+    project = workspace()
+    req = request.get_json()
+    if not isinstance(req, dict):
+        raise ValueError("Invalid study changes.")
+    data = read_study(req.get("data"))
+    if data != project.study:
+        if req.get("base") != study_base(project.study):
+            raise DraftConflict("Study changed in another tab. Save a copy of your edits before reloading.")
+        existing = attachments(project.study)
+        for key, size in attachments(data).items():
+            if existing.get(key) != size and source_path(root(), key).stat().st_size != size:
+                raise ValueError("Reattach the original file.")
+        project.study = data
+        active_store().commit()
+    return {"base": study_base(data)}
+
+
+@study.post("/study/original")
+def upload():
+    # A slow upload never holds the project lock. The later save owns publication.
+    with PROJECT_LOCK:
+        workspace()
+    item = request.files.get("file")
+    if not item or not item.filename:
+        return {"error": "Choose a source."}, 400
+    name = Path(item.filename.replace("\\", "/")).name
+    try:
+        key, size = store_original(root(), item.stream)
+    except (OSError, ValueError):
+        return {"error": "Could not keep the file. Check free space and the library folder."}, 400
+    return {"id": str(uuid4()), "title": Path(name).stem or name, "file": name, "hash": key, "size": size}
+
+
+@study.get("/study/original/<uuid:identity>")
+def original(identity):
+    record, path = source_record(identity)
+    return send_file(path, download_name=record["file"], as_attachment=True,
+                     mimetype="application/octet-stream", conditional=True)
+
+
+def portable(project, omit=False):
+    output = TemporaryFile()
+    try:
+        filename = write_project(project, output, originals=root(), omit=omit)
+        response = send_file(output, as_attachment=True, download_name=filename, mimetype="application/zip")
+        response.headers["Cache-Control"] = "no-store"
+        return response
+    except Exception:
+        output.close()
+        raise
+
+
+@study.get("/project/download/<uuid:identity>")
+def download(identity):
+    with PROJECT_LOCK:
+        project = deepcopy(active_store().get())
+        if project.project_id != identity:
+            abort(409)
+    try:
+        return portable(project, request.args.get("omit") == "1")
+    except (OSError, ValueError):
+        return "The backup could not be written. Check storage and missing source files.", 503

@@ -7,7 +7,7 @@ from uuid import uuid4
 
 from verwrity.domain.dialogue import DialogueAttribution
 from verwrity.domain.story import ManuscriptComment, SceneRevision, StoryboardColumn, StoryProject, WikiRevision
-from verwrity.project.archive import MAX_ARCHIVE_BYTES, MAX_MEMBER_BYTES, MAX_MEMBER_COUNT, export_project, import_project
+from verwrity.project.archive import export_project, import_project
 
 
 class ArchiveTest(unittest.TestCase):
@@ -153,27 +153,20 @@ class ArchiveTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             import_project(output.getvalue())
 
-    def test_archive_import_enforces_container_size_limit(self) -> None:
-        with self.assertRaisesRegex(ValueError, "too large"):
-            import_project(b"x" * (MAX_ARCHIVE_BYTES + 1))
+    def test_large_valid_sources_and_many_records(self):
+        project = StoryProject.demo()
+        project.wiki_pages[0] = replace(project.wiki_pages[0], body="x" * (21 * 1024 * 1024))
+        self.assertEqual(import_project(export_project(project)[1]), project)
 
-    def test_archive_import_enforces_member_count_and_expanded_size_limits(self) -> None:
-        too_many = io.BytesIO()
-        with zipfile.ZipFile(too_many, "w", compression=zipfile.ZIP_DEFLATED) as archive:
-            archive.writestr("manifest.json", "{}")
-            archive.writestr("manuscript.txt", "")
-            for index in range(MAX_MEMBER_COUNT - 1):
-                archive.writestr(f"extra-{index}.txt", "x")
-        with self.assertRaises(ValueError):
-            import_project(too_many.getvalue())
-
-        oversized_member = io.BytesIO()
-        with zipfile.ZipFile(oversized_member, "w", compression=zipfile.ZIP_DEFLATED) as archive:
-            archive.writestr("manifest.json", "{}")
-            archive.writestr("manuscript.txt", "")
-            archive.writestr("large.txt", b"\0" * (MAX_MEMBER_BYTES + 1))
-        with self.assertRaises(ValueError):
-            import_project(oversized_member.getvalue())
+    def test_invalid_member_paths(self):
+        for name in ["../manifest.json", "sources/../../paper.pdf", "/outside.txt"]:
+            with self.subTest(name=name), io.BytesIO() as out:
+                with zipfile.ZipFile(io.BytesIO(export_project(StoryProject.demo())[1])) as old, zipfile.ZipFile(out, "w") as new:
+                    for item in old.namelist():
+                        new.writestr(item, old.read(item))
+                    new.writestr(name, "unused")
+                with self.assertRaises(ValueError):
+                    import_project(out.getvalue())
 
 
 if __name__ == "__main__":

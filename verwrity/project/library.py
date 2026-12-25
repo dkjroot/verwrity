@@ -39,7 +39,7 @@ class ProjectLibrary:
         destination = directory / filename
         if destination.exists():
             try:
-                existing = import_project(destination.read_bytes())
+                existing = import_project(destination)
             except ValueError:
                 existing = None
             if existing is None or existing.project_id != project.project_id:
@@ -47,7 +47,7 @@ class ProjectLibrary:
                 number = 2
                 while (candidate := directory / f"{stem} ({number}).verwrity.zip").exists():
                     try:
-                        if import_project(candidate.read_bytes()).project_id == project.project_id:
+                        if import_project(candidate).project_id == project.project_id:
                             break
                     except (OSError, ValueError):
                         pass
@@ -60,7 +60,7 @@ class ProjectLibrary:
             if candidate == destination:
                 continue
             try:
-                same_project = import_project(candidate.read_bytes()).project_id == project.project_id
+                same_project = import_project(candidate).project_id == project.project_id
             except (OSError, ValueError):
                 continue
             if same_project:
@@ -78,7 +78,7 @@ class ProjectLibrary:
         path = self._user_dir(user_id) / filename
         if not path.name.endswith(".verwrity.zip") or path.parent != self._user_dir(user_id):
             raise ValueError("Invalid project filename")
-        return import_project(path.read_bytes())
+        return import_project(path)
 
     def list(self, user_id: str) -> list[str]:
         directory = self._user_dir(user_id)

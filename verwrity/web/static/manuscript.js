@@ -294,17 +294,16 @@ document.querySelector("#export-project-form")?.addEventListener("submit", async
   if (!(await window.verwritySaveActiveScene())) return;
   syncProjectFields(form);
   try {
-    const response = await fetch(form.action, { method: "POST", body: new FormData(form), credentials: "same-origin" });
+    const response = await fetch(form.action, { method: "POST", body: new FormData(form), credentials: "same-origin", headers: { Accept: "application/json" } });
     if (!response.ok) {
       const result = await response.json();
       throw new Error(result.error || "Could not export project.");
     }
     window.verwrityUpdateSavedSceneHash(response);
-    const objectUrl = URL.createObjectURL(await response.blob());
-    const link = document.createElement("a"); link.href = objectUrl;
-    link.download = response.headers.get("Content-Disposition")?.match(/filename="?([^";]+)"?/)?.[1] || "project.verwrity.zip";
+    const link = document.createElement("a");
+    link.href = (await response.json()).url;
+    link.download = "";
     link.click();
-    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
   } catch (error) {
     await window.verwrityDialog?.alert(error.message || "Could not export project. Your edits are still here.");
   }

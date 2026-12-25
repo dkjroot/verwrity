@@ -14,7 +14,14 @@ def configure_project_persistence(app):
     @app.before_request
     def serialize_project_requests():
         endpoint = request.endpoint or ""
-        if not (endpoint in {"workspace.index", "workspace.storyboard", "fingal_studio.studio_settings"}
+        if endpoint in {"projects.open_project", "study.upload", "study.save"}:
+            # The transport length is not a fixed project-size policy.
+            if request.content_length is not None:
+                request.max_content_length = request.content_length
+            if endpoint == "projects.open_project":
+                # Spool uploads outside the mutation lock.
+                request.files.get("project_file")
+        if not (endpoint in {"workspace.index", "workspace.storyboard", "fingal_studio.studio_settings", "study.save"}
                 or endpoint.startswith(("scenes.", "storyboard.", "wiki.", "projects.", "dialogue.", "scene_structure."))
                 or endpoint == "analysis.update_spelling_dictionary"
                 or endpoint in {"import_vocabulary.read_words", "import_vocabulary.save_words"}):

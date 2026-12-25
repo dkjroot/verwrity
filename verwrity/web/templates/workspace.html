@@ -63,7 +63,7 @@
     </form>
     <div class="file-row"><div><strong>Manuscript backup</strong><span>Current manuscript as plain text</span></div><button type="button" data-export-manuscript>Download .txt</button></div>
     <div class="file-row"><div><strong>Print manuscript</strong><span>Print all current scenes on A4</span></div><button type="button" data-print-scope="manuscript" aria-haspopup="dialog">Print manuscript</button></div>
-    <form id="export-project-form" method="post" action="{{ url_for('projects.save_project') }}" class="file-row"><div><strong>Export project</strong><span>Download a portable ZIP copy</span></div><input type="hidden" name="project_title"><input type="hidden" name="manuscript"><button type="submit">Export</button></form>
+    <form id="export-project-form" method="post" action="{{ url_for('projects.save_project') }}" class="file-row"><div><strong>Export project</strong><span>Download a portable ZIP copy including attached papers</span>{% if project.study or project.features.study_mode %}<label><input type="checkbox" name="omit" value="1"> Without source files</label>{% endif %}</div><input type="hidden" name="project_title"><input type="hidden" name="manuscript"><button type="submit">Export</button></form>
   </div>
 </dialog>
 <dialog class="file-dialog app-dialog" id="manuscript-export-dialog" aria-labelledby="manuscript-export-title">
