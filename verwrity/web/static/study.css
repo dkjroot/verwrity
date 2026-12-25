@@ -66,3 +66,5 @@
 #study .study-box { position:absolute; pointer-events:none; mix-blend-mode:multiply; opacity:.55; }
 #study .match { background:#f2b35788; }
 #study .study-text { background:var(--surface); padding:24px; }
+
+#study textarea.study-draft { width:100%; min-height:45vh; padding:clamp(14px,3vw,38px); font:1.18rem/1.65 var(--display); }

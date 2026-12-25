@@ -50,7 +50,7 @@ function appendSource(parent, text, start, annotations) {
 
 export function appendWikiLinks(parent, text, pages) {
   let start = 0;
-  for (const match of text.matchAll(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g)) {
+  for (const match of text.matchAll(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]|\[@[\w-]+\]/g)) {
     parent.append(text.slice(start, match.index));
     appendInline(parent, match[0], pages);
     start = match.index + match[0].length;
@@ -59,13 +59,22 @@ export function appendWikiLinks(parent, text, pages) {
 }
 
 function appendInline(parent, text, pages, annotations = [], sourceStart = 0) {
-  const pattern = /\[\[([^\]|]+)(?:\|([^\]]+))?\]\]|\*\*([^*]+)\*\*|\*([^*]+)\*|`([^`]+)`|\[([^\]]+)\]\(([^)\s]+)\)/g;
+  const pattern = /\[\[([^\]|]+)(?:\|([^\]]+))?\]\]|\*\*([^*]+)\*\*|\*([^*]+)\*|`([^`]+)`|\[([^\]]+)\]\(([^)\s]+)\)|\[@([\w-]+)\]/g;
   let start = 0;
   for (const match of text.matchAll(pattern)) {
     appendSource(parent, text.slice(start, match.index), sourceStart + start, annotations);
     const appendTokenText = (host, value, tokenOffset) => appendSource(host, value,
       sourceStart + match.index + tokenOffset, annotations);
-    if (match[1]) {
+    if (match[8] && document.querySelector("[data-study-open]:not([hidden])")) {
+      const link = document.createElement("button");
+      link.type = "button";
+      link.className = "wiki-inline-link";
+      link.textContent = match[0];
+      link.onclick = () => window.dispatchEvent(new CustomEvent("verwrity-study-reference", { detail:match[8] }));
+      parent.append(link);
+    } else if (match[8]) {
+      appendTokenText(parent, match[0], 0);
+    } else if (match[1]) {
       const targetTitle = match[1].trim();
       const target = pages.find((page) => matchesWikiPage(page, targetTitle));
       const link = document.createElement("button");

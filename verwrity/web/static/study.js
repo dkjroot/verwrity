@@ -3,6 +3,8 @@ import { desk, main, side, ui, pages, project, planning, jump, go, node, btn, he
 import { load } from "./study-data.js";
 import { read } from "./study-library.js";
 import { reader } from "./study-reader.js";
+import { evidence, visit, write } from "./study-write.js";
+ui.evidence = evidence;
 ui.reader = reader;
 import { status } from "./study-ui.js";
 const launcher = document.querySelector("[data-study-open]");
@@ -17,6 +19,7 @@ pages.set("Today", () => {
 });
 
 pages.set("Read", read);
+pages.set("Write", write);
 launcher.onclick = async () => {
   desk.showModal();
   try { await load(); } catch (error) { status(error.message, true); return; }
@@ -35,6 +38,19 @@ async function exit() {
   desk.close();
 }
 desk.querySelector("#study-exit").onclick = exit;
+window.addEventListener("verwrity-study-reference", async event => {
+  if (launcher.hidden || ui.locked) return;
+  if (document.querySelector("#planning").open) {
+    if (!await window.verwritySavePlans()) return;
+    document.querySelector("#planning").close();
+    ui.returnPlanning = true;
+  }
+  if (!desk.open) await launcher.onclick();
+  await visit(event.detail);
+});
+desk.addEventListener("close", () => {
+  if (ui.returnPlanning) { ui.returnPlanning=false; planning(); }
+});
 desk.querySelector("#study-jump").onclick = jump;
 desk.oncancel = event => {
   event.preventDefault();

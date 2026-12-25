@@ -22,7 +22,7 @@ export function button(text, action, label = "", style = "") {
 
 export function linked(text, style = "") {
   const host = el("span", "plan-text " + style);
-  if (text.includes("[[")) appendWikiLinks(host, text, window.verwrityWiki.pageNames());
+  if (text.includes("[[") || text.includes("[@")) appendWikiLinks(host, text, window.verwrityWiki.pageNames());
   else host.textContent = text;
   return host;
 }

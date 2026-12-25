@@ -117,6 +117,7 @@ export async function reader(item, markId, requested, carry=[]) {
   const controller = new AbortController();
   leave.add(()=>controller.abort());
   const head=heading(item.title,btn("‹ Sources",()=>go("Read")),btn("Details",()=>sourceMenu(item)));
+  if(ui.back) head.prepend(btn("← Back",()=>{const back=ui.back; ui.back=null; return back();}));
   main.append(head);
   const loading=node("p","Opening page…");
   main.append(loading);
@@ -199,6 +200,7 @@ export async function reader(item, markId, requested, carry=[]) {
       const mark={id:id(),source:item.id,hash:item.hash,parts,quote,
         locator:locator.lastChild.value,purpose,transcription:transcribe.lastChild.value,note:note.lastChild.value};
       data.marks.push(mark);
+      mark.ref="passage-"+mark.id.slice(0,12);
       changed();
       go("Read",item.id,mark.id);
     },"primary");
