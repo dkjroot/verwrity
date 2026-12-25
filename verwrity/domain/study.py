@@ -42,6 +42,16 @@ def read_study(data):
             _require(isinstance(source["hash"], str) and re.fullmatch("[0-9a-f]{64}", source["hash"]))
             _require(type(source.get("size")) is int and source["size"] >= 0)
             _require(isinstance(source.get("file"), str))
+    sources = {source["id"]: source for source in data.get("sources", [])}
+    for mark in data.get("marks", []):
+        _require(isinstance(mark.get("source"), str) and mark["source"] in sources)
+        _require(mark.get("hash") == sources[mark["source"]].get("hash"))
+        _require(isinstance(mark.get("parts"), list) and mark["parts"])
+        for part in mark["parts"]:
+            _require(isinstance(part, dict) and type(part.get("page")) is int and part["page"] >= 0)
+            _require(isinstance(part.get("text"), str) and isinstance(part.get("rects"), list))
+            for rect in part["rects"]:
+                _require(isinstance(rect, list) and len(rect) == 4 and all(type(v) in (int, float) for v in rect))
     study_base(data)
     return data
 

@@ -9,6 +9,7 @@ from flask import Blueprint, abort, current_app, request, send_file
 
 from verwrity.domain.study import attachments, read_study, study_base
 from verwrity.project.archive import write_project
+from verwrity.project.study_reader import read_page
 from verwrity.project.drafts import DraftConflict
 from verwrity.project.files import PROJECT_LOCK
 from verwrity.project.sources import store_original, source_path
@@ -79,6 +80,15 @@ def upload():
     except (OSError, ValueError):
         return {"error": "Could not keep the file. Check free space and the library folder."}, 400
     return {"id": str(uuid4()), "title": Path(name).stem or name, "file": name, "hash": key, "size": size}
+
+
+@study.get("/study/page/<uuid:identity>/<int:index>")
+def page(identity, index):
+    record, path = source_record(identity)
+    try:
+        return read_page(record, path, index), {"Cache-Control": "no-store"}
+    except Exception:
+        return {"error": "Page unavailable. Check the original, format, password protection and reader dependencies."}, 400
 
 
 @study.get("/study/original/<uuid:identity>")

@@ -51,3 +51,18 @@
   #study #study-exit { margin-right:auto; }
 }
 @media(pointer:coarse) { #study button { min-height:44px; } }
+
+#study main:has(.study-scroll) { display:flex; flex-direction:column; }
+#study main:has(.study-scroll) > * { width:100%; margin-block:2px; }
+#study .study-scroll { overflow:auto; flex:auto; min-height:200px; }
+#study .study-page-number { display:flex; align-items:center; gap:5px; margin:0; }
+#study .study-page-number input { width:80px; margin:0; padding:5px; }
+#study .study-image { position:relative; width:100%; margin:auto; background:white; }
+#study .study-image img { width:100%; display:block; user-select:none; }
+#study .study-image span { position:absolute; font:16px/1 Arial; white-space:pre; color:transparent; transform-origin:top left; cursor:text; }
+#study .study-image span::selection { background:#6275ef77; }
+#study .study-image.boxing { touch-action:none; cursor:crosshair; user-select:none; }
+#study .study-image.boxing span { pointer-events:none; }
+#study .study-box { position:absolute; pointer-events:none; mix-blend-mode:multiply; opacity:.55; }
+#study .match { background:#f2b35788; }
+#study .study-text { background:var(--surface); padding:24px; }

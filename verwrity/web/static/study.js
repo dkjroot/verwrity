@@ -2,6 +2,8 @@ import { desk, main, side, ui, pages, project, planning, jump, go, node, btn, he
 
 import { load } from "./study-data.js";
 import { read } from "./study-library.js";
+import { reader } from "./study-reader.js";
+ui.reader = reader;
 import { status } from "./study-ui.js";
 const launcher = document.querySelector("[data-study-open]");
 function enable(on) {
