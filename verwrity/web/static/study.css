@@ -79,3 +79,6 @@
 #study .study-pages { overflow:auto; }
 #study .study-paper { margin:0 auto 18px; }
 #study .study-paper strong { color:black; }
+
+#study.exam-active[open] { grid-template-rows:minmax(0,1fr) auto; }
+#study [hidden] { display:none!important; }

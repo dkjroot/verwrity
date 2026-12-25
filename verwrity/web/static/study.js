@@ -8,6 +8,7 @@ ui.explain = explain;
 import { evidence, visit, write } from "./study-write.js";
 ui.evidence = evidence;
 ui.reader = reader;
+import "./study-exam.js";
 import "./study-sheets.js";
 import "./study-practice.js";
 import "./study-calendar.js";
@@ -35,6 +36,7 @@ launcher.onclick = async () => {
   if (!desk.open) return;
   const nav = desk.querySelector("nav");
   nav.replaceChildren(...[...pages.keys()].map(name => btn(name, () => go(name))));
+  if(ui.resumeExam?.())return;
   let last;
   try { last = sessionStorage.getItem("study-view:" + project); } catch {}
   go(pages.has(last) ? last : "Today");
