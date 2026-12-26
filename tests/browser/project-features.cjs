@@ -22,11 +22,11 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     await page.goto(url);
     await ready();
     const original = await page.evaluate(() => window.verwrityEditor.getText());
-    const dialog = page.getByRole('dialog', { name: 'Prototype features', exact: true });
+    const dialog = page.getByRole('dialog', { name: 'Special modes', exact: true });
     const mode = dialog.getByRole('checkbox', { name: 'Enable Fingal mode' });
     async function settings() {
       await page.locator('summary').filter({ hasText: /^Settings$/ }).click();
-      await page.getByRole('button', { name: 'Prototype features', exact: true }).click();
+      await page.getByRole('button', { name: 'Special modes', exact: true }).click();
       await dialog.locator('[data-save-project-features]:enabled').waitFor();
     }
     const studio = page.getByRole('button', { name: 'Fingal Studio', exact: true });

@@ -138,7 +138,7 @@ If you've got a longer recording or a phone voice note, **Scene tools → Dictat
 
 **Speed reader** mode is for reading your manuscript at a fixed words per minute speed. **Space** pauses it and **Escape** takes you back to writing. Some settings flash, so avoid them if you're sensitive to flashing graphics. The [dictation, OCR and speed reading guide](IMPORT-AND-READING.md) walks through all three, including setup and recovery.
 
-**Settings → Prototype features** is where you turn on Fingal mode. It’s for a separate project of mine that turns a novel into an interactive radio play, so you can leave it off if you’re just here to write.
+**Settings → Special modes** is where you turn on Fingal mode. It’s for a separate project of mine that turns a novel into an interactive radio play, so you can leave it off if you’re just here to write.
 
 ## 11. When a session is interrupted
 

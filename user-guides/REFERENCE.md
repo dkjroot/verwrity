@@ -31,7 +31,7 @@ The grid and map go into the recovery draft as you work. Use **Save** or Ctrl+S 
 
 ## Study
 
-Go to **Settings → Prototype features**, tick **Enable Study mode**, then **Save features**. Click **Study** where Planning used to be. Your plans are under **Today → Planning**. Turning Study off hides it and keeps the work. Save the project as well to update the named library copy.
+Go to **Settings → Special modes**, tick **Enable Study mode**, then **Save features**. Click **Study** where Planning used to be. Your plans are under **Today → Planning**. Turning Study off hides it and keeps the work. Save the project as well to update the named library copy.
 
 The controls work the same way on Windows and Linux. If you've already got Verwrity installed, update its dependencies in the project folder, then restart Verwrity as described in the README.
 
@@ -127,7 +127,7 @@ A scene checkpoint covers its prose, comments and dialogue labels. It doesn't ro
 
 ### Project features and Fingal mode
 
-Open **Settings → Prototype features** to choose optional tools for this project. New projects start with these tools turned off, and your choices travel with the project. **Save features** updates the recovery draft; use **Save project** as well to update the named library copy.
+Open **Settings → Special modes** to choose optional tools for this project. New projects start with these tools turned off, and your choices travel with the project. **Save features** updates the recovery draft; use **Save project** as well to update the named library copy.
 
 Enable **Fingal mode** to prepare your novel for Fingal 2.0. Open **Fingal Studio** beside **Save** to group scenes into chapters, choose the cold-open handover, and edit the GM's invitation and rehearsal notes. **Back to manuscript** returns to your writing.
 
