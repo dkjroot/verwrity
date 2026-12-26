@@ -16,6 +16,31 @@ const { chromium } = require("playwright");
     await page.evaluate(()=>document.querySelector("#start-dialog")?.close());
   };
   const shot = name => page.screenshot({path:".test-runtime/"+name+".png",animations:"disabled"});
+  async function checkColumn(view) {
+    const boxes = await desk.locator("main > :visible").evaluateAll(items => items.map(el => {
+      const {left,right} = el.getBoundingClientRect();
+      return {name:el.className || el.tagName, left, right, compact:el.matches("button:not(.entry)")};
+    }));
+    assert(boxes.length > 1, view + " needs content below the heading");
+    for (const box of boxes.slice(1)) {
+      assert(Math.abs(box.left - boxes[0].left) < 1, view + " left edge: " + box.name);
+      if (!box.compact) assert(Math.abs(box.right - boxes[0].right) < 1, view + " right edge: " + box.name);
+    }
+  }
+  async function checkControls(label) {
+    const controls = await desk.getByLabel(label,{exact:true}).evaluate(field => {
+      const row = field.closest(".study-row");
+      return [field,...row.querySelectorAll("button")].map(el => {
+        const {top,bottom} = el.getBoundingClientRect();
+        return {top,bottom};
+      });
+    });
+    assert(controls.length > 1);
+    for (const button of controls.slice(1)) {
+      assert(Math.abs(button.top - controls[0].top) < 1 && Math.abs(button.bottom - controls[0].bottom) < 1,
+        label + " and adjacent actions should line up");
+    }
+  }
   try {
     assert.equal((await (await page.request.get(url+"/__browser_test__")).json()).isolated,true);
     await page.request.post(url+"/__browser_test__/reset");
@@ -46,6 +71,7 @@ const { chromium } = require("playwright");
     await open();
     await page.click("[data-study-open]");
     await click("Read");
+    await checkColumn("Sources");
     const paper = await browser.newPage();
     await paper.setContent("<h1>Comparing groups</h1><p>Same words here.</p><p>Same words here.</p><p style='break-before:page'>Final results.</p>");
     const pdf = await paper.pdf();
@@ -71,6 +97,7 @@ const { chromium } = require("playwright");
     await desk.locator(".study-box").first().waitFor();
     assert.match(await desk.locator("aside").innerText(),/Same words/);
     await shot("study-read");
+    await checkControls("Page");
     if(!offline){
       await page.route("**/study/tutor",route=>route.fulfill({json:route.request().method()==="GET"?
         {model:"demo",remote:false,endpoint:"http://localhost"}:
@@ -102,11 +129,15 @@ const { chromium } = require("playwright");
     await click("Use in essay");
     await click("+ New assignment");
     await fill("Assignment","Impact of the programme");
+    await fill("Question or brief","Which differences matter?");
     await click("Apply");
     await click("Quote and cite");
     const draft = desk.getByLabel("Essay draft");
+    await checkColumn("Draft");
     assert.match(await draft.inputValue(),/“Same words” \[@passage-/);
     await click("Preview");
+    await desk.locator(".sheet").waitFor();
+    await checkColumn("Preview");
     await desk.locator(".sheet .link").first().click();
     await pin.waitFor();
     assert.equal(await pin.evaluate(n=>n.style.top),y);
@@ -143,6 +174,7 @@ const { chromium } = require("playwright");
     await click("Keep dated snapshot");
     await draft.waitFor();
     await click("Today");
+    await checkControls("Module");
     await click("+ Module");
     await fill("Module name","Research methods");
     await click("Apply");
@@ -160,6 +192,7 @@ const { chromium } = require("playwright");
     await fill("Weight (%)","40");
     await click("Apply");
     await desk.getByText(/100% unmarked/).waitFor();
+    await checkColumn("Assessments");
     await click("Plan backwards");
     await fill("Daily minutes","30");
     await click("Preview dates");
@@ -203,6 +236,7 @@ const { chromium } = require("playwright");
     await click("+ Sheet");
     await fill("Sheet title","Essentials");
     await click("Apply");
+    await checkControls("Version");
     await click("+ Block");
     await fill("Heading or prompt","Relative risk");
     await fill("Content · Full","RR = A / B unless B = 0");

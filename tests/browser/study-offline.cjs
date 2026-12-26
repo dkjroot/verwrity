@@ -69,6 +69,11 @@ const {chromium}=require("playwright");
       await click(name);
       assert(await desk.evaluate(el=>el.scrollWidth<=el.clientWidth));
       assert(await desk.locator("main").evaluate(el=>el.scrollWidth<=el.clientWidth));
+      if(name==="Today"){
+        const field=await desk.getByLabel("Module",{exact:true}).boundingBox();
+        const button=await desk.getByRole("button",{name:"+ Module",exact:true}).boundingBox();
+        assert(Math.abs(field.x-button.x)<1 && button.y>=field.y+field.height,"Stack module actions below the field on narrow screens");
+      }
     }
     await page.setViewportSize({width:1280,height:760});
     await click("Today");
