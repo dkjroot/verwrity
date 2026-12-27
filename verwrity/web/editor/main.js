@@ -365,7 +365,9 @@ window.verwrityEditor = {
 };
 
 editor.on("update", () => {
-  window.dispatchEvent(new CustomEvent("verwrity-editor-change", { detail: { text: getText() } }));
+  const text = getText();
+  const wordCount = writingView?.countWords(text);
+  window.dispatchEvent(new CustomEvent("verwrity-editor-change", { detail: { text, wordCount } }));
 });
 
 editingFormatControls(editor, () => window.verwrityEditor.isEditable());

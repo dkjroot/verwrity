@@ -67,7 +67,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
     assert.equal((await page.evaluate(() => window.verwrityEditor.getSelectedRange())).quote, "“Hello.”");
     await page.keyboard.press("Backspace");
     assert.equal((await page.evaluate(() => window.verwrityEditor.getDialogue()))[0].detached, true, JSON.stringify(await page.evaluate(() => ({ text: window.verwrityEditor.getText(), range: window.verwrityEditor.getSelectedRange(), dialogue: window.verwrityEditor.getDialogue() }))));
-    await page.keyboard.press("Control+z");
+    await page.keyboard.press("ControlOrMeta+z");
     records = await page.evaluate(() => window.verwrityEditor.getDialogue());
     assert.equal(records[0].detached, false); assert.equal(records[0].start, 12);
     await page.evaluate(() => window.verwritySaveActiveScene());

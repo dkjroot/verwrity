@@ -24116,9 +24116,31 @@ ${prefix}
       this.overviewViewport.style.height = `${visible}%`;
       this.overviewViewport.style.top = `${range ? this.viewport.scrollTop / range * (100 - visible) : 0}%`;
     }
+    countWords(text) {
+      const doc3 = this.editor.state.doc;
+      if (this.countedDocument !== doc3) {
+        this.countedDocument = doc3;
+        this.sceneWords = ((text ?? this.editor.getText({ blockSeparator: "\n\n" })).match(/\S+/gu) || []).length;
+      }
+      return this.sceneWords;
+    }
     updatePageNumbers() {
-      const wordCount = (text) => (text.match(/\S+/gu) || []).length;
-      const sceneWordCount = wordCount(this.editor.getText({ blockSeparator: "\n\n" }));
+      const sceneWordCount = this.countWords();
+      const countStatus = this.panel.querySelector("[data-writing-count-status]");
+      const continuous = this.preferences.mode !== "pages";
+      if (countStatus) {
+        const label = continuous ? `1 / ${sceneWordCount}` : "";
+        if (countStatus.textContent !== label)
+          countStatus.textContent = label;
+        const title = continuous ? "Page number / words in this scene" : "";
+        if (countStatus.title !== title)
+          countStatus.title = title;
+      }
+      if (continuous) {
+        if (this.spreadNumbers.childElementCount)
+          this.spreadNumbers.replaceChildren();
+        return;
+      }
       const projectWordCount = document.querySelector("[data-manuscript-word-count]")?.textContent ?? String(sceneWordCount);
       const counts = [];
       const footers = [...this.editor.view.dom.querySelectorAll(".rm-page-break .rm-page-footer")];
@@ -24155,12 +24177,6 @@ ${prefix}
             counts[pageIndex] = (counts[pageIndex] || 0) + 1;
           }
         }
-      }
-      const countStatus = this.panel.querySelector("[data-writing-count-status]");
-      if (countStatus) {
-        const continuous = this.preferences.mode !== "pages";
-        countStatus.textContent = continuous ? `1 / ${sceneWordCount}` : "";
-        countStatus.title = continuous ? "Page number / words in this scene" : "";
       }
       if (this.stage.dataset.layout === "spread") {
         const trackHeight = this.stage.querySelector("[data-editor-track]").getBoundingClientRect().height;
@@ -24651,7 +24667,10 @@ ${prefix}
     }
     return DecorationSet.create(doc3, decorations);
   }
+  var lastSource;
   function sourceTextAndPositions(doc3) {
+    if (lastSource?.doc === doc3)
+      return lastSource;
     let text = "";
     const positions = [];
     let blockIndex = 0;
@@ -24674,7 +24693,8 @@ ${prefix}
         }
       });
     });
-    return { text, positions };
+    lastSource = { doc: doc3, text, positions, offsets: codePointOffsets(text) };
+    return lastSource;
   }
   function codePointOffsets(text) {
     const offsets = [0];
@@ -24697,7 +24717,7 @@ ${prefix}
     const endUtf16 = source.positions.indexOf(to);
     if (startUtf16 < 0 || endUtf16 < startUtf16)
       return null;
-    const offsets = codePointOffsets(source.text);
+    const offsets = source.offsets;
     const start = offsets.indexOf(startUtf16);
     const end = offsets.indexOf(endUtf16);
     return start < 0 || end < start ? null : {
@@ -24721,7 +24741,7 @@ ${prefix}
   }
   function positionsForSourceRange(doc3, start, end) {
     const source = sourceTextAndPositions(doc3);
-    const offsets = codePointOffsets(source.text);
+    const offsets = source.offsets;
     const fromIndex = offsets[start];
     const toIndex = offsets[end];
     if (fromIndex === void 0 || toIndex === void 0 || end <= start)
@@ -24780,6 +24800,8 @@ ${comment.body}`,
             init: () => ({ items: [], enabled: false, style: "underline", color: "#8b72c7", decorations: DecorationSet.empty, anchorHistory: [] }),
             apply: (transaction, previous, oldState) => {
               const update = transaction.getMeta(key3);
+              if (!update && !transaction.docChanged)
+                return previous;
               let items = previous.items;
               let enabled = previous.enabled;
               let anchorHistory = previous.anchorHistory;
@@ -24787,7 +24809,7 @@ ${comment.body}`,
                 anchorHistory = [];
               if (update?.items) {
                 const source = sourceTextAndPositions(transaction.doc);
-                const offsets = codePointOffsets(source.text);
+                const offsets = source.offsets;
                 items = update.items.map((comment) => {
                   const positions = !comment.detached && positionsForAnnotation(source, offsets, comment);
                   return {
@@ -24848,7 +24870,7 @@ ${comment.body}`,
     const source = sourceTextAndPositions(doc3);
     const flags = caseSensitive ? "gu" : "giu";
     const pattern = new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), flags);
-    const codePointToUtf16 = codePointOffsets(source.text);
+    const codePointToUtf16 = source.offsets;
     const utf16ToCodePoint = new Map(codePointToUtf16.map((offset, index) => [offset, index]));
     const decorations = [];
     for (const match of source.text.matchAll(pattern)) {
@@ -24928,7 +24950,7 @@ ${comment.body}`,
     if (!items.length)
       return DecorationSet.empty;
     const source = sourceTextAndPositions(doc3);
-    const offsets = codePointOffsets(source.text);
+    const offsets = source.offsets;
     const marks = [];
     for (const item of items) {
       const positions = positionsForAnnotation(source, offsets, item);
@@ -24980,7 +25002,7 @@ ${comment.body}`,
   });
   function analysisSource(doc3) {
     const source = sourceTextAndPositions(doc3);
-    const offsets = codePointOffsets(source.text);
+    const offsets = source.offsets;
     const indices = /* @__PURE__ */ new Map();
     offsets.forEach((offset, index) => {
       const position = source.positions[offset];
@@ -25037,7 +25059,7 @@ ${comment.body}`,
             if (!update && !transaction.docChanged)
               return previous;
             const source = sourceTextAndPositions(transaction.doc);
-            const offsets = codePointOffsets(source.text);
+            const offsets = source.offsets;
             const findings = [];
             for (const layer of Object.values(layers)) {
               if (!layer.enabled)
@@ -25110,11 +25132,17 @@ ${comment.body}`,
     });
     return { text, blocks };
   }
-  function positionsForWikiTitle(doc3, start, end) {
-    const { blocks } = plainDocumentText(doc3);
+  function positionsForWikiTitle(blocks, start, end) {
     const positionAt = (offset) => {
-      for (const block of blocks) {
-        if (offset >= block.start && offset <= block.end)
+      let lo = 0, hi = blocks.length;
+      while (lo < hi) {
+        const mid = lo + hi >>> 1;
+        const block = blocks[mid];
+        if (offset < block.start)
+          hi = mid;
+        else if (offset > block.end)
+          lo = mid + 1;
+        else
           return block.blockOffset + 1 + offset - block.start;
       }
       return null;
@@ -25124,7 +25152,7 @@ ${comment.body}`,
     return from2 === null || to === null ? null : { from: from2, to };
   }
   function wikiDecorations(doc3, { items: pages = [], enabled = true, style: style2 = "underline", color = "#4f8fba" } = {}) {
-    const { text } = plainDocumentText(doc3);
+    const { text, blocks } = plainDocumentText(doc3);
     const decorations = [];
     const names = /* @__PURE__ */ new Map();
     for (const page of pages) {
@@ -25140,7 +25168,7 @@ ${comment.body}`,
     const pattern = new RegExp(`(?<!\\w)(${alternatives.join("|")})(?!\\w)`, "giu");
     for (const match of text.matchAll(pattern)) {
       const entry = names.get(match[0].toLocaleLowerCase());
-      const positions = entry && positionsForWikiTitle(doc3, match.index, match.index + match[0].length);
+      const positions = entry && positionsForWikiTitle(blocks, match.index, match.index + match[0].length);
       if (entry && positions) {
         const attributes = {
           class: `verwrity-wiki-link${enabled ? ` verwrity-annotation-${style2}` : ""}`,
@@ -25822,7 +25850,9 @@ ${comment.body}`,
     sceneId
   };
   editor.on("update", () => {
-    window.dispatchEvent(new CustomEvent("verwrity-editor-change", { detail: { text: getText3() } }));
+    const text = getText3();
+    const wordCount = writingView?.countWords(text);
+    window.dispatchEvent(new CustomEvent("verwrity-editor-change", { detail: { text, wordCount } }));
   });
   editingFormatControls(editor, () => window.verwrityEditor.isEditable());
   try {

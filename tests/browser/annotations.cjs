@@ -19,7 +19,7 @@ const markedWords = page => page.locator('.verwrity-spelling-error').allTextCont
     await page.evaluate(() => document.querySelector('#start-dialog')?.close());
 
     await page.locator('.ProseMirror').click();
-    await page.keyboard.press('Control+A');
+    await page.keyboard.press('ControlOrMeta+A');
     await page.keyboard.type('The faler was a bundsk solk.');
     await page.keyboard.press('Enter');
     await page.keyboard.press('Enter');

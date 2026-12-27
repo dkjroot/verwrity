@@ -70,7 +70,11 @@ function combinedAnnotationDecorations(doc, annotations) {
   return DecorationSet.create(doc, decorations);
 }
 
+// ProseMirror documents are immutable. Keep only the latest conversion so undo
+// history doesn't retain a pair of character tables for every keystroke.
+let lastSource;
 function sourceTextAndPositions(doc) {
+  if (lastSource?.doc === doc) return lastSource;
   let text = "";
   const positions = [];
   let blockIndex = 0;
@@ -94,7 +98,8 @@ function sourceTextAndPositions(doc) {
       }
     });
   });
-  return { text, positions };
+  lastSource = { doc, text, positions, offsets: codePointOffsets(text) };
+  return lastSource;
 }
 
 function codePointOffsets(text) {
@@ -118,7 +123,7 @@ export function sourceOffsetsForPositions(doc, from, to) {
   const startUtf16 = source.positions.indexOf(from);
   const endUtf16 = source.positions.indexOf(to);
   if (startUtf16 < 0 || endUtf16 < startUtf16) return null;
-  const offsets = codePointOffsets(source.text);
+  const offsets = source.offsets;
   const start = offsets.indexOf(startUtf16);
   const end = offsets.indexOf(endUtf16);
   return start < 0 || end < start ? null : {
@@ -145,7 +150,7 @@ export function sourceOffsetForCaret(doc, position) {
 
 export function positionsForSourceRange(doc, start, end) {
   const source = sourceTextAndPositions(doc);
-  const offsets = codePointOffsets(source.text);
+  const offsets = source.offsets;
   const fromIndex = offsets[start];
   const toIndex = offsets[end];
   if (fromIndex === undefined || toIndex === undefined || end <= start) return null;
@@ -200,13 +205,14 @@ function anchoredExtension(name, key, strict = false) { return Extension.create(
         init: () => ({ items: [], enabled: false, style: "underline", color: "#8b72c7", decorations: DecorationSet.empty, anchorHistory: [] }),
         apply: (transaction, previous, oldState) => {
           const update = transaction.getMeta(key);
+          if (!update && !transaction.docChanged) return previous;
           let items = previous.items;
           let enabled = previous.enabled;
           let anchorHistory = previous.anchorHistory;
           if (update?.resetHistory) anchorHistory = [];
           if (update?.items) {
             const source = sourceTextAndPositions(transaction.doc);
-            const offsets = codePointOffsets(source.text);
+            const offsets = source.offsets;
             items = update.items.map((comment) => {
               const positions = !comment.detached && positionsForAnnotation(source, offsets, comment);
               return { ...comment, original_quote: comment.original_quote || comment.quote,
@@ -256,7 +262,7 @@ function searchDecorations(doc, query, caseSensitive = false) {
   const source = sourceTextAndPositions(doc);
   const flags = caseSensitive ? "gu" : "giu";
   const pattern = new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), flags);
-  const codePointToUtf16 = codePointOffsets(source.text);
+  const codePointToUtf16 = source.offsets;
   const utf16ToCodePoint = new Map(codePointToUtf16.map((offset, index) => [offset, index]));
   const decorations = [];
   for (const match of source.text.matchAll(pattern)) {
@@ -340,7 +346,7 @@ function spellingMark(from, to, item, { style, color }) {
 function spellingMarks(doc, items, options) {
   if (!items.length) return DecorationSet.empty;
   const source = sourceTextAndPositions(doc);
-  const offsets = codePointOffsets(source.text);
+  const offsets = source.offsets;
   const marks = [];
   for (const item of items) {
     const positions = positionsForAnnotation(source, offsets, item);
@@ -399,7 +405,7 @@ export const AnnotationExtension = Extension.create({
 // A changed finding is removed even if another copy of its quote still exists.
 function analysisSource(doc) {
   const source = sourceTextAndPositions(doc);
-  const offsets = codePointOffsets(source.text);
+  const offsets = source.offsets;
   const indices = new Map();
   offsets.forEach((offset, index) => {
     const position = source.positions[offset];
@@ -451,7 +457,7 @@ export const TextAnalysisExtension = Extension.create({
           if (update) layers = { ...layers, [update.id]: update };
           if (!update && !transaction.docChanged) return previous;
           const source = sourceTextAndPositions(transaction.doc);
-          const offsets = codePointOffsets(source.text);
+          const offsets = source.offsets;
           const findings = [];
           for (const layer of Object.values(layers)) {
             if (!layer.enabled) continue;
@@ -522,11 +528,15 @@ function plainDocumentText(doc) {
   return { text, blocks };
 }
 
-function positionsForWikiTitle(doc, start, end) {
-  const { blocks } = plainDocumentText(doc);
+function positionsForWikiTitle(blocks, start, end) {
   const positionAt = (offset) => {
-    for (const block of blocks) {
-      if (offset >= block.start && offset <= block.end) return block.blockOffset + 1 + offset - block.start;
+    let lo = 0, hi = blocks.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1;
+      const block = blocks[mid];
+      if (offset < block.start) hi = mid;
+      else if (offset > block.end) lo = mid + 1;
+      else return block.blockOffset + 1 + offset - block.start;
     }
     return null;
   };
@@ -536,7 +546,7 @@ function positionsForWikiTitle(doc, start, end) {
 }
 
 function wikiDecorations(doc, { items: pages = [], enabled = true, style = "underline", color = "#4f8fba" } = {}) {
-  const { text } = plainDocumentText(doc);
+  const { text, blocks } = plainDocumentText(doc);
   const decorations = [];
   const names = new Map();
   for (const page of pages) {
@@ -551,7 +561,7 @@ function wikiDecorations(doc, { items: pages = [], enabled = true, style = "unde
   const pattern = new RegExp(`(?<!\\w)(${alternatives.join("|")})(?!\\w)`, "giu");
   for (const match of text.matchAll(pattern)) {
     const entry = names.get(match[0].toLocaleLowerCase());
-    const positions = entry && positionsForWikiTitle(doc, match.index, match.index + match[0].length);
+    const positions = entry && positionsForWikiTitle(blocks, match.index, match.index + match[0].length);
     if (entry && positions) {
       const attributes = {
         class: `verwrity-wiki-link${enabled ? ` verwrity-annotation-${style}` : ""}`,

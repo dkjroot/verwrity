@@ -21,19 +21,19 @@ const sceneWordCountElements = [...document.querySelectorAll("[data-scene-word-c
 const sceneWordCounts = new Map(sceneWordCountElements.map((element) => [element.dataset.sceneWordCount, Number(element.textContent) || 0]));
 const manuscriptWordCounts = document.querySelectorAll("[data-manuscript-word-count]");
 function countWords(text) { return (text.match(/\S+/gu) || []).length; }
-function updateSceneWordCount(text) {
+function updateSceneWordCount(text, words = countWords(text)) {
   const sceneId = window.verwrityEditor?.sceneId;
   if (!sceneId) return;
-  updateSceneWordCounts([{ scene_id: sceneId, word_count: countWords(text) }]);
+  updateSceneWordCounts([{ scene_id: sceneId, word_count: words }]);
 }
 function updateSceneWordCounts(updates) {
   for (const item of updates || []) {
     sceneWordCounts.set(item.scene_id, item.word_count);
     const element = document.querySelector(`[data-scene-word-count="${CSS.escape(item.scene_id)}"]`);
-    if (element) element.textContent = String(item.word_count);
+    if (element && element.textContent !== String(item.word_count)) element.textContent = String(item.word_count);
   }
   const total = [...sceneWordCounts.values()].reduce((sum, words) => sum + words, 0);
-  for (const element of manuscriptWordCounts) element.textContent = String(total);
+  for (const element of manuscriptWordCounts) if (element.textContent !== String(total)) element.textContent = String(total);
 }
 window.verwrityUpdateSceneWordCounts = updateSceneWordCounts;
 const namedSaveKey = "verwrity-project-needs-named-save";
@@ -78,7 +78,7 @@ function scheduleSceneSave() {
 
 window.addEventListener("verwrity-editor-change", event => {
   const text = event.detail?.text ?? window.verwrityEditor?.getText() ?? "";
-  updateSceneWordCount(text);
+  updateSceneWordCount(text, event.detail?.wordCount);
   dirty = true;
   setProjectNeedsNamedSave(true);
   changeVersion += 1;

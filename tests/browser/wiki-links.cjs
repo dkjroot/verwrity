@@ -17,7 +17,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
       window.addEventListener("verwrity-open-wiki-page", () => { window.__wikiOpenEvents += 1; });
     });
     await page.locator(".ProseMirror").click();
-    await page.keyboard.press("Control+A");
+    await page.keyboard.press("ControlOrMeta+A");
     await page.keyboard.type("Characters");
 
     const link = page.locator(".verwrity-wiki-link");

@@ -188,9 +188,29 @@ export class WritingView {
     this.overviewViewport.style.top = `${range ? (this.viewport.scrollTop / range) * (100 - visible) : 0}%`;
   }
 
+  countWords(text) {
+    const doc = this.editor.state.doc;
+    if (this.countedDocument !== doc) {
+      this.countedDocument = doc;
+      this.sceneWords = ((text ?? this.editor.getText({ blockSeparator: "\n\n" })).match(/\S+/gu) || []).length;
+    }
+    return this.sceneWords;
+  }
+
   updatePageNumbers() {
-    const wordCount = (text) => (text.match(/\S+/gu) || []).length;
-    const sceneWordCount = wordCount(this.editor.getText({ blockSeparator: "\n\n" }));
+    const sceneWordCount = this.countWords();
+    const countStatus = this.panel.querySelector("[data-writing-count-status]");
+    const continuous = this.preferences.mode !== "pages";
+    if (countStatus) {
+      const label = continuous ? `1 / ${sceneWordCount}` : "";
+      if (countStatus.textContent !== label) countStatus.textContent = label;
+      const title = continuous ? "Page number / words in this scene" : "";
+      if (countStatus.title !== title) countStatus.title = title;
+    }
+    if (continuous) {
+      if (this.spreadNumbers.childElementCount) this.spreadNumbers.replaceChildren();
+      return;
+    }
     const projectWordCount = document.querySelector("[data-manuscript-word-count]")?.textContent ?? String(sceneWordCount);
     const counts = [];
     const footers = [...this.editor.view.dom.querySelectorAll(".rm-page-break .rm-page-footer")];
@@ -226,12 +246,6 @@ export class WritingView {
           counts[pageIndex] = (counts[pageIndex] || 0) + 1;
         }
       }
-    }
-    const countStatus = this.panel.querySelector("[data-writing-count-status]");
-    if (countStatus) {
-      const continuous = this.preferences.mode !== "pages";
-      countStatus.textContent = continuous ? `1 / ${sceneWordCount}` : "";
-      countStatus.title = continuous ? "Page number / words in this scene" : "";
     }
     if (this.stage.dataset.layout === "spread") {
       // The track includes the top and bottom margins of every complete paper
