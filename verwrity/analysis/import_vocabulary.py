@@ -55,6 +55,8 @@ def discover(project, sections, selected, checker, user_words=()):
             add(term, "Wiki title" if index == 0 else "Wiki alias", known=True)
     correct = {}
     known = spelling_terms(project) | set(user_words) | set(selected)
+    is_correct = checker.prepare_dictionary(known)
+
     def scan(text, source):
         for match in WORDS.finditer(text):
             term = match.group()
@@ -62,7 +64,7 @@ def discover(project, sections, selected, checker, user_words=()):
                 continue
             key = normalize_word(term)
             if key not in correct:
-                correct[key] = checker.is_correct(term, known)
+                correct[key] = is_correct(term)
             if key in found or not correct[key]:
                 add(term, source, text[max(0, match.start() - 35):match.end() + 35].replace("\n", " "))
     for scene in scenes:

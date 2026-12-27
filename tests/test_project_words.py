@@ -23,6 +23,24 @@ from tests import test_ocr as base
 
 
 class WordTests(unittest.TestCase):
+    def test_each_scan_snapshots_terms_once_and_preserves_grouping(self):
+        checker = SpellChecker(["met"])
+        project = StoryProject("Book", wiki_pages=[WikiPage(uuid4(), "Mari", "", aliases=("Mira",))])
+        project.spelling_dictionary = {"qelvar"}
+        args = (project, ["Mira’s Qelvar met Qelvra and Zeff’s Torwin’s."], ["Torwin"], checker, ["Zeff"])
+        with patch.object(checker, "prepare_dictionary", wraps=checker.prepare_dictionary) as prepare:
+            result = discover(*args)
+            prepare.assert_called_once()
+        prepare_once = checker.prepare_dictionary
+        with patch.object(checker, "prepare_dictionary", lambda terms: lambda word: prepare_once(terms)(word)):
+            self.assertEqual(result, discover(*args))
+        terms = lambda scan: {item["term"] for group in scan["groups"] for item in group}
+        self.assertFalse({"Mira’s", "Torwin’s", "Zeff’s"} & terms(result))
+        project.spelling_dictionary.clear()
+        updated = discover(*args[:-1])
+        self.assertIn("Zeff’s", terms(updated))
+        self.assertIn("Qelvar", terms(updated))
+
     def project(self):
         project = StoryProject.demo()
         project.scenes = [Scene(uuid4(), "Current", text="Maridel crossed Qelvar. Qelvra waited."),

@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from difflib import get_close_matches
+from functools import lru_cache, partial
 from importlib.resources import files
 import re
 from typing import Iterable
@@ -65,7 +66,7 @@ class SpellChecker:
 
     def __init__(self, words: Iterable[str] | None = None) -> None:
         self._words = frozenset(normalize_word(word.strip()) for word in (words or self._load_words()) if word.strip())
-        self._suggestion_cache: dict[tuple[str, int], tuple[str, ...]] = {}
+        self._cached_suggestions = lru_cache(maxsize=256)(self._suggestions)
 
     @staticmethod
     def _load_words() -> Iterable[str]:
@@ -92,9 +93,13 @@ class SpellChecker:
         return SpellCheckResult(uuid4(), scene_id, datetime.now(timezone.utc), annotations)
 
     def is_correct(self, word: str, extra_words: Iterable[str] = ()) -> bool:
+        return self.prepare_dictionary(extra_words)(word)
+
+    def prepare_dictionary(self, extra_words: Iterable[str]):
+        """Snapshot the current project and user terms for a single scan."""
         custom = frozenset(normalize_word(value) for value in extra_words)
         dictionary = self._words | custom if custom else self._words
-        return self._is_correct(word, dictionary)
+        return partial(self._is_correct, dictionary=dictionary)
 
     @classmethod
     def _is_correct(cls, word: str, dictionary: frozenset[str]) -> bool:
@@ -150,10 +155,13 @@ class SpellChecker:
     def suggestions_for(self, word: str, limit: int = 3, extra_words: Iterable[str] = ()) -> tuple[str, ...]:
         normalized = normalize_word(word)
         custom = frozenset(normalize_word(value) for value in extra_words)
-        cached = self._suggestion_cache.get((normalized, limit)) if not custom else None
-        if cached is not None:
-            return cached
-        dictionary = self._words | custom
+        if custom:
+            return self._suggestions(normalized, limit, self._words | custom)
+        return self._cached_suggestions(normalized, limit)
+
+    def _suggestions(self, normalized, limit, dictionary=None):
+        if dictionary is None:
+            dictionary = self._words
         # A transposition can fall outside the top three fuzzy matches even
         # for common errors such as "teh" and "recieve".
         transposed = []
@@ -168,6 +176,4 @@ class SpellChecker:
         candidates = (candidate for candidate in dictionary if abs(len(candidate) - len(normalized)) <= 2)
         matches = get_close_matches(normalized, candidates, n=limit, cutoff=0.62)
         suggestions = tuple(dict.fromkeys(transposed + matches))[:limit]
-        if not custom:
-            self._suggestion_cache[normalized, limit] = suggestions
         return suggestions

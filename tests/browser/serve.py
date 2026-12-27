@@ -33,7 +33,7 @@ if __name__ == "__main__":
             for index in range(1, 25)
         )
         if os.environ.get("VERWRITY_LARGE_FIXTURE") == "1":
-            from verwrity.domain.story import Scene
+            from verwrity.domain.story import Scene, ManuscriptComment, DialogueAttribution
 
             project = StoryProject("Long novel", scenes=[
                 Scene(uuid4(), f"Chapter {i}", text="\n\n".join(
@@ -41,6 +41,10 @@ if __name__ == "__main__":
                 for i in range(200)
             ], wiki_pages=[WikiPage(uuid4(), "Alice" if not i else f"Character {i}", "Notes")
                            for i in range(300)])
+            scene = project.scenes[0]
+            scene.comments.append(ManuscriptComment(uuid4(), 0, 5, "Alice", "Opening"))
+            scene.dialogue.append(DialogueAttribution(uuid4(), project.wiki_pages[0].id, 0, 5, "Alice"))
+            scene.record_revision()
         app = create_app(ProjectStore(project))
         app.config["TEMPLATES_AUTO_RELOAD"] = True
         app.config["PROJECT_LIBRARY"] = ProjectLibrary(Path(directory))

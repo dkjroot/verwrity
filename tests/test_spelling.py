@@ -13,6 +13,15 @@ from verwrity.web.app import create_app
 
 
 class SpellCheckerTest(unittest.TestCase):
+    def test_only_standard_suggestions_are_cached_and_the_cache_is_bounded(self):
+        checker = SpellChecker(["world"])
+        for i in range(300):
+            checker.suggestions_for(f"term{i}")
+        self.assertEqual(checker._cached_suggestions.cache_info().currsize, 256)
+        self.assertNotIn("mari", checker.suggestions_for("mair"))
+        self.assertIn("mari", checker.suggestions_for("mair", extra_words=["Mari"]))
+        self.assertNotIn("mari", checker.suggestions_for("mair"))
+
     def test_hyphenated_compounds_accept_valid_parts_but_retain_typo_evidence(self):
         checker = SpellChecker(words=["chicken", "feed", "mother", "in", "law"])
         text = "😀 Chicken-feed mother-in-law chicken‐feed chicken‑feed chicken-fead Zorvanna-feed"
