@@ -61,7 +61,7 @@ def inventory(root, packages, measure=False):
         deps[name] = {"version": dist.version, "license": dist.metadata.get("License-Expression")
                       or (dist.metadata.get("License") or "").split("\n")[0][:120],
                       "notices": [str(f) for f in dist.files or ()
-                                  if re.search(r"(licen[sc]e|copying|notice)", f.name, re.I)
+                                  if re.search(r"(licen[sc]e|copying|notice)", str(f), re.I)
                                   and dist.locate_file(f).is_file()]}
     for path in sorted(root.rglob("*")):
         rel = path.relative_to(root).as_posix()
@@ -85,7 +85,7 @@ def inventory(root, packages, measure=False):
             natives.append(rel)
             if GPU_LIB.match(name):
                 issues.append("GPU library " + rel)
-        if re.search(r"^(license|licence|copying|notice|copyright|third.party)", name):
+        if re.search(r"(^|/)(licen[sc]e|copying|notice|copyright|third.party)", rel, re.I):
             notices.append(rel)
         if name.endswith(".csl") and member and member.parts[0] == "citeproc_styles":
             groups["styles"].append(path)
@@ -109,7 +109,8 @@ def inventory(root, packages, measure=False):
         issues.append("Speech detector changed")
     return {"issues": issues, "bytes": sum(sizes.values()), "sizes": dict(sizes.most_common()),
             "duplicates": [v for v in duplicates.values() if len(v)>1], "datasets": datasets,
-            "packages": deps, "native": natives, "notices": notices, "files": files}
+            "packages": deps, "missing_notices": sorted(k for k, v in deps.items() if not v["notices"]),
+            "native": natives, "notices": notices, "files": files}
 
 
 if __name__ == "__main__":

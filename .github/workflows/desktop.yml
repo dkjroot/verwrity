@@ -10,6 +10,21 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  source:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci && npm run build:editor && npm run build:gym && git diff --exit-code
+      - run: python -m pip install -e .
+      - run: python scripts/check_repo_hygiene.py && python scripts/run_tests.py
   build:
     strategy:
       fail-fast: false
@@ -29,6 +44,11 @@ jobs:
       - run: python -m pip install uv==0.14.0
       - name: Build a standalone CPU runtime and run its offline checks
         run: python desktop/build.py "${{ runner.temp }}/Verwrity β"
+      - name: Install SquashFS tools for the AppImage
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y squashfs-tools
+      - name: Package and rehearse installation on this runner
+        run: python desktop/package.py "${{ runner.temp }}/Verwrity β"
       - name: Exercise separately downloaded models with the private interpreter
         shell: bash
         run: |
@@ -39,5 +59,6 @@ jobs:
         if: always()
         with:
           name: evidence-${{ matrix.os }}
+          # This repository is public. Keep unapproved binaries on disposable runners.
           path: ${{ runner.temp }}/Verwrity β/reports/*.json
           retention-days: 7
