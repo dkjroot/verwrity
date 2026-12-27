@@ -31,3 +31,4 @@ include = ["verwrity*", "scripts"]
 
 [tool.setuptools.package-data]
 "verwrity.analysis" = ["data/*.txt", "data/*.dat"]
+"verwrity.web" = ["templates/*.html", "static/*.js", "static/*.css", "static/*.svg", "static/*.ico", "static/*.webp", "static/*.wav"]
