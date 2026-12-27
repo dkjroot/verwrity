@@ -145,6 +145,7 @@ class KokoroAudioOnsetTest(unittest.TestCase):
             voices_path.touch()
             with patch.dict(sys.modules, {
                 "kokoro_onnx": kokoro_module,
+                "onnxruntime": Mock(),
                 "kokoro_onnx.trim": trim_module,
                 "soundfile": soundfile_module,
             }):

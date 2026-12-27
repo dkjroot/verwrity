@@ -76,7 +76,7 @@ def linux(work, revision):
     if digest(target) != RUNTIME_HASH:
         raise SystemExit("AppImage runtime has changed. Review the new binary and its licence before updating.")
     run("mksquashfs", app, work / "root.squashfs", "-root-owned", "-noappend", "-no-progress",
-        "-comp", "xz", "-b", "1M", "-processors", "2")
+        "-comp", "zstd", "-Xcompression-level", "19", "-b", "1M", "-processors", "2")
     with target.open("ab") as output, (work / "root.squashfs").open("rb") as data:
         shutil.copyfileobj(data, output)
     target.chmod(0o755)
