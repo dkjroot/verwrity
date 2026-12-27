@@ -67,7 +67,16 @@ def check():
     finally:
         worker.stop()
     print("Editor, PDF, DOCX, dependent citation, v11 upgrade, worker cancellation and restart passed.", flush=True)
-    import av, soundfile, edge_tts, onnxruntime, torch, torchvision, accelerate
+    from importlib.util import find_spec
+    assert all(find_spec(name) is None for name in ("av", "soundfile", "PIL._avif"))
+    from verwrity.ai.pcm import decode, speech_wav
+    assert b"".join(decode(BytesIO(speech_wav([-1., 0., 1.], 16000)))) == bytes.fromhex("0080 0000 ff7f")
+    from verwrity.ai.ocr_capture import read_image
+    for fmt in ("JPEG", "PNG", "WEBP"):
+        photo = BytesIO()
+        Image.new("RGB", (96, 64), "white").save(photo, format=fmt)
+        assert read_image(photo.getvalue()).size == (96, 64)
+    import edge_tts, onnxruntime, torch, torchvision, accelerate
     from transformers import AutoProcessor, AutoModelForImageTextToText
     import ctranslate2
     assert "int8" in ctranslate2.get_supported_compute_types("cpu")
@@ -75,7 +84,7 @@ def check():
     from kokoro_onnx import Kokoro
     from kokoro_onnx.trim import trim
     assert torch.version.cuda is None and "CUDAExecutionProvider" not in onnxruntime.get_available_providers()
-    print("CPU imports passed", torch.__version__, av.__version__, onnxruntime.get_available_providers())
+    print("CPU imports passed", torch.__version__, onnxruntime.get_available_providers())
 
 
 if __name__ == "__main__":

@@ -5,6 +5,7 @@ from unittest.mock import patch
 from io import BytesIO
 import json
 import time
+import os
 import unittest
 
 from verwrity.ai.ocr import OCRRequest, OCRError
@@ -212,9 +213,10 @@ class FeedbackRoutes(unittest.TestCase):
         self.assertEqual(seen, [0, 90, 180, 270])
         self.assertEqual(self.client.post("/ai/ocr/import", data=b"fixture", headers={**headers, "X-Verwrity-Rotation": "45"}).status_code, 400)
 
+    @unittest.skipUnless(os.environ.get("VERWRITY_FFMPEG"), "Set VERWRITY_FFMPEG to test video import")
     def test_real_video_rotation_applies_to_every_extracted_variant(self):
         try: import av
-        except ImportError: self.skipTest("Install PyAV for video rotation test")
+        except ImportError: self.skipTest("Install media-tests to create video fixtures")
         from verwrity.ai.ocr_capture import capture_video, read_image
         import base64
         video = BytesIO()

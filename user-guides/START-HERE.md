@@ -140,7 +140,7 @@ The question box under the manuscript lets you ask things such as “Where have 
 
 **AI Models → Text-to-speech** configures the model that is used to read out text. **Speech-to-text** separately configures the model you will use for dictation. **LLM** configures the Large Language Model that will be used for many of the analysis features and 'ask the AI'.  **OCR** configures an optical text recognition model you can optionally use to scan printed or written text.
 
-If you've got a longer recording or a phone voice note, **Scene tools → Dictate draft** lets you import the whole thing and review it section by section before inserting it. For photos or video of written pages, use **Scene tools → Import manuscript pages (OCR)**.
+If you've got a longer recording or a phone voice note, **Scene tools → Dictate draft** lets you import the whole thing and review it section by section before inserting it. For photos or video of written pages, use **Scene tools → Import manuscript pages (OCR)**. For video and recordings other than uncompressed PCM WAV, [set up FFmpeg](FFMPEG.md) first.
 
 **Speed reader** mode is for reading your manuscript at a fixed words per minute speed. **Space** pauses it and **Escape** takes you back to writing. Some settings flash, so avoid them if you're sensitive to flashing graphics. The [dictation, OCR and speed reading guide](IMPORT-AND-READING.md) walks through all three, including setup and recovery.
 

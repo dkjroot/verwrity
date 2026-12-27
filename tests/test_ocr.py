@@ -11,6 +11,7 @@ from contextlib import nullcontext
 from uuid import uuid4
 import base64
 import json
+import os
 import unittest
 
 from verwrity.ai.ocr import OCRRegistry, OCRRequest, OCRResult, OCRError, cleanup_prompt, checked_settings, review_corrections, transcription
@@ -67,9 +68,10 @@ class CaptureTests(unittest.TestCase):
         self.assertEqual(len(pages), 1)
         self.assertTrue(pages[0]["uncertain"])
 
-    def test_real_pyav_video_decode(self):
+    @unittest.skipUnless(os.environ.get("VERWRITY_FFMPEG"), "Set VERWRITY_FFMPEG to test video import")
+    def test_real_video_decode(self):
         try: import av
-        except ImportError: self.skipTest("Install PyAV for actual video decode")
+        except ImportError: self.skipTest("Install media-tests to create video fixtures")
         video = BytesIO()
         with av.open(video, "w", format="mp4") as container:
             stream = container.add_stream("mpeg4", rate=8); stream.width = 640; stream.height = 800; stream.pix_fmt = "yuv420p"

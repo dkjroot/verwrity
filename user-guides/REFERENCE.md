@@ -509,9 +509,9 @@ The recorder divides the session into sections around pauses in your speech, wit
 
 #### Importing an audio file
 
-You can also import an existing voice note or recording. Supported formats include WAV, MP3, M4A/MP4, AAC, FLAC, OGG, Opus, WebM, AIFF, WMA, AMR and 3GP, subject to the decoder supporting the file's codec. There’s no per-file size limit. Verwrity uses temporary disk space to decode and split the recording locally, leaving the original file alone.
+You can also import an existing voice note or recording. The desktop app reads mono and stereo PCM WAV files with 8, 16, 24 or 32 bits per sample and sample rates from 1 to 192 kHz. For other recordings, including compressed WAVs, MP3s and M4As, [install FFmpeg separately](FFMPEG.md). There’s no per-file size limit. Verwrity uses temporary disk space to decode and split the recording locally, leaving the original file alone.
 
-If audio import isn't installed, add it from the project folder:
+If you're running from source and haven't installed local speech recognition, add WAV support from the project folder.
 
 **Windows PowerShell**
 
@@ -525,7 +525,7 @@ venv\Scripts\python.exe -m pip install -e ".[audio-import]"
 venv/bin/python -m pip install -e '.[audio-import]'
 ```
 
-Local Faster Whisper already includes this decoder. The separate package is useful when you use hosted recognition but still want to import files. Imported sections are added to the current draft. If an import fails partway through, completed sections remain; check them before importing the same file again, or you may repeat the beginning.
+Imported sections are added to the current draft. If an import fails partway through, completed sections remain; check them before importing the same file again, or you may repeat the beginning.
 
 #### Reviewing the transcript
 
@@ -565,7 +565,7 @@ Open **Import manuscript pages** from the scene tools to turn photographed or fi
 
 #### Importing photos and video
 
-Photos can be JPEG, PNG or WebP, up to 24 MiB and 48 megapixels per image. Convert HEIC photos first. Video import accepts files up to 1 GiB, including MP4 and MOV where their codecs are supported. A buffer can hold up to 500 captures, and OCR buffers share a 256 MiB storage limit in this browser.
+Photos can be JPEG, PNG or WebP, up to 24 MiB and 48 megapixels per image. Convert HEIC photos first. Video import needs [a separate copy of FFmpeg](FFMPEG.md) and accepts files up to 1 GiB, including MP4 and MOV where their codecs are supported. A buffer can hold up to 500 captures, and OCR buffers share a 256 MiB storage limit in this browser.
 
 Importing a video picks still images for you to inspect before running OCR. Check that every page is represented and that a hand, page turn or blurred frame hasn't hidden the words. Duplicate detection helps reduce repeated captures, but it isn't a guarantee of completeness. The thumbnail numbers remain useful for spotting gaps even when some captures are unchecked.
 
@@ -599,7 +599,7 @@ Cancelling stops waiting and prevents further queued pages from being sent. A re
 | Azure Read | Use your resource's base address, such as `https://YOUR-RESOURCE.cognitiveservices.azure.com`, without adding an API path. Verwrity uses the prebuilt Read model. |
 | Google Cloud Vision | Use `https://vision.googleapis.com/v1/images:annotate` and a key enabled for Cloud Vision. This is distinct from Google's Document AI service. |
 
-For hosted OCR you only need the photo/video import packages, rather than the large local model packages:
+For hosted OCR, photo import is already included. If you’re running from source, you can also install the photo import package on its own.
 
 **Windows PowerShell**
 

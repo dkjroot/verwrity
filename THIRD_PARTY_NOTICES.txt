@@ -75,10 +75,6 @@ ONNX Runtime (optional local text-to-speech inference)
   License: MIT
   Source: https://github.com/microsoft/onnxruntime
 
-SoundFile (optional WAV encoding for local text-to-speech)
-  License: BSD-3-Clause
-  Source: https://github.com/bastibe/python-soundfile
-
 edge-tts (optional remote text-to-speech client)
   License: LGPL-3.0; one included source file is MIT-licensed
   Source: https://github.com/rany2/edge-tts
@@ -90,6 +86,10 @@ Kokoro-ONNX release model assets (optional local text-to-speech)
 Faster Whisper (optional local speech recognition)
   License: MIT
   Source: https://github.com/SYSTRAN/faster-whisper
+  Copyright (c) 2023 SYSTRAN
+  Verwrity's desktop build removes the file decoder and PyAV dependency
+  from version 1.2.1. It supplies decoded audio arrays to the recogniser.
+  The upstream MIT licence is included in the distribution's LICENSE file.
 
 Whisper model weights, converted by SYSTRAN (downloaded explicitly)
   License: MIT
@@ -100,13 +100,12 @@ CTranslate2 (optional local speech-recognition inference)
   License: MIT
   Source: https://github.com/OpenNMT/CTranslate2
 
-PyAV and its dynamically linked FFmpeg libraries (optional audio/video decoding)
-  Licenses: PyAV BSD-3-Clause; FFmpeg LGPL-2.1-or-later or GPL depending on build
-  Sources: https://github.com/PyAV-Org/PyAV and https://ffmpeg.org/legal.html
-  The PyAV wheel bundles FFmpeg; no separate FFmpeg command is required.
-  Inspect the exact wheel and FFmpeg build before redistributing it. Retain its
-  notices and satisfy the applicable corresponding-source/relinking obligations;
-  this entry does not certify every wheel, codec combination, or installer.
+FFmpeg (optional, installed separately by the user)
+  Source: https://ffmpeg.org/
+  FFmpeg and PyAV are omitted from the desktop build. The source install
+  of Faster Whisper and the media fixture tests can install PyAV, which
+  bundles FFmpeg libraries. Check the exact build before redistributing it.
+  See https://github.com/PyAV-Org/PyAV and https://ffmpeg.org/legal.html.
 
 Optional local manuscript OCR dependencies and separately installed models
   Pillow: HPND (https://github.com/python-pillow/Pillow)

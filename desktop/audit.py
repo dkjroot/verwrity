@@ -14,6 +14,8 @@ from tempfile import TemporaryFile
 GPU = re.compile(r"^(?:nvidia(?:-|$)|onnxruntime-gpu|triton$|cuda-|cupy|torch-tensorrt)")
 GPU_LIB = re.compile(r"^(?:lib)?(?:cuda|cudnn|cublas|cufft|curand|cusparse|torch_cuda|onnxruntime_providers_cuda|nvrtc)")
 NATIVE = re.compile(r"\.(?:so(?:\.\d+)*|dylib|pyd|dll|exe)$")
+MEDIA_LIB = re.compile(r"^(?:lib)?(?:_avif|avif|avcodec|avformat|avdevice|avutil|avfilter|swscale|swresample|"
+                       r"ffmpeg|ffprobe|x264|x265|dav1d|aom|svtav1|sndfile|mp3lame|mpg123)")
 PRIVATE = {".git", ".venv", "user_files", "node_modules", "agent_docs", ".drafts",
            "ai_models.json", "agents.md", "development.md", ".env", "id_rsa"}
 MODELS = (".safetensors", ".gguf", ".pt", ".onnx", ".ckpt", ".pth.tar", ".bin")
@@ -41,7 +43,9 @@ def trim_staging(packages):
         path = packages / folder
         if path.is_dir():
             shutil.rmtree(path)
-    for pattern in ("ctranslate2/cudnn64_9.dll", "torch/bin/protoc*", "torch/bin/test_*", "torch/bin/*StoreTest*",
+    # The app uses JPEG, PNG and WebP. Pillow treats AVIF as optional.
+    for pattern in ("faster_whisper-*.dist-info/direct_url.json", "PIL/_avif.*", "PIL/.dylibs/libavif*", "pillow.libs/libavif*",
+                    "ctranslate2/cudnn64_9.dll", "torch/bin/protoc*", "torch/bin/test_*", "torch/bin/*StoreTest*",
                     "onnxruntime/datasets/*.onnx"):
         for path in packages.glob(pattern):
             path.unlink()
@@ -56,6 +60,8 @@ def inventory(root, packages, measure=False):
     groups = defaultdict(list)
     for dist in distributions(path=[str(packages)]):
         name = dist.name.lower().replace("_", "-")
+        if name in {"av", "soundfile", "imageio-ffmpeg"}:
+            issues.append("Unexpected media package " + name)
         if GPU.match(name) or "+cu" in dist.version:
             issues.append("GPU package " + name)
         deps[name] = {"version": dist.version, "license": dist.metadata.get("License-Expression")
@@ -81,6 +87,8 @@ def inventory(root, packages, measure=False):
         files[rel] = {"bytes": size, "sha256": digest(path)}
         if name.endswith(MODELS) and (not member or member.as_posix() != VAD):
             issues.append("Unexpected model or data file " + rel)
+        if MEDIA_LIB.match(name) and (NATIVE.search(name) or name in {"ffmpeg", "ffprobe"}):
+            issues.append("Unexpected media binary " + rel)
         if NATIVE.search(name):
             natives.append(rel)
             if GPU_LIB.match(name):

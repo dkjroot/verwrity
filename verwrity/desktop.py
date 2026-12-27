@@ -11,6 +11,7 @@ import sys
 from threading import Thread
 import webbrowser
 
+from verwrity.ai.media import FFMPEG_ENV, MediaError, executable
 from verwrity.desktop_library import data_home, prepare
 from verwrity.project.files import atomic_write
 
@@ -114,6 +115,60 @@ def open_folder(path):
         subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", str(path)])
 
 
+def load_ffmpeg(home):
+    setting = home / "private/ffmpeg.txt"
+    if setting.is_file():
+        os.environ[FFMPEG_ENV] = setting.read_text(encoding="utf-8")
+    else:
+        # The desktop launcher uses only its own explicit selection.
+        os.environ.pop(FFMPEG_ENV, None)
+
+
+def set_ffmpeg(home, value):
+    """Only the native launcher can change the program. Never trust a project path."""
+    setting = home / "private/ffmpeg.txt"
+    if not value:
+        setting.unlink(missing_ok=True)
+        os.environ.pop(FFMPEG_ENV, None)
+        return
+    path = executable(value)
+    check = subprocess.run([path, "-hide_banner", "-protocols"], capture_output=True,
+                           timeout=10, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    if check.returncode or b"fd" not in check.stdout.partition(b"Output:")[0].split():
+        raise MediaError("Choose a current FFmpeg build with the fd input protocol.")
+    atomic_write(setting, path.encode("utf-8"))
+    os.environ[FFMPEG_ENV] = path
+
+
+def media_controls(panel, home, dialogs):
+    from tkinter import filedialog, ttk
+
+    def refresh():
+        path = os.environ.get(FFMPEG_ENV)
+        status.configure(text=f"FFmpeg\n{path}" if path else "FFmpeg is optional and hasn't been set up.")
+        forget.configure(state="normal" if path else "disabled")
+
+    def change(value):
+        try:
+            set_ffmpeg(home, value)
+            refresh()
+        except (OSError, ValueError, subprocess.SubprocessError) as error:
+            dialogs.showerror("Couldn't change FFmpeg", str(error))
+
+    def select():
+        path = filedialog.askopenfilename(title="Choose the ffmpeg program", parent=panel)
+        if path and dialogs.askokcancel("Use FFmpeg?", f"Verwrity will run this program on your computer. "
+                                      f"Only continue if you trust it.\n\n{path}"):
+            change(path)
+
+    status = ttk.Label(panel, wraplength=320, justify="center")
+    status.pack(pady=4)
+    ttk.Button(panel, text="Choose FFmpeg…", command=select).pack(fill="x", pady=4)
+    forget = ttk.Button(panel, text="Forget FFmpeg", command=lambda: change(None))
+    forget.pack(fill="x", pady=4)
+    refresh()
+
+
 def launch(window, home, dialogs, choose):
     from tkinter import ttk
     identity = home / "instance.key"
@@ -131,6 +186,7 @@ def launch(window, home, dialogs, choose):
         with server() as httpd:
             if not prepare(home, dialogs, choose):
                 return
+            load_ffmpeg(home)
             token = secrets.token_bytes(32)
             atomic_write(identity, token)
             app = httpd.application = create_desktop_app(home, token, PORT)
@@ -146,9 +202,10 @@ def launch(window, home, dialogs, choose):
                     if dialogs.askokcancel("Quit Verwrity", "Save your writing and close the browser tab first. Quit the local server now?"):
                         window.quit()
                 for label, action in (("Open Verwrity", lambda: webbrowser.open(URL)),
-                                      ("Open my library", lambda: open_folder(home / "library/local-user")),
-                                      ("Quit", quit_app)):
+                                      ("Open my library", lambda: open_folder(home / "library/local-user"))):
                     ttk.Button(panel, text=label, command=action).pack(fill="x", pady=4)
+                media_controls(panel, home, dialogs)
+                ttk.Button(panel, text="Quit", command=quit_app).pack(fill="x", pady=4)
                 window.protocol("WM_DELETE_WINDOW", quit_app)
                 window.deiconify()
                 window.after(100, lambda: webbrowser.open(URL))

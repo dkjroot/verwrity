@@ -99,9 +99,9 @@ If you want any of the optional features below, stop the server with **Ctrl+C**,
 | Local text-to-speech with Kokoro, using an NVIDIA GPU instead | `.\venv\Scripts\python.exe -m pip install -e ".[local-tts-cuda]"` |
 | Microsoft's online Edge text-to-speech | `.\venv\Scripts\python.exe -m pip install -e ".[remote-tts]"` |
 | Local speech recognition with Faster Whisper | `.\venv\Scripts\python.exe -m pip install -e ".[local-stt]"` |
-| Importing audio files into Dictate draft | `.\venv\Scripts\python.exe -m pip install -e ".[audio-import]"` |
-| Local OCR, including photo and video import | `.\venv\Scripts\python.exe -m pip install -e ".[local-ocr]"` |
-| Importing photos and video for an online OCR service | `.\venv\Scripts\python.exe -m pip install -e ".[ocr-import]"` |
+| Importing PCM WAV files into Dictate draft | `.\venv\Scripts\python.exe -m pip install -e ".[audio-import]"` |
+| Local OCR for your manuscript pages | `.\venv\Scripts\python.exe -m pip install -e ".[local-ocr]"` |
+| Importing photos for an online OCR service | `.\venv\Scripts\python.exe -m pip install -e ".[ocr-import]"` |
 
 Start Verwrity again with `.\run.cmd` when you've finished. See [Setting up the optional features](#setting-up-the-optional-features) below for the model downloads and settings you'll need next.
 
@@ -125,13 +125,15 @@ For optional features, stop the server with **Ctrl+C** and run whichever command
 | Local text-to-speech with Kokoro, using an NVIDIA GPU instead | `venv/bin/python -m pip install -e '.[local-tts-cuda]'` |
 | Microsoft's online Edge text-to-speech | `venv/bin/python -m pip install -e '.[remote-tts]'` |
 | Local speech recognition with Faster Whisper | `venv/bin/python -m pip install -e '.[local-stt]'` |
-| Importing audio files into Dictate draft | `venv/bin/python -m pip install -e '.[audio-import]'` |
-| Local OCR, including photo and video import | `venv/bin/python -m pip install -e '.[local-ocr]'` |
-| Importing photos and video for an online OCR service | `venv/bin/python -m pip install -e '.[ocr-import]'` |
+| Importing PCM WAV files into Dictate draft | `venv/bin/python -m pip install -e '.[audio-import]'` |
+| Local OCR for your manuscript pages | `venv/bin/python -m pip install -e '.[local-ocr]'` |
+| Importing photos for an online OCR service | `venv/bin/python -m pip install -e '.[ocr-import]'` |
 
 Start Verwrity again with `venv/bin/python -m scripts.start` when you've finished. The CUDA options are for a supported NVIDIA setup on Windows or Linux; they aren't for a Mac's graphics processor. On WSL, you also need working NVIDIA GPU access from inside WSL.
 
 ### Setting up the optional features
+
+You can dictate into the microphone, import uncompressed PCM WAV files and use JPEG, PNG or WebP photos for OCR without FFmpeg. For phone recordings such as M4A, MP3s and video of your pages, [install FFmpeg and tell Verwrity where to find it](user-guides/FFMPEG.md).
 
 Installing a package gives Verwrity the software it needs to use that feature. For local speech and OCR, you'll also need the model files. Open **Settings → AI Models**, choose the feature and provider you want, and use its download controls or point it at files you've already downloaded. Those downloads need an internet connection during setup; using the local models afterwards doesn't send your writing, recordings or page images online.
 

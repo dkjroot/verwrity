@@ -1,3 +1,4 @@
+import { microphone } from "./draft-recording.js";
 import { scriptCast, setupScriptDictation, tidyScript } from "./script-dictation.js";
 
 const banner = document.querySelector("[data-dictation-status]");
@@ -85,6 +86,7 @@ function cancel() {
   const job = active;
   active = null;
   job.controller.abort();
+  job.pcm?.close().catch(() => {});
   if (job.recorder?.state === "recording") job.recorder.stop();
   releaseStream(job);
   render();
@@ -96,8 +98,10 @@ async function finish(job) {
   job.phase = "processing";
   render();
   try {
-    const blob = new Blob(job.chunks, { type: job.recorder.mimeType || job.chunks[0]?.type || "audio/webm" });
-    if (!blob.size) throw new Error("The microphone returned no audio. Please try again.");
+    if (job.pcm) await job.pcm.close();
+    if (active !== job) return;
+    const blob = job.pcm ? job.audio : new Blob(job.chunks, { type: job.recorder.mimeType || job.chunks[0]?.type || "audio/webm" });
+    if (!blob?.size) throw new Error("The microphone returned no audio. Please try again.");
     if (blob.size > 24 * 1024 * 1024) throw new Error("The recording exceeds 24 MiB. Please dictate a shorter passage.");
     const response = await fetch("/ai/transcribe", { method: "POST", body: blob, headers: { "Content-Type": blob.type }, signal: job.controller.signal });
     if (!response.headers.get("Content-Type")?.includes("application/json")) throw new Error(`Transcription returned an unexpected response (HTTP ${response.status}). Check the Verwrity console for the failed stage.`);
@@ -128,6 +132,7 @@ function stop() {
   resetKeys();
   if (!active || active.phase === "processing") return;
   active.stopRequested = true;
+  if (active.pcm) return finish(active);
   if (active.recorder?.state === "recording") active.recorder.stop();
 }
 
@@ -150,7 +155,7 @@ async function start(target, button, mode = "latch") {
   }
   active = job; render();
   try {
-    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) throw new Error("Microphone recording requires a supported browser on localhost or HTTPS.");
+    if (!navigator.mediaDevices?.getUserMedia) throw new Error("Microphone recording requires a supported browser on localhost or HTTPS.");
     const response = await fetch("/ai/models", { signal: job.controller.signal });
     if (!response.ok) throw new Error("Could not check speech-to-text settings.");
     const { settings, capabilities } = await response.json();
@@ -167,18 +172,29 @@ async function start(target, button, mode = "latch") {
     if (settings.stt.provider === "faster_whisper" && !settings.stt.model_path) throw new Error("Open AI Models → Speech-to-text and choose or download a local model first.");
     if (settings.stt.provider === "openai_compatible" && !isLoopback(settings.stt.endpoint) && !settings.stt.remote_consent) throw new Error("Open AI Models → Speech-to-text and consent to sending audio to this online endpoint first.");
     if (active !== job) return;
-    job.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    if (active !== job) { releaseStream(job); return; }
-    const mediaType = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus"].find(type => MediaRecorder.isTypeSupported(type));
-    job.recorder = new MediaRecorder(job.stream, mediaType ? { mimeType: mediaType, audioBitsPerSecond: 128000 } : undefined);
-    job.recorder.addEventListener("dataavailable", event => { if (event.data.size) job.chunks.push(event.data); });
-    job.recorder.addEventListener("stop", () => finish(job), { once: true });
-    job.recorder.addEventListener("error", () => {
-      if (active !== job) return;
-      cancel();
-      window.verwrityDialog?.alert("Microphone recording failed. Please try again.", { title: "Dictation" });
-    });
-    job.recorder.start(1000);
+    if (settings.stt.provider === "faster_whisper") {
+      // Local transcription always has a PCM decoder, even without FFmpeg.
+      job.pcm = await microphone(chunk => { job.audio = chunk.audio; }, () => {
+        if (active !== job) return;
+        cancel();
+        window.verwrityDialog?.alert("Microphone recording was interrupted. Please try again.", { title: "Dictation" });
+      }, { single: true });
+      if (active !== job) { await job.pcm.close(); return; }
+    } else {
+      if (!window.MediaRecorder) throw new Error("This browser doesn't support microphone recording.");
+      job.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (active !== job) { releaseStream(job); return; }
+      const mediaType = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus"].find(type => MediaRecorder.isTypeSupported(type));
+      job.recorder = new MediaRecorder(job.stream, mediaType ? { mimeType: mediaType, audioBitsPerSecond: 128000 } : undefined);
+      job.recorder.addEventListener("dataavailable", event => { if (event.data.size) job.chunks.push(event.data); });
+      job.recorder.addEventListener("stop", () => finish(job), { once: true });
+      job.recorder.addEventListener("error", () => {
+        if (active !== job) return;
+        cancel();
+        window.verwrityDialog?.alert("Microphone recording failed. Please try again.", { title: "Dictation" });
+      });
+      job.recorder.start(1000);
+    }
     job.phase = "recording";
     job.limitTimer = window.setTimeout(stop, 5 * 60 * 1000);
     render();

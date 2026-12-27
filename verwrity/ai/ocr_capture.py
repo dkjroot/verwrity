@@ -1,4 +1,5 @@
 """Bounded local image/video decoding and conservative still selection."""
+from contextlib import closing
 from io import BytesIO
 from dataclasses import dataclass
 from uuid import uuid4
@@ -6,6 +7,7 @@ import base64
 import math
 from functools import lru_cache
 
+from verwrity.ai.media import MediaError, video_frames
 from verwrity.ai.ocr import OCRError
 
 MAX_UPLOAD = 1024 * 1024 * 1024
@@ -202,42 +204,25 @@ def select_frames(frames):
 
 
 def capture_video(source, rotation=0):
+    Image, *_ = imaging()
     try:
-        import av
-    except ImportError:
-        raise OCRError("Video import needs PyAV. Install the ocr-import extra and restart Verwrity.") from None
-    try:
-        with av.open(source, mode="r", options={"protocol_whitelist": "pipe"}) as container:
-            stream = next((s for s in container.streams if s.type == "video"), None)
-            if stream is None:
-                raise OCRError("The file has no video stream.")
-            if stream.width * stream.height > MAX_PIXELS:
-                raise OCRError("Video frames exceed 48 million pixels.")
+        with closing(video_frames(source, SAMPLE_SECONDS, MAX_PIXELS)) as video:
+            step = 1 / 30
             def frames():
-                next_time, progress = 0, 0
-                for index, frame in enumerate(container.decode(stream)):
-                    if frame.width * frame.height > MAX_PIXELS:
-                        raise OCRError("A decoded video frame exceeds 48 million pixels.")
-                    timestamp = float(frame.time) if frame.time is not None else index / float(stream.average_rate or 30)
-                    if timestamp < next_time:
-                        continue
-                    next_time = timestamp + SAMPLE_SECONDS
-                    image = frame.to_image()
-                    # PyAV exposes display-matrix rotation for phone videos.
-                    rotation = getattr(frame, "rotation", 0)
+                nonlocal step
+                progress = 0
+                for size, data, timestamp, step in video:
+                    image = Image.frombytes("RGB", size, data)
                     if rotation:
                         image = image.rotate(-rotation, expand=True)
-                    if extra_rotation:
-                        image = image.rotate(-extra_rotation, expand=True)
                     yield candidate(image, timestamp)
                     if timestamp >= progress:
                         progress = timestamp + 2
                         yield {"progress": timestamp}
-            extra_rotation = rotation
             emitted, seen = 0, []
             for result in select_frames(frames()):
                 if "id" in result:
-                    result["frame_step"] = 1 / float(stream.average_rate or 30)
+                    result["frame_step"] = step
                     emitted += 1
                     signature = result["fingerprint"]
                     similar = next((identity for identity, previous in seen
@@ -250,7 +235,9 @@ def capture_video(source, rotation=0):
                 yield result
             if not emitted:
                 raise OCRError("No video frames could be decoded.")
+    except MediaError as error:
+        raise OCRError(str(error)) from None
     except (OCRError, GeneratorExit):
         raise
     except Exception:
-        raise OCRError("Video decoding failed. Completed captures are retained; try MP4/MOV with H.264 video.") from None
+        raise OCRError("Video decoding failed. Completed captures are retained. Try importing photos instead.") from None

@@ -22,7 +22,8 @@ export function wav(parts, sampleRate) {
 }
 
 export class Chunker {
-  constructor(rate, emit) {
+  constructor(rate, emit, single = false) {
+    this.single = single;
     this.rate = rate; this.emit = emit; this.parts = []; this.samples = 0;
     this.silence = 0; this.speech = false; this.totalSamples = 0;
   }
@@ -31,7 +32,15 @@ export class Chunker {
     // Process bounded blocks, retaining every sample including leading/trailing
     // quiet audio. Quiet-only chunks are still transcribed: volume is not proof
     // of no speech, especially for quiet speakers.
+    // A timer can fire late in a background tab. Keep a quick recording
+    // inside the server's five-minute limit, including its last partial block.
+    if (this.single) {
+      const remaining = 300 * this.rate - this.samples;
+      if (!remaining) return;
+      if (part.length > remaining) part = part.subarray(0, remaining);
+    }
     this.parts.push(part); this.samples += part.length; this.totalSamples += part.length;
+    if (this.single) return;
     const rms = Math.sqrt(part.reduce((sum, sample) => sum + sample * sample, 0) / part.length);
     if (rms > .003) { this.silence = 0; this.speech = true; }
     else this.silence += part.length / this.rate;
@@ -47,14 +56,14 @@ export class Chunker {
   }
 }
 
-export async function microphone(onChunk, onFailure) {
-  if (!navigator.mediaDevices?.getUserMedia || !window.AudioWorkletNode) throw new Error("Dictate draft needs microphone access and AudioWorklet on localhost or HTTPS.");
+export async function microphone(onChunk, onFailure, { single = false } = {}) {
+  if (!navigator.mediaDevices?.getUserMedia || !window.AudioWorkletNode) throw new Error("Dictation needs microphone access and AudioWorklet on localhost or HTTPS.");
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1 } });
   let context, node, source, gain, closed = false;
   try {
     context = new AudioContext({ sampleRate: 16000 });
     await context.audioWorklet.addModule("/static/draft-audio-worklet.js");
-    const chunker = new Chunker(context.sampleRate, onChunk);
+    const chunker = new Chunker(context.sampleRate, onChunk, single);
     node = new AudioWorkletNode(context, "verwrity-draft-pcm");
     source = context.createMediaStreamSource(stream);
     gain = context.createGain(); gain.gain.value = 0;

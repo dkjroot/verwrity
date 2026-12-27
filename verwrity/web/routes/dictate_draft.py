@@ -51,7 +51,7 @@ def import_audio():
         if request.headers.get("X-Verwrity-Project") != str(store.get().project_id):
             return jsonify(error="The active project changed. Reopen Dictate draft before importing audio."), 409
     try:
-        # Bypass Flask's default body limit for this route. PyAV needs a
+        # Bypass Flask's default body limit for this route. Decoding needs a
         # seekable input, so spool to disk in bounded reads.
         source = TemporaryFile()
         try:
@@ -81,6 +81,7 @@ def import_audio():
             yield json.dumps({"error": str(error)}) + "\n"
         finally:
             sections.close()
+            source.close()
     response = Response(stream(), mimetype="application/x-ndjson")
     response.call_on_close(source.close)
     return response

@@ -13,6 +13,7 @@ class DesktopAuditTest(TestCase):
             self.assertGreater(len(lines), 70)
             for line in lines:
                 self.assertIn("--hash=sha256:", line)
+                self.assertNotIn(line.split("==")[0], {"av", "soundfile", "imageio-ffmpeg"})
                 self.assertFalse(GPU.match(line.split("==")[0]))
             for package in ("torch", "torchvision"):
                 entry, = [line for line in lines if line.startswith((package+"==", package+" @"))]
@@ -23,13 +24,17 @@ class DesktopAuditTest(TestCase):
     def test_audit_catches_private_content_models_and_gpu_libraries(self):
         with TemporaryDirectory() as folder:
             root = Path(folder)
-            for name in ("user_files", "test.safetensors", "libtorch_cuda.so", "torch/bin/protoc",
+            for name in ("libavcodec.so.60", "libx265.dylib", "avformat-61.dll", "ffmpeg", "PIL/_avif.pyd",
+                         "user_files", "test.safetensors", "libtorch_cuda.so", "torch/bin/protoc",
                          "torch/bin/test_interpreter_async.pt", "torch/bin/torch_shm_manager", "onnxruntime/datasets/example.onnx"):
                 path = root / name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.touch()
             trim_staging(root)
             result = inventory(root, root)
+            for name in ("libavcodec.so.60", "libx265.dylib", "avformat-61.dll", "ffmpeg"):
+                self.assertIn("Unexpected media binary " + name, result["issues"])
+            self.assertNotIn("PIL/_avif.pyd", result["files"])
             self.assertIn("GPU library libtorch_cuda.so", result["issues"])
             self.assertIn("Private file user_files", result["issues"])
             self.assertIn("Unexpected model or data file test.safetensors", result["issues"])

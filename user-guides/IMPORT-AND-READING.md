@@ -26,7 +26,7 @@ Open **Scene tools → Dictate draft** when you want to read a longer piece alou
 
 The recording is split into sections at quiet points or after about 45 seconds, and each snippet is converted to text for you to review.
 
-**Import audio file** accepts WAV, MP3, M4A/MP4, AAC, FLAC, Ogg/Opus, WebM, AIFF, WMA, AMR and 3GP. Verwrity splits longer recordings into sections automatically. Conversion stays local and leaves your original file alone. Completed sections are kept if you cancel or a later stage fails.
+**Import audio file** reads uncompressed PCM WAV recordings. For other recordings, including MP3s and M4A voice notes, [set up FFmpeg](FFMPEG.md) first. Verwrity splits longer recordings into sections automatically. Conversion stays local and leaves your original file alone. Completed sections are kept if you cancel or a later stage fails.
 
 You can keep the raw transcript or ask an LLM to clean it up. Cleanup tries to recover plausible spoken wording from imperfect recognition, including punctuation, paragraphing and small mishearings. You can choose whether to keep the 'raw' text-to-speech output or the 'cleaned up' version. **Model had no notes** means the raw text is available unchanged.
 
@@ -46,7 +46,7 @@ olmOCR 2 is the local default. In my real-page trial it took roughly 30 seconds 
 
 Online choices are Mistral OCR, Azure Document Intelligence Read and Google Cloud Vision document OCR, using your own account and API key. **Online OCR sends selected manuscript page images off your computer to the configured provider, outside Verwrity's control.** Give permission for that exact endpoint in AI Models, then confirm sending images in the import dialog. Text correction needs separate permission. A local model won't silently fall back to an online one.
 
-Import your video first, then check the thumbnails against your paper. Choose the video orientation, uncheck any repeated matches, reorder pages and add any missing photos or video frames. Likely repeats are automatically unchecked at a similarity threshold you can change (75% by default). The scores help you compare captures, but can't tell you whether every page is present. It will often detect a hand covering the page (while you flip to the next) as a different page, so there is some manual work to do.
+You can bring in JPEG, PNG or WebP photos straight away. If you've filmed your pages, [set up FFmpeg](FFMPEG.md) before importing the video. Check the thumbnails against your paper. Choose the video orientation, uncheck any repeated matches, reorder pages and add any missing photos or video frames. Likely repeats are automatically unchecked at a similarity threshold you can change (75% by default). The scores help you compare captures, but can't tell you whether every page is present. It will often detect a hand covering the page (while you flip to the next) as a different page, so there is some manual work to do.
 
 **Show unchecked thumbnails** lets you hide likely repeats. Previous/Next capture beside the large preview lets you scroll through nearby unchecked images. Choose **Keep this capture instead** to swap your checked image. The most recent video is available while the tab stays open. After reloading, select the original video again to find a missing frame.
 

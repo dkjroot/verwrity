@@ -9,6 +9,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
+from speech_wheel import desktop_requirements
 from audit import inventory, trim_staging
 
 HERE = Path(__file__).resolve().parent
@@ -82,8 +83,9 @@ def build(work):
     # Run pip from the disposable build interpreter. The shipped copy has no pip.
     managed, = (work / "managed").glob(f"cpython-{PYTHON}-*")
     site = packages(root)
+    requirements = desktop_requirements(python(managed), HERE / "locks" / f"{TARGET}.txt", work)
     run(python(managed), "-I", "-X", "utf8", "-m", "pip", "install", "--no-compile", "--require-hashes",
-        "--report", report / "dependencies.json", "--target", site, "-r", HERE / "locks" / f"{TARGET}.txt")
+        "--report", report / "dependencies.json", "--target", site, "-r", requirements)
     install_app(root, report, managed)
     trim_staging(site)
     for name in ("license.txt", "THIRD_PARTY_NOTICES.txt", "LICENSING.md"):

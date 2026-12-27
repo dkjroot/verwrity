@@ -8,7 +8,6 @@ import json
 import os
 from dataclasses import dataclass
 from functools import lru_cache
-from io import BytesIO
 from pathlib import Path
 from threading import Lock
 from typing import Mapping, Protocol
@@ -117,7 +116,7 @@ class KokoroLocalProvider:
             import onnxruntime
             onnxruntime.disable_telemetry_events()
             from kokoro_onnx.trim import trim as trim_audio
-            import soundfile as sf
+            from verwrity.ai.pcm import speech_wav
         except ImportError as error:
             raise TTSConfigurationError("Install Verwrity's optional local-tts dependencies to use Kokoro.") from error
 
@@ -147,9 +146,7 @@ class KokoroLocalProvider:
                 trim=False,
             )
             samples = _keep_kokoro_onset(samples, sample_rate, trim_audio)
-        audio = BytesIO()
-        sf.write(audio, samples, sample_rate, format="WAV")
-        return audio.getvalue()
+        return speech_wav(samples, sample_rate)
 
 
 @dataclass(frozen=True)

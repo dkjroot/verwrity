@@ -2,11 +2,12 @@
 
 from array import array
 from dataclasses import dataclass
-from io import BytesIO
+from contextlib import closing
 import sys
-import wave
 
-IMPORT_RATE = 16000
+from verwrity.ai.media import MediaError
+from verwrity.ai.pcm import RATE as IMPORT_RATE, decode, wav
+
 IMPORT_PROTOCOL = "wav-sections-v2"
 MAX_SECTIONS = 500
 MAX_SECTION_SECONDS = 45
@@ -24,16 +25,6 @@ class AudioSection:
     quiet: bool
 
 
-def _wav(data):
-    output = BytesIO()
-    with wave.open(output, "wb") as result:
-        result.setnchannels(1)
-        result.setsampwidth(2)
-        result.setframerate(IMPORT_RATE)
-        result.writeframes(data)
-    return output.getvalue()
-
-
 def _sections(blocks):
     # Match the microphone's 4096-sample quiet/maximum-duration boundaries.
     pending, partial = bytearray(), bytearray()
@@ -43,7 +34,7 @@ def _sections(blocks):
         emitted += 1
         if emitted > MAX_SECTIONS:
             raise AudioImportError("This dictation reached 500 sections. Completed sections are retained; start a fresh dictation for the remainder.")
-        result = AudioSection(_wav(pending), start / IMPORT_RATE, total / IMPORT_RATE, not speech)
+        result = AudioSection(wav(pending), start / IMPORT_RATE, total / IMPORT_RATE, not speech)
         pending.clear()
         start, silence, speech = total, 0, False
         return result
@@ -73,26 +64,16 @@ def _sections(blocks):
 def prepare_audio(encoded_audio):
     """Decode a seekable audio file into independent WAV sections."""
     try:
-        import av
-    except ImportError:
-        raise AudioImportError("Audio file import needs PyAV. Install it with pip install -e '.[audio-import]', then restart Verwrity.") from None
-    try:
-        resampler = av.AudioResampler(format="s16", layout="mono", rate=IMPORT_RATE)
-        with av.open(encoded_audio, mode="r", options={"protocol_whitelist": "pipe"}) as source:
-            def blocks():
-                for frame in source.decode(audio=0):
-                    frame.pts = None
-                    for converted in resampler.resample(frame):
-                        yield bytes(converted.planes[0])[:converted.samples * 2]
-                for converted in resampler.resample(None):
-                    yield bytes(converted.planes[0])[:converted.samples * 2]
+        with closing(decode(encoded_audio)) as blocks:
             found = False
-            for section in _sections(blocks()):
+            for section in _sections(blocks):
                 found = True
                 yield section
             if not found:
                 raise AudioImportError("The file contains no decodable audio.")
-    except (AudioImportError, GeneratorExit):
+    except MediaError as error:
+        raise AudioImportError(str(error)) from None
+    except AudioImportError:
         raise
     except Exception:
-        raise AudioImportError("This file could not be decoded as audio. Try exporting it as WAV, MP3 or M4A.") from None
+        raise AudioImportError("This file could not be decoded as audio. Try exporting it as PCM WAV.") from None

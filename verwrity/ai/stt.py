@@ -49,26 +49,21 @@ class STTRequestError(RuntimeError):
 
 def _decode_audio(audio: AudioInput):
     """Decode bounded in-memory audio with external media protocols disabled."""
-    import av
+    from contextlib import closing
     import numpy as np
+    from verwrity.ai.media import MediaError
+    from verwrity.ai.pcm import RATE, decode
 
-    samples = []
-    count = 0
-    resampler = av.AudioResampler(format="s16", layout="mono", rate=16000)
-    with av.open(BytesIO(audio.data), mode="r", options={"protocol_whitelist": "pipe"}) as container:
-        for frame in container.decode(audio=0):
-            frame.pts = None
-            for converted in resampler.resample(frame):
-                count += converted.samples
-                if count > 16000 * 5 * 60:
+    data = bytearray()
+    try:
+        with closing(decode(BytesIO(audio.data))) as blocks:
+            for block in blocks:
+                if len(data) + len(block) > 2 * RATE * 5 * 60:
                     raise STTRequestError("Please dictate passages of five minutes or less.")
-                samples.append(converted.to_ndarray().reshape(-1))
-        for converted in resampler.resample(None):
-            count += converted.samples
-            if count > 16000 * 5 * 60:
-                raise STTRequestError("Please dictate passages of five minutes or less.")
-            samples.append(converted.to_ndarray().reshape(-1))
-    return np.concatenate(samples).astype(np.float32) / 32768 if samples else np.array([], dtype=np.float32)
+                data.extend(block)
+    except MediaError as error:
+        raise STTRequestError(str(error)) from None
+    return np.frombuffer(data, "<i2").astype(np.float32) / 32768
 
 
 def checked_endpoint(value: str) -> str:

@@ -19,6 +19,7 @@ def resolve(name):
     requirements = list(project["dependencies"])
     for feature in ("local-tts", "remote-tts", "local-stt", "audio-import", "local-ocr"):
         requirements.extend(project["optional-dependencies"][feature])
+    requirements.append("faster-whisper==1.2.1")  # See speech_wheel.py
     for package, version in (("torch", "2.12.1"), ("torchvision", "0.27.1")):
         if tag:
             url = f"https://download-r2.pytorch.org/whl/cpu/{package}-{version}%2Bcpu-cp312-cp312-{tag}.whl"
@@ -30,7 +31,7 @@ def resolve(name):
         source.write_text("\n".join(requirements)+"\n")
         subprocess.run([os.environ.get("UV", "uv"), "pip", "compile", str(source),
                         "--python-version", "3.12", "--python-platform", platform,
-                        "--no-header", "--no-annotate", "--generate-hashes",
+                        "--no-emit-package", "av", "--no-header", "--no-annotate", "--generate-hashes",
                         "--output-file", str(HERE / "locks" / f"{name}.txt")], check=True,
                        env={**os.environ, "MACOSX_DEPLOYMENT_TARGET": "14.0"})
 

@@ -45,6 +45,8 @@ Your AI settings, API keys and permission to use online services stay behind. Se
 
 Open **Settings → AI Models**. For local reading aloud, choose Kokoro and download its model and voices. For dictation, choose Faster Whisper and download a suitable model. I'd try `base.en` first if you're dictating in English. You'll need an internet connection for the downloads. After that you can use them offline.
 
+You can use the microphone, import uncompressed PCM WAV files and bring in JPEG, PNG or WebP photos without installing anything else. If you want to import a phone recording such as an M4A, an MP3 or a video of your manuscript, [get FFmpeg separately](FFMPEG.md) and click **Choose FFmpeg…** in the little Verwrity window.
+
 These tools use your CPU. I often do that myself because my graphics card is already full of the language model! You can still point Verwrity at an LLM server using your GPU. If you'd like to use CUDA for speech or OCR too, see the [Windows, Mac, Linux and WSL source instructions](../README.md#run-locally) and the [detailed AI setup](REFERENCE.md#ai-and-speech-capabilities).
 
 For **OCR**, I'd try one clear page with **PaddleOCR** first. It's experimental and the model download is about 2 GB. On a Mac with 16 GB of memory the little three-line test took about 25 seconds the first time and 11 seconds the next. A whole page can take much longer. Check the result against your original before giving it a chapter, particularly if it's handwritten.

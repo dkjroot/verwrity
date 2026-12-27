@@ -12,13 +12,14 @@ requires-python = ">=3.11"
 dependencies = ["Flask>=3.1,<4", "pypdfium2>=5.16,<6", "Pillow>=11.3,<13", "citeproc-py>=0.13.2,<0.14", "citeproc-py-styles==0.2.0", "rispy>=0.10,<0.11", "bibtexparser>=1.4,<2", "python-docx>=1.2,<2"]
 
 [project.optional-dependencies]
-local-tts = ["kokoro-onnx>=0.6,<1", "soundfile>=0.12,<1", "onnxruntime>=1.17,<2"]
-local-tts-cuda = ["kokoro-onnx>=0.6,<1", "soundfile>=0.12,<1", "onnxruntime-gpu>=1.17,<2"]
+local-tts = ["kokoro-onnx>=0.6,<1", "onnxruntime>=1.17,<2"]
+local-tts-cuda = ["kokoro-onnx>=0.6,<1", "onnxruntime-gpu>=1.17,<2"]
 remote-tts = ["edge-tts>=7.2,<8"]
 local-stt = ["faster-whisper>=1.2,<2"]
-audio-import = ["av>=14,<20"]
-ocr-import = ["Pillow>=11.3,<13", "av>=14,<20"]
-local-ocr = ["Pillow>=11.3,<13", "av>=14,<20", "torch>=2.6,<3", "torchvision>=0.21,<1", "transformers>=5.0,<6", "accelerate>=1,<2"]
+audio-import = ["numpy>=1.26,<3"]
+media-tests = ["av>=14,<20"]
+ocr-import = ["Pillow>=11.3,<13"]
+local-ocr = ["Pillow>=11.3,<13", "torch>=2.6,<3", "torchvision>=0.21,<1", "transformers>=5.0,<6", "accelerate>=1,<2"]
 
 [project.scripts]
 verwrity = "scripts.start:main"

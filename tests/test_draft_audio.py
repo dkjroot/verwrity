@@ -1,10 +1,11 @@
 """Synthetic audio import, local conversion bounds, and private HTTP boundaries."""
 from io import BytesIO
+import os
 import importlib.util
 import base64
 import json
 from pathlib import Path
-from tempfile import TemporaryDirectory
+from tempfile import TemporaryDirectory, TemporaryFile
 import unittest
 from unittest.mock import patch
 import wave
@@ -25,7 +26,7 @@ def recording(seconds=1, rate=8000, channels=2):
     return output.getvalue()
 
 
-@unittest.skipUnless(importlib.util.find_spec("av"), "optional PyAV audio import extra")
+@unittest.skipUnless(importlib.util.find_spec("numpy"), "audio-import extra")
 class AudioConversionTest(unittest.TestCase):
     def test_stereo_wav_resamples_to_complete_mono_16k_wav(self):
         with wave.open(BytesIO(next(prepare_audio(BytesIO(recording()))).audio), "rb") as audio:
@@ -33,6 +34,8 @@ class AudioConversionTest(unittest.TestCase):
                 (1, 2, 16000, 16000))
             self.assertTrue(any(audio.readframes(16000)))
 
+    @unittest.skipUnless(os.environ.get("VERWRITY_FFMPEG") and importlib.util.find_spec("av"),
+                         "Set VERWRITY_FFMPEG and install media-tests to generate audio fixtures")
     def test_real_common_compressed_formats_and_containers(self):
         import av
         for format, codec, rate in [("mp3", "libmp3lame", 48000), ("mp4", "aac", 48000),
@@ -50,7 +53,11 @@ class AudioConversionTest(unittest.TestCase):
                     for packet in stream.encode(frame): container.mux(packet)
                     for packet in stream.encode(): container.mux(packet)
                 output.seek(0)
-                with wave.open(BytesIO(next(prepare_audio(output)).audio), "rb") as decoded:
+                with TemporaryFile() as upload:
+                    upload.write(output.getvalue())
+                    upload.seek(0)
+                    section, = prepare_audio(upload)
+                with wave.open(BytesIO(section.audio), "rb") as decoded:
                     self.assertEqual(decoded.getframerate(), 16000)
                     self.assertGreater(decoded.getnframes(), 0)
 
@@ -81,8 +88,11 @@ class AudioConversionTest(unittest.TestCase):
                 next(sections)
 
     def test_missing_optional_decoder_has_install_instructions(self):
-        with patch.dict("sys.modules", {"av": None}), self.assertRaisesRegex(AudioImportError, "audio-import"):
-            list(prepare_audio(BytesIO(recording())))
+        with patch.dict(os.environ, {"VERWRITY_FFMPEG": ""}), patch("subprocess.Popen") as child:
+            with self.assertRaisesRegex(AudioImportError, "Choose FFmpeg"):
+                list(prepare_audio(BytesIO(b"compressed audio")))
+            self.assertTrue(list(prepare_audio(BytesIO(recording()))))
+            child.assert_not_called()
 
 
 class AudioImportRouteTest(unittest.TestCase):
@@ -119,7 +129,7 @@ class AudioImportRouteTest(unittest.TestCase):
         self.assertTrue(source.closed)
         llm.assert_not_called(); stt.assert_not_called()
 
-    @unittest.skipUnless(importlib.util.find_spec("av"), "optional PyAV audio import extra")
+    @unittest.skipUnless(importlib.util.find_spec("numpy"), "audio-import extra")
     def test_route_decodes_a_wav_above_the_default_request_limit(self):
         # High-rate stereo crosses both old caps without a long decode.
         data = recording(seconds=36, rate=192000)

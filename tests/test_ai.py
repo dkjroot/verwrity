@@ -1,4 +1,5 @@
 import tempfile
+import importlib.util
 import unittest
 import json
 import hashlib
@@ -132,9 +133,11 @@ class KokoroAudioOnsetTest(unittest.TestCase):
         self.assertEqual(retained[0], 1_250)
         self.assertEqual(retained[-1], 9_079)
 
+    @unittest.skipUnless(importlib.util.find_spec("numpy"), "local-tts requires numpy")
     def test_local_provider_disables_aggressive_default_trim(self):
+        import numpy as np
+        import wave
         calls = {}
-        captured_audio = {}
 
         class FakeKokoro:
             def __init__(self, model_path, voices_path):
@@ -142,20 +145,13 @@ class KokoroAudioOnsetTest(unittest.TestCase):
 
             def create(self, text, **options):
                 calls.update(options)
-                return list(range(10_000)), 1_000
+                return np.arange(10_000, dtype=np.float32) / 32768, 1_000
 
         kokoro_module = types.ModuleType("kokoro_onnx")
         kokoro_module.__path__ = []
         kokoro_module.Kokoro = FakeKokoro
         trim_module = types.ModuleType("kokoro_onnx.trim")
         trim_module.trim = lambda audio: (audio[1_500:9_000], (1_500, 9_000))
-        soundfile_module = types.ModuleType("soundfile")
-
-        def write(output, samples, sample_rate, format):
-            captured_audio.update(samples=samples, sample_rate=sample_rate, format=format)
-            output.write(b"RIFF-audio")
-
-        soundfile_module.write = write
         with tempfile.TemporaryDirectory() as directory:
             model_path = Path(directory, "model.onnx")
             voices_path = Path(directory, "voices.bin")
@@ -165,7 +161,7 @@ class KokoroAudioOnsetTest(unittest.TestCase):
                 "kokoro_onnx": kokoro_module,
                 "onnxruntime": Mock(),
                 "kokoro_onnx.trim": trim_module,
-                "soundfile": soundfile_module,
+                "soundfile": None,
             }):
                 from verwrity.ai.tts import KokoroLocalProvider
 
@@ -174,10 +170,10 @@ class KokoroAudioOnsetTest(unittest.TestCase):
                         "model_path": str(model_path), "voices_path": str(voices_path), "device": "cpu",
                     },
                 )
-        self.assertEqual(audio, b"RIFF-audio")
+        with wave.open(BytesIO(audio)) as stream:
+            self.assertEqual(stream.getparams()[:3], (1, 2, 1000))
+            self.assertEqual(int.from_bytes(stream.readframes(1), "little", signed=True), 1250)
         self.assertFalse(calls["trim"], "Kokoro's default trimming can crop a quiet first phoneme")
-        self.assertEqual(captured_audio["samples"][0], 1_250)
-        self.assertEqual(captured_audio["sample_rate"], 1_000)
 
 
 class AIModelsTest(unittest.TestCase):
