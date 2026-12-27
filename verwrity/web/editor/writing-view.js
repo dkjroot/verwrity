@@ -1,3 +1,5 @@
+import { pageCounts } from "./page-counts";
+
 // Physical dimensions at 96 CSS pixels/inch. Zoom scales paper, margins and type together.
 const PAPER_SIZES = {
   a4: { pageWidth: 794, pageHeight: 1123, marginTop: 76, marginBottom: 76, marginLeft: 76, marginRight: 76 },
@@ -106,7 +108,12 @@ export class WritingView {
       this.schedule();
     });
     this.themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-    this.editor.on("update", () => this.scheduleOverview());
+    this.paragraphCounts = new WeakMap();
+    this.editor.on("transaction", ({transaction}) => {
+      if (transaction.docChanged) this.scheduleOverview();
+    });
+    this.mapObserver = new ResizeObserver(() => this.updateOverview(true));
+    this.mapObserver.observe(this.overviewMap);
     this.overviewMap.addEventListener("click", (event) => this.navigateOverview(event));
     this.updateOverview();
     this.viewport.addEventListener("scroll", () => this.updateOverviewViewport(), { signal: options.signal });
@@ -114,32 +121,54 @@ export class WritingView {
     document.fonts.ready.then(() => { if (!editor.isDestroyed) this.schedule(); });
   }
 
-  updateOverview() {
-    if (!this.overviewMap || this.editor.isDestroyed) return;
+  updateOverview(force = false) {
+    if (this.editor.isDestroyed || !this.overviewMap.offsetWidth) return;
     const paragraphs = [...this.editor.view.dom.querySelectorAll("p")];
-    this.overviewMap.replaceChildren();
+    const previous = this.mapRows || [];
+    // Read all layout before writing any bars. A changed paragraph can wrap
+    // differently without affecting the widths of its neighbours.
+    const rows = paragraphs.map((paragraph, index) => {
+      const old = previous[index];
+      const text = paragraph.textContent;
+      if (!force && old?.paragraph === paragraph && old.text === text) return old;
+      return {paragraph, text, lines: this.renderedLines(paragraph)};
+    });
+    const rebuild = rows.length !== previous.length;
+    const fragment = document.createDocumentFragment();
     let lineCount = 0;
-    for (const [paragraphIndex, paragraph] of paragraphs.entries()) {
-      const lines = this.renderedLines(paragraph);
-      for (const [lineIndex, line] of lines.entries()) {
+    rows.forEach((row, index) => {
+      lineCount += row.lines.length;
+      const old = previous[index];
+      if (!rebuild && row === old) return;
+      if (!rebuild && old.bars.length === row.lines.length) {
+        row.bars = old.bars;
+        row.gap = old.gap;
+        row.bars.forEach((bar, i) => { bar.style.width = row.lines[i].width + "%"; });
+        return;
+      }
+      row.bars = row.lines.map((line, i) => {
         const bar = document.createElement("span");
         bar.className = "text-overview-line";
-        bar.dataset.paragraphIndex = String(paragraphIndex);
-        bar.dataset.lineIndex = String(lineIndex);
-        bar.style.width = `${Math.max(8, Math.min(100, line.width))}%`;
-        bar.title = `Paragraph ${paragraphIndex + 1}, line ${lineIndex + 1}`;
-        this.overviewMap.append(bar);
-        lineCount += 1;
+        bar.dataset.paragraphIndex = String(index);
+        bar.dataset.lineIndex = String(i);
+        bar.style.width = line.width + "%";
+        bar.title = "Paragraph " + (index + 1) + ", line " + (i + 1);
+        return bar;
+      });
+      row.gap = document.createElement("span");
+      row.gap.className = "text-overview-gap";
+      if (rebuild) fragment.append(...row.bars, row.gap);
+      else {
+        old.gap.before(...row.bars, row.gap);
+        old.bars.forEach(bar => bar.remove());
+        old.gap.remove();
       }
-      const gap = document.createElement("span");
-      gap.className = "text-overview-gap";
-      this.overviewMap.append(gap);
-    }
-    this.overviewCount.textContent = `${lineCount} lines · ${paragraphs.length} ${paragraphs.length === 1 ? "paragraph" : "paragraphs"}`;
-    this.overviewMap.append(this.overviewViewport);
+    });
+    if (rebuild) this.overviewMap.replaceChildren(fragment, this.overviewViewport);
+    this.mapRows = rows;
+    const label = lineCount + " lines · " + rows.length + (rows.length === 1 ? " paragraph" : " paragraphs");
+    if (this.overviewCount.textContent !== label) this.overviewCount.textContent = label;
     this.updateOverviewViewport();
-    cancelAnimationFrame(this.pageNumberFrame);
-    this.pageNumberFrame = requestAnimationFrame(() => this.updatePageNumbers());
   }
 
   renderedLines(paragraph) {
@@ -177,7 +206,16 @@ export class WritingView {
 
   scheduleOverview() {
     cancelAnimationFrame(this.overviewFrame);
-    this.overviewFrame = requestAnimationFrame(() => this.updateOverview());
+    clearTimeout(this.pageTimer);
+    const refresh = () => {
+      this.overviewFrame = requestAnimationFrame(() => {
+        if (this.editor.isDestroyed) return;
+        this.updatePageNumbers();
+        this.updateOverview();
+      });
+    };
+    if (this.preferences.mode === "pages") this.pageTimer = setTimeout(refresh, 180);
+    else refresh();
   }
 
   updateOverviewViewport() {
@@ -212,7 +250,6 @@ export class WritingView {
       return;
     }
     const projectWordCount = document.querySelector("[data-manuscript-word-count]")?.textContent ?? String(sceneWordCount);
-    const counts = [];
     const footers = [...this.editor.view.dom.querySelectorAll(".rm-page-break .rm-page-footer")];
     const footerTops = footers.map((footer) => footer.getBoundingClientRect().top);
     const stageRect = this.stage.getBoundingClientRect();
@@ -221,32 +258,22 @@ export class WritingView {
     const gap = parseFloat(this.stage.style.getPropertyValue("--paper-gap")) || 0;
     const spread = this.stage.dataset.layout === "spread";
     const paragraphs = this.editor.view.dom.querySelectorAll("p");
-    for (const paragraph of paragraphs) {
-      const walker = document.createTreeWalker(paragraph, NodeFilter.SHOW_TEXT);
-      let node;
-      while ((node = walker.nextNode())) {
-        const words = /\S+/gu;
-        for (const match of node.textContent.matchAll(words)) {
-          const range = document.createRange();
-          range.setStart(node, match.index);
-          range.setEnd(node, match.index + match[0].length);
-          const rect = range.getBoundingClientRect();
-          if (!rect.height) continue;
-          let pageIndex;
-          if (spread) {
-            const row = Math.max(0, Math.floor((rect.top - stageRect.top) / (paperHeight + gap)));
-            const column = Math.max(0, Math.min(1, Math.floor((rect.left - stageRect.left) / (paperWidth + gap))));
-            pageIndex = row * 2 + column;
-          } else if (this.stage.dataset.layout === "single" && footers.length) {
-            pageIndex = footerTops.filter((top) => top < rect.top).length;
-          } else {
-            const editorTop = this.editor.view.dom.getBoundingClientRect().top;
-            pageIndex = Math.max(0, Math.floor((rect.top - editorTop) / (paperHeight + gap)));
-          }
-          counts[pageIndex] = (counts[pageIndex] || 0) + 1;
-        }
+    const pageAt = (rect, bottom = false) => {
+      const y = bottom ? rect.bottom - 0.5 : rect.top;
+      if (spread) {
+        const row = Math.max(0, Math.floor((y - stageRect.top) / (paperHeight + gap)));
+        const column = Math.max(0, Math.min(1, Math.floor((rect.left - stageRect.left) / (paperWidth + gap))));
+        return row * 2 + column;
       }
-    }
+      let lo = 0, hi = footerTops.length;
+      while (lo < hi) {
+        const mid = (lo + hi) >>> 1;
+        if (footerTops[mid] < y) lo = mid + 1;
+        else hi = mid;
+      }
+      return lo;
+    };
+    const counts = pageCounts(paragraphs, pageAt, this.paragraphCounts);
     if (this.stage.dataset.layout === "spread") {
       // The track includes the top and bottom margins of every complete paper
       // row. The ProseMirror element's scrollHeight does not, so it can count
@@ -367,18 +394,17 @@ export class WritingView {
     // The extension measures during a transaction, before the new paper geometry
     // has settled. Re-measure next frame so the final text is paginated immediately.
     cancelAnimationFrame(this.paginationFrame);
-    cancelAnimationFrame(this.pageNumberFrame);
+    clearTimeout(this.pageTimer);
+    cancelAnimationFrame(this.overviewFrame);
     if (paged) {
       this.paginationFrame = requestAnimationFrame(() => {
         if (!spread) this.editor.view.dispatch(this.editor.state.tr.setMeta("verwrity-layout", true));
-        this.updateOverview();
         this.updatePageNumbers();
-        this.updateOverviewViewport();
+        this.updateOverview(true);
       });
     } else {
-      this.updateOverview();
       this.updatePageNumbers();
-      this.updateOverviewViewport();
+      this.updateOverview(true);
     }
     if (previousLayout !== this.stage.dataset.layout) this.viewport.scrollTop = 0;
     try { localStorage.setItem("verwrity-writing-view", JSON.stringify(this.preferences)); } catch (_) { /* Optional. */ }
@@ -391,7 +417,6 @@ export class WritingView {
     // Follow the resulting caret once more after layout, only for an explicit
     // editor scroll request; ordinary reading/scrolling never moves the viewport.
     cancelAnimationFrame(this.caretFrame);
-    cancelAnimationFrame(this.overviewFrame);
     this.caretFrame = requestAnimationFrame(() => {
       if (this.editor.isFocused && this.stage.dataset.layout === "spread") this.scrollCaretIntoView();
     });
@@ -415,9 +440,11 @@ export class WritingView {
   destroy() {
     cancelAnimationFrame(this.frame);
     cancelAnimationFrame(this.paginationFrame);
-    cancelAnimationFrame(this.pageNumberFrame);
+    clearTimeout(this.pageTimer);
+    cancelAnimationFrame(this.overviewFrame);
     cancelAnimationFrame(this.caretFrame);
     this.listeners.abort();
+    this.mapObserver.disconnect();
     this.resizeObserver.disconnect();
     this.themeObserver.disconnect();
   }

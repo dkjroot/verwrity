@@ -272,7 +272,7 @@ async function assertWorkspaceUi(page, width) {
       }
       await page.keyboard.type('AFTER_RETURN ');
       assert.deepEqual(await caretCell(page), { row, column }, 'Typing after Return stays on the same page');
-      for (let undo = 0; undo < 4 && (await geometry(page)).text !== before; undo++) await page.keyboard.press('Control+z');
+      for (let undo = 0; undo < 4 && (await geometry(page)).text !== before; undo++) await page.keyboard.press('ControlOrMeta+z');
       assert.equal((await geometry(page)).text, before, 'Undo restores the page edits');
     }
     await clickSpreadCell(page, 1, 1);
@@ -289,7 +289,7 @@ async function assertWorkspaceUi(page, width) {
     await page.evaluate(() => window.verwrityEditor.focus());
     await page.locator('.ProseMirror').focus();
     await settle(page);
-    await page.keyboard.press("Control+z");
+    await page.keyboard.press("ControlOrMeta+z");
     assert.equal((await geometry(page)).text, original);
 
     // Test the last page and keyboard caret following on a short viewport.
@@ -299,7 +299,7 @@ async function assertWorkspaceUi(page, width) {
     await page.evaluate(() => window.verwrityEditor.focus());
     await page.locator('.ProseMirror').focus();
     await settle(page);
-    await page.keyboard.press("Control+End");
+    await page.keyboard.press(process.platform === "darwin" ? "Meta+ArrowDown" : "Control+End");
     await page.keyboard.type(" THE_END");
     await settle(page);
     assert((await geometry(page)).viewportScroll > 0, 'Caret scrolls vertically to the final spread');

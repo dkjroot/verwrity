@@ -74,11 +74,11 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
     const lineStart = lines.indexOf("Middle");
     const lineEnd = lines.indexOf("\n", lineStart);
     await placeCaret(lineStart + 4);
-    await page.keyboard.press("Home");
+    await page.keyboard.press(process.platform === "darwin" ? "Meta+ArrowLeft" : "Home");
     await waitForCaret(lineStart);
-    await page.keyboard.press("End");
+    await page.keyboard.press(process.platform === "darwin" ? "Meta+ArrowRight" : "End");
     await waitForCaret(lineEnd);
-    await page.keyboard.press("Shift+Home");
+    await page.keyboard.press(process.platform === "darwin" ? "Shift+Meta+ArrowLeft" : "Shift+Home");
     await page.waitForFunction(({ start, end }) => {
       const selected = window.verwrityEditor.getSelectedRange();
       return selected?.start === start && selected.end === end;
@@ -89,13 +89,13 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
     await setText(wrapped);
     const insideWrappedLine = wrapped.indexOf("several", Math.floor(wrapped.length / 2)) + 3;
     await placeCaret(insideWrappedLine);
-    await page.keyboard.press("Home");
+    await page.keyboard.press(process.platform === "darwin" ? "Meta+ArrowLeft" : "Home");
     await page.waitForFunction(offset => {
       const caret = window.verwrityEditor.getCaretOffset();
       return caret > 0 && caret < offset;
     }, insideWrappedLine);
     await placeCaret(insideWrappedLine);
-    await page.keyboard.press("End");
+    await page.keyboard.press(process.platform === "darwin" ? "Meta+ArrowRight" : "End");
     await page.waitForFunction(({ offset, length }) => {
       const caret = window.verwrityEditor.getCaretOffset();
       return caret > offset && caret < length;

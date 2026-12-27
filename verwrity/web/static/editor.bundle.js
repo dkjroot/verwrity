@@ -1186,7 +1186,7 @@
     }
   };
   var emptyAttrs = /* @__PURE__ */ Object.create(null);
-  var Node = class _Node {
+  var Node2 = class _Node {
     /**
     @internal
     */
@@ -1587,8 +1587,8 @@
       return node;
     }
   };
-  Node.prototype.text = void 0;
-  var TextNode = class _TextNode extends Node {
+  Node2.prototype.text = void 0;
+  var TextNode = class _TextNode extends Node2 {
     /**
     @internal
     */
@@ -2176,7 +2176,7 @@
     create(attrs = null, content, marks) {
       if (this.isText)
         throw new Error("NodeType.create can't construct text nodes");
-      return new Node(this, this.computeAttrs(attrs), Fragment.from(content), Mark.setFrom(marks));
+      return new Node2(this, this.computeAttrs(attrs), Fragment.from(content), Mark.setFrom(marks));
     }
     /**
     Like [`create`](https://prosemirror.net/docs/ref/#model.NodeType.create), but check the given content
@@ -2186,7 +2186,7 @@
     createChecked(attrs = null, content, marks) {
       content = Fragment.from(content);
       this.checkContent(content);
-      return new Node(this, this.computeAttrs(attrs), content, Mark.setFrom(marks));
+      return new Node2(this, this.computeAttrs(attrs), content, Mark.setFrom(marks));
     }
     /**
     Like [`create`](https://prosemirror.net/docs/ref/#model.NodeType.create), but see if it is
@@ -2209,7 +2209,7 @@
       let after = matched && matched.fillBefore(Fragment.empty, true);
       if (!after)
         return null;
-      return new Node(this, attrs, content.append(after), Mark.setFrom(marks));
+      return new Node2(this, attrs, content.append(after), Mark.setFrom(marks));
     }
     /**
     Returns true if the given fragment is valid content for this node
@@ -2398,7 +2398,7 @@
         let type = this.marks[prop], excl = type.spec.excludes;
         type.excluded = excl == null ? [type] : excl == "" ? [] : gatherMarks(this, excl.split(" "));
       }
-      this.nodeFromJSON = (json) => Node.fromJSON(this, json);
+      this.nodeFromJSON = (json) => Node2.fromJSON(this, json);
       this.markFromJSON = (json) => Mark.fromJSON(this, json);
       this.topNodeType = this.nodes[this.spec.topNode || "doc"];
       this.cached.wrappings = /* @__PURE__ */ Object.create(null);
@@ -6070,7 +6070,7 @@
       let instance = new _EditorState($config);
       $config.fields.forEach((field) => {
         if (field.name == "doc") {
-          instance.doc = Node.fromJSON(config.schema, json.doc);
+          instance.doc = Node2.fromJSON(config.schema, json.doc);
         } else if (field.name == "selection") {
           instance.selection = Selection.fromJSON(instance.doc, json.selection);
         } else if (field.name == "storedMarks") {
@@ -17453,7 +17453,7 @@ img.ProseMirror-separator {
       undoable: config.undoable
     });
   }
-  var Node2 = class Node3 extends Extendable {
+  var Node3 = class Node4 extends Extendable {
     constructor(..._args) {
       super(..._args);
       this.type = "node";
@@ -17464,7 +17464,7 @@ img.ProseMirror-separator {
     */
     static create(config = {}) {
       const resolvedConfig = typeof config === "function" ? config() : config;
-      return new Node3(resolvedConfig);
+      return new Node4(resolvedConfig);
     }
     configure(options) {
       return super.configure(options);
@@ -17602,7 +17602,7 @@ img.ProseMirror-separator {
     });
   };
   var inputRegex = /^\s*>\s$/;
-  var Blockquote = Node2.create({
+  var Blockquote = Node3.create({
     name: "blockquote",
     addOptions() {
       return { HTMLAttributes: {} };
@@ -17844,7 +17844,7 @@ ${prefix}
   var DEFAULT_TAB_SIZE = 4;
   var backtickInputRegex = /^```([a-z]+)?[\s\n]$/;
   var tildeInputRegex = /^~~~([a-z]+)?[\s\n]$/;
-  var CodeBlock = Node2.create({
+  var CodeBlock = Node3.create({
     name: "codeBlock",
     addOptions() {
       return {
@@ -18105,7 +18105,7 @@ ${prefix}
   });
 
   // node_modules/@tiptap/extension-document/dist/index.js
-  var Document = Node2.create({
+  var Document = Node3.create({
     name: "doc",
     topNode: true,
     content: "block+",
@@ -18117,7 +18117,7 @@ ${prefix}
   });
 
   // node_modules/@tiptap/extension-hard-break/dist/index.js
-  var HardBreak = Node2.create({
+  var HardBreak = Node3.create({
     name: "hardBreak",
     markdownTokenName: "br",
     addOptions() {
@@ -18172,7 +18172,7 @@ ${prefix}
   });
 
   // node_modules/@tiptap/extension-heading/dist/index.js
-  var Heading = Node2.create({
+  var Heading = Node3.create({
     name: "heading",
     addOptions() {
       return {
@@ -18252,7 +18252,7 @@ ${prefix}
   });
 
   // node_modules/@tiptap/extension-horizontal-rule/dist/index.js
-  var HorizontalRule = Node2.create({
+  var HorizontalRule = Node3.create({
     name: "horizontalRule",
     addOptions() {
       return {
@@ -20039,7 +20039,7 @@ ${prefix}
   var ListItemName$1 = "listItem";
   var TextStyleName$1 = "textStyle";
   var bulletListInputRegex = /^\s*([-+*])\s$/;
-  var BulletList = Node2.create({
+  var BulletList = Node3.create({
     name: "bulletList",
     addOptions() {
       return {
@@ -20363,7 +20363,7 @@ ${prefix}
       text
     }]);
   }
-  var ListItem = Node2.create({
+  var ListItem = Node3.create({
     name: "listItem",
     addOptions() {
       return {
@@ -20882,7 +20882,7 @@ ${prefix}
         return null;
     }
   }
-  var OrderedList = Node2.create({
+  var OrderedList = Node3.create({
     name: "orderedList",
     addOptions() {
       return {
@@ -21062,7 +21062,7 @@ ${prefix}
     var _a11y$checkboxLabel;
     return (a11y === null || a11y === void 0 || (_a11y$checkboxLabel = a11y.checkboxLabel) === null || _a11y$checkboxLabel === void 0 ? void 0 : _a11y$checkboxLabel.call(a11y, node, checked)) || `Task item checkbox for ${node.textContent || "empty task item"}`;
   };
-  var TaskItem = Node2.create({
+  var TaskItem = Node3.create({
     name: "taskItem",
     addOptions() {
       return {
@@ -21243,7 +21243,7 @@ ${prefix}
       })];
     }
   });
-  var TaskList = Node2.create({
+  var TaskList = Node3.create({
     name: "taskList",
     addOptions() {
       return {
@@ -21379,7 +21379,7 @@ ${prefix}
   // node_modules/@tiptap/extension-paragraph/dist/index.js
   var EMPTY_PARAGRAPH_MARKDOWN = "&nbsp;";
   var NBSP_CHAR = "\xA0";
-  var Paragraph = Node2.create({
+  var Paragraph = Node3.create({
     name: "paragraph",
     priority: 1e3,
     addOptions() {
@@ -21492,7 +21492,7 @@ ${prefix}
   });
 
   // node_modules/@tiptap/extension-text/dist/index.js
-  var Text2 = Node2.create({
+  var Text2 = Node3.create({
     name: "text",
     group: "inline",
     parseMarkdown: (token) => {
@@ -23925,6 +23925,65 @@ ${prefix}
   var LEGAL_PAGE_SIZE = getPageSize(1404, 818, 96, 96, 96, 96);
   var TABLOID_PAGE_SIZE = getPageSize(1635, 1060, 96, 96, 96, 96);
 
+  // verwrity/web/editor/page-counts.js
+  function pageCounts(paragraphs, pageAt, cache) {
+    const counts = [];
+    const range = document.createRange();
+    for (const paragraph of paragraphs) {
+      let pageOf = function(index) {
+        const { node, offset } = starts[index];
+        range.setStart(node, offset);
+        range.setEnd(node, offset + 1);
+        const rect = range.getClientRects()[0];
+        return rect ? pageAt(rect) : first2;
+      };
+      const text = paragraph.textContent;
+      if (!text)
+        continue;
+      const rects = paragraph.getClientRects();
+      if (!rects.length)
+        continue;
+      const first2 = pageAt(rects[0]);
+      const last = pageAt(rects[rects.length - 1], true);
+      const simple = !paragraph.querySelector("br");
+      const cached = cache.get(paragraph);
+      if (simple && first2 === last) {
+        const words = cached?.text === text ? cached.words : (text.match(/\S+/gu) || []).length;
+        cache.set(paragraph, { text, words });
+        counts[first2] = (counts[first2] || 0) + words;
+        continue;
+      }
+      const walker = document.createTreeWalker(paragraph, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+      const starts = [];
+      let continuing = false;
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (node.nodeName === "BR")
+          continuing = false;
+        if (node.nodeType !== Node.TEXT_NODE || !node.length)
+          continue;
+        for (const match of node.data.matchAll(/\S+/gu)) {
+          if (match.index || !continuing)
+            starts.push({ node, offset: match.index });
+        }
+        continuing = /\S$/u.test(node.data);
+      }
+      for (let start = 0; start < starts.length; ) {
+        const page = pageOf(start);
+        let lo = start + 1, hi = starts.length;
+        while (lo < hi) {
+          const mid = lo + hi >>> 1;
+          if (pageOf(mid) === page)
+            lo = mid + 1;
+          else
+            hi = mid;
+        }
+        counts[page] = (counts[page] || 0) + lo - start;
+        start = lo;
+      }
+    }
+    return counts;
+  }
+
   // verwrity/web/editor/writing-view.js
   var PAPER_SIZES = {
     a4: { pageWidth: 794, pageHeight: 1123, marginTop: 76, marginBottom: 76, marginLeft: 76, marginRight: 76 },
@@ -24031,7 +24090,13 @@ ${prefix}
         this.schedule();
       });
       this.themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-      this.editor.on("update", () => this.scheduleOverview());
+      this.paragraphCounts = /* @__PURE__ */ new WeakMap();
+      this.editor.on("transaction", ({ transaction }) => {
+        if (transaction.docChanged)
+          this.scheduleOverview();
+      });
+      this.mapObserver = new ResizeObserver(() => this.updateOverview(true));
+      this.mapObserver.observe(this.overviewMap);
       this.overviewMap.addEventListener("click", (event) => this.navigateOverview(event));
       this.updateOverview();
       this.viewport.addEventListener("scroll", () => this.updateOverviewViewport(), { signal: options.signal });
@@ -24041,33 +24106,60 @@ ${prefix}
           this.schedule();
       });
     }
-    updateOverview() {
-      if (!this.overviewMap || this.editor.isDestroyed)
+    updateOverview(force = false) {
+      if (this.editor.isDestroyed || !this.overviewMap.offsetWidth)
         return;
       const paragraphs = [...this.editor.view.dom.querySelectorAll("p")];
-      this.overviewMap.replaceChildren();
+      const previous = this.mapRows || [];
+      const rows = paragraphs.map((paragraph, index) => {
+        const old = previous[index];
+        const text = paragraph.textContent;
+        if (!force && old?.paragraph === paragraph && old.text === text)
+          return old;
+        return { paragraph, text, lines: this.renderedLines(paragraph) };
+      });
+      const rebuild = rows.length !== previous.length;
+      const fragment = document.createDocumentFragment();
       let lineCount = 0;
-      for (const [paragraphIndex, paragraph] of paragraphs.entries()) {
-        const lines = this.renderedLines(paragraph);
-        for (const [lineIndex, line] of lines.entries()) {
+      rows.forEach((row, index) => {
+        lineCount += row.lines.length;
+        const old = previous[index];
+        if (!rebuild && row === old)
+          return;
+        if (!rebuild && old.bars.length === row.lines.length) {
+          row.bars = old.bars;
+          row.gap = old.gap;
+          row.bars.forEach((bar, i) => {
+            bar.style.width = row.lines[i].width + "%";
+          });
+          return;
+        }
+        row.bars = row.lines.map((line, i) => {
           const bar = document.createElement("span");
           bar.className = "text-overview-line";
-          bar.dataset.paragraphIndex = String(paragraphIndex);
-          bar.dataset.lineIndex = String(lineIndex);
-          bar.style.width = `${Math.max(8, Math.min(100, line.width))}%`;
-          bar.title = `Paragraph ${paragraphIndex + 1}, line ${lineIndex + 1}`;
-          this.overviewMap.append(bar);
-          lineCount += 1;
+          bar.dataset.paragraphIndex = String(index);
+          bar.dataset.lineIndex = String(i);
+          bar.style.width = line.width + "%";
+          bar.title = "Paragraph " + (index + 1) + ", line " + (i + 1);
+          return bar;
+        });
+        row.gap = document.createElement("span");
+        row.gap.className = "text-overview-gap";
+        if (rebuild)
+          fragment.append(...row.bars, row.gap);
+        else {
+          old.gap.before(...row.bars, row.gap);
+          old.bars.forEach((bar) => bar.remove());
+          old.gap.remove();
         }
-        const gap = document.createElement("span");
-        gap.className = "text-overview-gap";
-        this.overviewMap.append(gap);
-      }
-      this.overviewCount.textContent = `${lineCount} lines \xB7 ${paragraphs.length} ${paragraphs.length === 1 ? "paragraph" : "paragraphs"}`;
-      this.overviewMap.append(this.overviewViewport);
+      });
+      if (rebuild)
+        this.overviewMap.replaceChildren(fragment, this.overviewViewport);
+      this.mapRows = rows;
+      const label = lineCount + " lines \xB7 " + rows.length + (rows.length === 1 ? " paragraph" : " paragraphs");
+      if (this.overviewCount.textContent !== label)
+        this.overviewCount.textContent = label;
       this.updateOverviewViewport();
-      cancelAnimationFrame(this.pageNumberFrame);
-      this.pageNumberFrame = requestAnimationFrame(() => this.updatePageNumbers());
     }
     renderedLines(paragraph) {
       const stageRect = this.stage.getBoundingClientRect();
@@ -24106,7 +24198,19 @@ ${prefix}
     }
     scheduleOverview() {
       cancelAnimationFrame(this.overviewFrame);
-      this.overviewFrame = requestAnimationFrame(() => this.updateOverview());
+      clearTimeout(this.pageTimer);
+      const refresh = () => {
+        this.overviewFrame = requestAnimationFrame(() => {
+          if (this.editor.isDestroyed)
+            return;
+          this.updatePageNumbers();
+          this.updateOverview();
+        });
+      };
+      if (this.preferences.mode === "pages")
+        this.pageTimer = setTimeout(refresh, 180);
+      else
+        refresh();
     }
     updateOverviewViewport() {
       if (!this.overviewViewport || !this.overviewMap)
@@ -24142,7 +24246,6 @@ ${prefix}
         return;
       }
       const projectWordCount = document.querySelector("[data-manuscript-word-count]")?.textContent ?? String(sceneWordCount);
-      const counts = [];
       const footers = [...this.editor.view.dom.querySelectorAll(".rm-page-break .rm-page-footer")];
       const footerTops = footers.map((footer) => footer.getBoundingClientRect().top);
       const stageRect = this.stage.getBoundingClientRect();
@@ -24151,33 +24254,24 @@ ${prefix}
       const gap = parseFloat(this.stage.style.getPropertyValue("--paper-gap")) || 0;
       const spread = this.stage.dataset.layout === "spread";
       const paragraphs = this.editor.view.dom.querySelectorAll("p");
-      for (const paragraph of paragraphs) {
-        const walker = document.createTreeWalker(paragraph, NodeFilter.SHOW_TEXT);
-        let node;
-        while (node = walker.nextNode()) {
-          const words = /\S+/gu;
-          for (const match of node.textContent.matchAll(words)) {
-            const range = document.createRange();
-            range.setStart(node, match.index);
-            range.setEnd(node, match.index + match[0].length);
-            const rect = range.getBoundingClientRect();
-            if (!rect.height)
-              continue;
-            let pageIndex;
-            if (spread) {
-              const row = Math.max(0, Math.floor((rect.top - stageRect.top) / (paperHeight + gap)));
-              const column = Math.max(0, Math.min(1, Math.floor((rect.left - stageRect.left) / (paperWidth + gap))));
-              pageIndex = row * 2 + column;
-            } else if (this.stage.dataset.layout === "single" && footers.length) {
-              pageIndex = footerTops.filter((top) => top < rect.top).length;
-            } else {
-              const editorTop = this.editor.view.dom.getBoundingClientRect().top;
-              pageIndex = Math.max(0, Math.floor((rect.top - editorTop) / (paperHeight + gap)));
-            }
-            counts[pageIndex] = (counts[pageIndex] || 0) + 1;
-          }
+      const pageAt = (rect, bottom = false) => {
+        const y = bottom ? rect.bottom - 0.5 : rect.top;
+        if (spread) {
+          const row = Math.max(0, Math.floor((y - stageRect.top) / (paperHeight + gap)));
+          const column = Math.max(0, Math.min(1, Math.floor((rect.left - stageRect.left) / (paperWidth + gap))));
+          return row * 2 + column;
         }
-      }
+        let lo = 0, hi = footerTops.length;
+        while (lo < hi) {
+          const mid = lo + hi >>> 1;
+          if (footerTops[mid] < y)
+            lo = mid + 1;
+          else
+            hi = mid;
+        }
+        return lo;
+      };
+      const counts = pageCounts(paragraphs, pageAt, this.paragraphCounts);
       if (this.stage.dataset.layout === "spread") {
         const trackHeight = this.stage.querySelector("[data-editor-track]").getBoundingClientRect().height;
         const rows = Math.max(1, Math.round((trackHeight + gap) / (paperHeight + gap)));
@@ -24295,19 +24389,18 @@ ${prefix}
       const chain = this.editor.chain().updatePageSize(dimensions).updatePageGap(gap * scale).updateContentMargins({ top: 0, bottom: 0 }).updatePageBreakBackground(viewportStyle.backgroundColor);
       chain[paged && !spread ? "enablePagination" : "disablePagination"]().run();
       cancelAnimationFrame(this.paginationFrame);
-      cancelAnimationFrame(this.pageNumberFrame);
+      clearTimeout(this.pageTimer);
+      cancelAnimationFrame(this.overviewFrame);
       if (paged) {
         this.paginationFrame = requestAnimationFrame(() => {
           if (!spread)
             this.editor.view.dispatch(this.editor.state.tr.setMeta("verwrity-layout", true));
-          this.updateOverview();
           this.updatePageNumbers();
-          this.updateOverviewViewport();
+          this.updateOverview(true);
         });
       } else {
-        this.updateOverview();
         this.updatePageNumbers();
-        this.updateOverviewViewport();
+        this.updateOverview(true);
       }
       if (previousLayout !== this.stage.dataset.layout)
         this.viewport.scrollTop = 0;
@@ -24321,7 +24414,6 @@ ${prefix}
         return false;
       this.scrollCaretIntoView();
       cancelAnimationFrame(this.caretFrame);
-      cancelAnimationFrame(this.overviewFrame);
       this.caretFrame = requestAnimationFrame(() => {
         if (this.editor.isFocused && this.stage.dataset.layout === "spread")
           this.scrollCaretIntoView();
@@ -24345,9 +24437,11 @@ ${prefix}
     destroy() {
       cancelAnimationFrame(this.frame);
       cancelAnimationFrame(this.paginationFrame);
-      cancelAnimationFrame(this.pageNumberFrame);
+      clearTimeout(this.pageTimer);
+      cancelAnimationFrame(this.overviewFrame);
       cancelAnimationFrame(this.caretFrame);
       this.listeners.abort();
+      this.mapObserver.disconnect();
       this.resizeObserver.disconnect();
       this.themeObserver.disconnect();
     }
