@@ -2,7 +2,7 @@
 from dataclasses import asdict, replace
 from multiprocessing import get_context
 from queue import Empty, Full
-from threading import Lock
+from threading import Event, Lock
 from time import monotonic
 import atexit
 import logging
@@ -32,7 +32,12 @@ class OCRWorker:
         self.target, self.process, self.incoming, self.outgoing = target, None, None, None
         self.provider = None
         self.lock = Lock()
+        self.shutdown = Event()
         atexit.register(self.stop)
+
+    def interrupt(self):
+        """Ask the active stream to terminate its own worker as Desktop closes."""
+        self.shutdown.set()
 
     def stop(self):
         if self.process is not None:
@@ -66,6 +71,8 @@ class OCRWorker:
             log.info("OCR started (%s, %s)", settings["provider"], settings["device"])
             yield {"stage": stage, "elapsed": 0, "tokens": 0}
             while True:
+                if self.shutdown.is_set():
+                    raise OCRError("Verwrity is closing. Your source images are retained.")
                 try:
                     event = self.outgoing.get(timeout=1)
                 except Empty:

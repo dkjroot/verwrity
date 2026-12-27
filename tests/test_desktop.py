@@ -1,0 +1,105 @@
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from threading import Thread
+from unittest import TestCase
+from unittest.mock import Mock, patch
+import socket
+import secrets
+
+from werkzeug.serving import make_server
+
+from tests.test_convert_project import older
+from verwrity.desktop import create_desktop_app, instance_lock, verify, server
+from verwrity.desktop_library import copy_library, prepare
+from verwrity.domain.story import StoryProject
+from verwrity.project.archive import export_project, import_project
+from verwrity.project.drafts import DraftRepository
+from verwrity.project.writing_history import WritingHistory
+
+
+class DesktopTest(TestCase):
+    def setUp(self):
+        folder = TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.home = Path(folder.name) / "Desktop β"
+        self.source = Path(folder.name) / "Source café"
+        self.source.mkdir()
+        self.destination = self.home / "library/local-user"
+        self.book = StoryProject.demo()
+        self.file = "Novel.verwrity.zip"
+        (self.source/self.file).write_bytes(export_project(self.book)[1])
+
+    def test_copy_reopen_and_rollback(self):
+        drafts = DraftRepository(self.source.parent, self.source.name)
+        token = None
+        for title in ("First", "Second", "Third"):
+            self.book.title = title
+            token = drafts.save(self.book, token)
+        WritingHistory(self.source, self.book.project_id).project_recording(True)
+        (self.source / "ai_models.json").write_text("private")
+        (self.source / self.file).write_bytes(older(self.book))
+        dialogs = Mock()
+        dialogs.askyesnocancel.side_effect = [True, True]
+        self.assertTrue(prepare(self.home, dialogs, lambda **_: self.source))
+        self.assertEqual(import_project(self.destination / self.file).project_id, self.book.project_id)
+        self.assertTrue(WritingHistory(self.destination, self.book.project_id).project_recording())
+        self.assertFalse((self.destination / "ai_models.json").exists())
+        backup, = self.home.glob("backup-before-*")
+        self.assertEqual((backup/self.file).read_bytes(), (self.source/self.file).read_bytes())
+        self.assertTrue(prepare(self.home, dialogs, None))
+        for path in self.source.glob("drafts/*/*.zip"):
+            self.assertEqual(path.read_bytes(), (self.destination/path.relative_to(self.source)).read_bytes())
+        self.destination.rename(self.home/"disconnected")
+        with self.assertRaises(ValueError):
+            prepare(self.home, dialogs, None)
+        self.assertFalse(self.destination.exists())
+
+    def test_no_partial_or_overwritten_destination(self):
+        for target in ("shutil.copyfile", "shutil.disk_usage"):
+            with patch("verwrity.desktop_library."+target, side_effect=OSError("disk full")):
+                with self.assertRaises(OSError):
+                    copy_library(self.source, self.destination)
+                self.assertFalse(self.destination.exists())
+        with patch("verwrity.desktop_library.shutil.copyfile", return_value=None):
+            with self.assertRaises(ValueError):
+                copy_library(self.source, self.destination)
+        copy_library(self.source, self.destination)
+        with self.assertRaises(FileExistsError):
+            copy_library(self.source, self.destination)
+
+    def test_second_launch_and_verified_health(self):
+        with instance_lock(self.home) as first, instance_lock(self.home) as second:
+            self.assertTrue(first)
+            self.assertFalse(second)
+        key = secrets.token_bytes(32)
+        with make_server("127.0.0.1", 0, lambda env, start: app(env, start)) as httpd:
+            app = create_desktop_app(self.home, key, httpd.server_port)
+            thread = Thread(target=httpd.serve_forever)
+            thread.start()
+            try:
+                self.assertTrue(verify(key, httpd.server_port))
+                self.assertFalse(verify(b"unrelated", httpd.server_port))
+            finally:
+                httpd.shutdown()
+                thread.join()
+
+    def test_conflicting_server_is_never_opened(self):
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+            sock.listen()
+            with patch("verwrity.desktop.PORT", sock.getsockname()[1]), self.assertRaises(RuntimeError):
+                with server():
+                    self.fail("An existing server owns this port")
+
+    def test_local_origin_and_separate_private_settings(self):
+        app = create_desktop_app(self.home, b"fixture")
+        self.assertEqual(app.extensions["ai_settings"].root, self.home/"private")
+        self.assertEqual(app.config["PROJECT_LIBRARY"].root, self.home/"library")
+        client = app.test_client()
+        url = "http://127.0.0.1:8000"
+        self.assertEqual(client.get("/", base_url="http://example.org").status_code, 403)
+        for headers in ({}, {"Origin":"https://example.org"}, {"Origin":"null"}, {"Sec-Fetch-Site":"cross-site"}):
+            self.assertEqual(client.post("/project/new", base_url=url, headers=headers).status_code, 403)
+        self.assertEqual(client.post("/project/new", base_url=url, headers={"Origin":url},
+                                     data={"project_title":"Test"}).status_code, 302)
+        self.assertEqual(create_desktop_app(self.home, b"changed").secret_key, app.secret_key)

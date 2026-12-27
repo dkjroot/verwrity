@@ -92,6 +92,8 @@ def build(work):
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     (root / "REVISION").write_text(revision+"\n")
     run(python(root), "-I", "-B", "-X", "utf8", HERE / "smoke.py", cwd=work)
+    prefix = ["xvfb-run", "-a"] if TARGET == "linux" else []
+    run(*prefix, python(root), "-I", "-B", "-X", "utf8", HERE / "launch_check.py", cwd=work, timeout=60)
     result = inventory(root, site)
     (report / "inventory.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
     print(result["bytes"], "bytes installed", result["issues"][:20])

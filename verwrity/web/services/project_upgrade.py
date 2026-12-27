@@ -30,7 +30,7 @@ def upgraded_copy(source, expected_version):
         if not 0 < version < ARCHIVE_VERSION or str(version) != expected_version:
             raise ValueError("The project version changed. Choose the file again.")
         result = subprocess.run(
-            [sys.executable, str(CONVERTER), str(original), str(converted)],
+            [sys.executable, "-I", "-B", str(CONVERTER), str(original), str(converted)],
             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         )
         if result.returncode or not converted.is_file():

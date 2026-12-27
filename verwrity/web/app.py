@@ -50,7 +50,7 @@ def configure_logging() -> None:
         logger.addHandler(handler)
 
 
-def create_app(project_store: ProjectStore | None = None) -> Flask:
+def create_app(project_store: ProjectStore | None = None, *, library_root=Path("user_files"), private_root=None) -> Flask:
     """Create the Flask application with its feature Blueprints registered."""
     configure_logging()
     app = Flask(__name__)
@@ -63,13 +63,13 @@ def create_app(project_store: ProjectStore | None = None) -> Flask:
         app.config[f"SUPPORT_{name}_URL"] = os.environ.get(f"VERWRITY_SUPPORT_{name}_URL", default)
     app.config["INITIAL_PROJECT"] = project_store.get() if project_store else ProjectStore().get()
     app.config["PROJECT_STORES"] = {}
-    app.config["PROJECT_DRAFT_ROOT"] = Path("user_files")
-    app.config["PROJECT_LIBRARY"] = ProjectLibrary()
+    app.config["PROJECT_DRAFT_ROOT"] = Path(library_root)
+    app.config["PROJECT_LIBRARY"] = ProjectLibrary(library_root)
     # Placeholder until authentication exists; all storage is already user-scoped.
     app.config["USER_ID"] = "local-user"
     app.extensions["user_preferences"] = UserPreferences(app.config["PROJECT_LIBRARY"].root)
     app.extensions["text_analyses"] = UserTextAnalyses(app.config["PROJECT_LIBRARY"].root)
-    app.extensions["ai_settings"] = UserAISettings(app.config["PROJECT_LIBRARY"].root)
+    app.extensions["ai_settings"] = UserAISettings(private_root or app.config["PROJECT_LIBRARY"].root)
     app.extensions["tts_registry"] = TTSRegistry()
     app.extensions["llm_registry"] = LLMRegistry()
     app.extensions["stt_registry"] = STTRegistry()
