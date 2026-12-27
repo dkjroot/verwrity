@@ -41,7 +41,8 @@ def trim_staging(packages):
         path = packages / folder
         if path.is_dir():
             shutil.rmtree(path)
-    for pattern in ("torch/bin/protoc*", "onnxruntime/datasets/*.onnx"):
+    for pattern in ("ctranslate2/cudnn64_9.dll", "torch/bin/protoc*", "torch/bin/test_*", "torch/bin/*StoreTest*",
+                    "onnxruntime/datasets/*.onnx"):
         for path in packages.glob(pattern):
             path.unlink()
 

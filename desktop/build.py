@@ -67,7 +67,7 @@ def install_app(root, report, managed):
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / name, dest)
         run(sys.executable, "-m", "pip", "wheel", "--no-deps", "-w", report, source)
-    run(python(managed), "-I", "-m", "pip", "install", "--no-compile", "--no-deps",
+    run(python(managed), "-I", "-X", "utf8", "-m", "pip", "install", "--no-compile", "--no-deps",
         "--target", packages(root), "--no-index", "--find-links", report, "verwrity")
 
 
@@ -82,7 +82,7 @@ def build(work):
     # Run pip from the disposable build interpreter. The shipped copy has no pip.
     managed, = (work / "managed").glob(f"cpython-{PYTHON}-*")
     site = packages(root)
-    run(python(managed), "-I", "-m", "pip", "install", "--no-compile", "--require-hashes",
+    run(python(managed), "-I", "-X", "utf8", "-m", "pip", "install", "--no-compile", "--require-hashes",
         "--report", report / "dependencies.json", "--target", site, "-r", HERE / "locks" / f"{TARGET}.txt")
     install_app(root, report, managed)
     trim_staging(site)
@@ -91,7 +91,7 @@ def build(work):
     shutil.copytree(ROOT / "third_party", root / "third_party")
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     (root / "REVISION").write_text(revision+"\n")
-    run(python(root), "-I", "-B", HERE / "smoke.py", cwd=work)
+    run(python(root), "-I", "-B", "-X", "utf8", HERE / "smoke.py", cwd=work)
     result = inventory(root, site)
     (report / "inventory.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
     print(result["bytes"], "bytes installed", result["issues"][:20])

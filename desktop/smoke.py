@@ -69,6 +69,8 @@ def check():
     print("Editor, PDF, DOCX, dependent citation, v11 upgrade, worker cancellation and restart passed.", flush=True)
     import av, soundfile, edge_tts, onnxruntime, torch, torchvision, accelerate
     from transformers import AutoProcessor, AutoModelForImageTextToText
+    import ctranslate2
+    assert "int8" in ctranslate2.get_supported_compute_types("cpu")
     from faster_whisper import WhisperModel
     from kokoro_onnx import Kokoro
     from kokoro_onnx.trim import trim

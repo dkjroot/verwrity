@@ -24,7 +24,7 @@ class DesktopAuditTest(TestCase):
         with TemporaryDirectory() as folder:
             root = Path(folder)
             for name in ("user_files", "test.safetensors", "libtorch_cuda.so", "torch/bin/protoc",
-                         "torch/bin/torch_shm_manager", "onnxruntime/datasets/example.onnx"):
+                         "torch/bin/test_interpreter_async.pt", "torch/bin/torch_shm_manager", "onnxruntime/datasets/example.onnx"):
                 path = root / name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.touch()
@@ -35,3 +35,4 @@ class DesktopAuditTest(TestCase):
             self.assertIn("Unexpected model or data file test.safetensors", result["issues"])
             self.assertIn("torch/bin/torch_shm_manager", result["files"])
             self.assertNotIn("torch/bin/protoc", result["files"])
+            self.assertNotIn("torch/bin/test_interpreter_async.pt", result["files"])
