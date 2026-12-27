@@ -73,7 +73,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
     const { source_hash: afterSource, ...afterPage } = untaggedAfter;
     assert.deepEqual(afterPage, beforePage, "speaker association never retags or changes wiki content");
     // Change the editor after manual attribution; extraction must save this current buffer.
-    await page.locator(".ProseMirror").focus(); await page.keyboard.press("Control+End"); await page.keyboard.type(" Added current scene context.");
+    await page.locator(".ProseMirror").focus(); await page.keyboard.press(process.platform === "darwin" ? "Meta+ArrowDown" : "Control+End"); await page.keyboard.type(" Added current scene context.");
     const currentText = await page.evaluate(() => window.verwrityEditor.getText());
     const tools = async () => {
       const menu = page.locator("details.editor-menu").filter({ has: page.locator("[data-extract-dialogue]") });

@@ -141,7 +141,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
     await page.keyboard.press("Escape");
     assert.equal(await page.locator("[data-text-analysis-progress]").isVisible(), true, "long-running status remains visible outside the menu");
     await page.locator(".ProseMirror").click();
-    await page.keyboard.press("Control+End");
+    await page.keyboard.press(process.platform === "darwin" ? "Meta+ArrowDown" : "Control+End");
     await page.keyboard.type(" changed");
     assert.equal(await page.locator(".verwrity-text-analysis").count(), 0, "edits immediately clear findings");
     while (pending.length < 2) await new Promise(resolve => setTimeout(resolve, 20));

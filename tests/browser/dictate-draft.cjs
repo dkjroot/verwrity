@@ -213,7 +213,7 @@ const url = process.env.VERWRITY_TEST_URL || "http://127.0.0.1:8765";
     await page.waitForFunction(() => window.verwrityEditor.getText().includes("It's literal"));
     assert.equal(await page.evaluate(() => window.verwrityEditor.getText()), "Before It's literal &#39; & <text> 😀.\n\nNext paragraph.\n\ni met elrin\n\ni met elrin after", "one insert includes every approved choice, preserving repeated passages and recording order");
     await page.locator("#dictate-draft-dialog").waitFor({ state: "hidden" });
-    await page.locator(".ProseMirror").focus(); await page.keyboard.press("Control+z");
+    await page.locator(".ProseMirror").focus(); await page.keyboard.press("ControlOrMeta+z");
     assert.equal(await page.evaluate(() => window.verwrityEditor.getText()), "Before after");
     await open();
     await page.locator("[data-draft-chunks] button").first().click();

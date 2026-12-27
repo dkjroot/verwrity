@@ -54,7 +54,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     // Separate fixture replacement from the author's edit in ProseMirror's
     // normal history grouping window, then verify exactly that edit survives.
     await page.waitForTimeout(550);
-    await page.keyboard.press('Control+End');
+    await page.keyboard.press(process.platform === "darwin" ? "Meta+ArrowDown" : "Control+End");
     await page.keyboard.type('Z');
     await page.evaluate(() => window.verwrityEditor.selectSourceRange(4, 5));
     const before = await page.evaluate(() => ({ text: verwrityEditor.getText(), caret: verwrityEditor.getCaretOffset(), range: verwrityEditor.getSelectedRange(), layout: localStorage.getItem('verwrity-workspace-layout-v1') }));
@@ -111,7 +111,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     await page.evaluate(() => window.verwrityEditor.focus());
     await page.locator('.ProseMirror').focus();
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-    await page.keyboard.press('Control+z');
+    await page.keyboard.press('ControlOrMeta+z');
     assert.equal(await page.evaluate(() => window.verwrityEditor.getText()), '😀 One two three!\n\n“Four?” five.\n\nSix.', 'Reading preserves the real editing undo stack');
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.locator('.layout-menu > summary').click();

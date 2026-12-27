@@ -2,7 +2,7 @@
 // live round and its own snapshot only. Run on the isolated local desk.
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
-const {sparkKey}=require("./gym-keyboard.cjs");
+const {pressSpark}=require("./gym-keyboard.cjs");
 
 (async()=>{
   const browser=await chromium.launch({headless:true});
@@ -23,7 +23,7 @@ const {sparkKey}=require("./gym-keyboard.cjs");
     });
     const gym=p.locator("#gym"), input=gym.locator("textarea");
     const get=k=>gym.locator("[data-"+k+"]:visible");
-    const press=async(...keys)=>{ for (const key of keys) await p.keyboard.press(sparkKey(key)); };
+    const press=async(...keys)=>{ for (const key of keys) await pressSpark(p,key); };
     const write=text=>p.keyboard.insertText(text);
     const context=()=>get("context").textContent();
     const question=()=>get("question").textContent();

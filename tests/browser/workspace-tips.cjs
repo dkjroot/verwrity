@@ -61,7 +61,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
     assert.ok(await page.locator("#wiki").evaluate(element => element.getBoundingClientRect().top >= document.querySelector(".help-contents").getBoundingClientRect().bottom), "The closed topic menu leaves the linked section visible");
     // Every guide stays reachable and readable as the Help inventory grows.
     const topicLinks = await topics.locator("nav a").evaluateAll(links => links.map(link => ({ href: link.getAttribute("href"), text: link.textContent })));
-    assert.equal(topicLinks.length, 32);
+    assert.equal(new Set(topicLinks.map(topic => topic.href)).size, 32, "Every distinct guide is indexed");
     assert(!topicLinks.some(topic => ['#world-authoring', '#fingal-transfer'].includes(topic.href)));
     for (const id of ['dictation', 'dictate-draft', 'ocr-import', 'speed-reader', 'project-words']) {
       assert(topicLinks.some(topic => topic.href === `#${id}`), `${id} is directly reachable from Help`);

@@ -6,4 +6,12 @@ function sparkKey(key) {
   if (key==="Alt+ArrowDown") return "Control+d";
   return key.replace(/^Alt\+/,"Control+");
 }
-module.exports={sparkKey};
+// A cold start imports the catalogue. Wait only for the loading state to
+// clear so that subsequent key presses reach the actual game.
+async function pressSpark(page,key) {
+  await page.keyboard.press(sparkKey(key));
+  if (key === "Alt+g" || key === "Control+Shift+Space") {
+    await page.locator("[data-gym-open][aria-busy=true]").waitFor({state:"detached"});
+  }
+}
+module.exports={sparkKey, pressSpark};

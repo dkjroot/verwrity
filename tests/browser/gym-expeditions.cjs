@@ -1,7 +1,7 @@
 // Run only on the isolated synthetic desk with Playwright's bundled Chromium.
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
-const {sparkKey}=require("./gym-keyboard.cjs");
+const {pressSpark}=require("./gym-keyboard.cjs");
 
 (async()=>{
   const browser=await chromium.launch({headless:true});
@@ -22,7 +22,7 @@ const {sparkKey}=require("./gym-keyboard.cjs");
     });
     const gym=page.locator("#gym"), input=gym.locator("textarea");
     const get=key=>gym.locator("[data-"+key+"]:visible");
-    const keys=async(...values)=>{ for (const k of values) await page.keyboard.press(sparkKey(k)); };
+    const keys=async(...values)=>{ for (const k of values) await pressSpark(page,k); };
     const write=async value=>{
       assert(await input.evaluate(el=>el===document.activeElement));
       await page.keyboard.insertText(value);

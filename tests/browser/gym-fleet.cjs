@@ -1,5 +1,5 @@
 const {chromium}=require("playwright");
-const {sparkKey}=require("./gym-keyboard.cjs");
+const {pressSpark}=require("./gym-keyboard.cjs");
 const assert=require("node:assert/strict");
 
 (async()=>{
@@ -15,7 +15,7 @@ const assert=require("node:assert/strict");
     await page.request.post(url+"/__browser_test__/reset");
     const gym=page.locator("#gym"), input=gym.locator("textarea");
     const get=key=>gym.locator("[data-"+key+"]:visible");
-    const keys=async(...values)=>{ for (const k of values) await page.keyboard.press(sparkKey(k)); };
+    const keys=async(...values)=>{ for (const k of values) await pressSpark(page,k); };
     const write=value=>page.keyboard.insertText(value);
     async function visit() {
       await page.goto(url);

@@ -106,8 +106,12 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
     assert.equal(await action.isEnabled(), false, "read-only revisions cannot supply a current target");
     await page.keyboard.press("Escape");
     await setText(text);
-    await page.locator(".ProseMirror").focus(); await page.keyboard.press("Control+Home"); await page.keyboard.press("ArrowRight");
-    await page.keyboard.press("Shift+F10");
+    await page.locator(".ProseMirror").focus(); await page.evaluate(()=>window.verwrityEditor.selectSourceRange(0,3));
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("ArrowRight");
+    if (process.platform === "darwin") {
+      await page.locator(".ProseMirror").dispatchEvent("contextmenu", {clientX:0, clientY:0});
+    } else await page.keyboard.press("Shift+F10");
     assert.equal(await action.isEnabled(), true, "a word lookup can request alternatives for the caret word");
     await page.keyboard.press("Escape");
     await setText("x".repeat(4001)); await openSelection(0, 4001);
