@@ -59,7 +59,7 @@ If there's enough of us, we could start a subreddit or something :)
 
 ## Using Verwrity
 
-[Run locally](#run-locally) · [Writing tools](#writing-tools) · [User guides](#user-guides) · [Privacy](#privacy-and-optional-ai) · [Saving and recovery](#saving-and-recovery)
+[Desktop installers](user-guides/DESKTOP.md) · [Run from source](#run-locally) · [Writing tools](#writing-tools) · [User guides](#user-guides) · [Privacy](#privacy-and-optional-ai) · [Saving and recovery](#saving-and-recovery)
 
 ![The Verwrity writing workspace with a fictional manuscript and story notes.](user-guides/screenshots/01-writing-workspace.png)
 
@@ -70,6 +70,10 @@ If there's enough of us, we could start a subreddit or something :)
 Please save often and keep backups. I try to keep old projects compatible, but while Verwrity is still in early development, bugs and changes are possible. Download a plain-text manuscript backup regularly, as well as the full project archive, and keep a copy somewhere safe. Your writing is the bit that matters. Make sure you keep it safe!
 
 ## Run locally
+
+I'm working on [easy installers for Windows, Apple Silicon Macs and Linux](user-guides/DESKTOP.md). If you're looking at the GitHub downloads and all you see is “Source code”, you haven't missed anything! Follow the instructions below. This is also the way to install Verwrity if you want to use CUDA for speech or OCR.
+
+### Running from source
 
 You need Python 3.11 or newer. Download or clone this repository, open a terminal in its folder, and install it using the commands for your system (below). You don't need a local AI model or any kind of paid API account just to write. And of course, Verwrity itself is totally free.  Remember, you own what you write - we make no claim on your writing, and Verwrity will never send your text over the internet without your permission. If you configure a remote AI API, that's the only time your text will leave your computer, and that is disabled by default.
 
@@ -183,11 +187,11 @@ Verwrity doesn't send any telemetry or analytics to the internet.  I've tried ha
 
 Use **Save project** or **Ctrl+S / Cmd+S** to save your changes. Automatic recovery drafts are saved to help recover working changes, but they aren't a substitute for a named save and backups.
 
-- **Export project** downloads a portable `.verwrity.zip` with your scenes, wiki, comments, history, project words etc. Its human-readable files can be extracted without Verwrity. Your project is saved locally in the Verwrity directory on your computer, so it's safe there, but maybe you want to export it occasionally to save a backup.
+- **Export project** downloads a portable `.verwrity.zip` with your scenes, wiki, comments, saved versions, project words etc. If you want your recorded Writing history as well, choose **File → Private backup**. Keep that one to yourself! Its human-readable files can be extracted without Verwrity. Keep a backup somewhere else as well, in case something happens to your computer.
 - **Manuscript backup → Download .txt** downloads current manuscript prose with scene titles and descriptions. Although your manuscript is in your project zip, you might like to export just the text sometimes.
 - **Versions → Record revision** keeps a scene checkpoint for comparison or later restoration. This is a good way to go back and see a previous version of a scene, and could be useful evidence if you ever need to prove the project is your own work! Wiki pages have their own history. When you export your manuscript as text, only the current version of the scenes that are in your project right now are exported. History is in your project zip.
 
-Your project zips and recovery files live under `user_files/local-user/` in the Verwrity directory.  Recovery keeps a current draft and two fallbacks for each project. If a saved project has newer recovery data, Verwrity asks which version to open when you start.
+With the desktop app, click **Open my library** in the launcher to find your writing. When running from source, your project zips and recovery files live under `user_files/local-user/` in the Verwrity directory.  Recovery keeps a current draft and two fallbacks for each project. If a saved project has newer recovery data, Verwrity asks which version to open when you start.
 
 If the server becomes unavailable, keep the browser tab open, restart the server and let the connection dialog recover. Don't refresh a tab with unsaved writing. Retry a failed save once the server is back. See [the recovery reference](user-guides/REFERENCE.md#working-heads-named-saves-and-recovery) for details.
 
