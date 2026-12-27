@@ -60,7 +60,7 @@ const {sparkKey}=require("./gym-keyboard.cjs");
     page.on("request", req => requests.push([req.url(),req.postData() || ""]));
     const started = Date.now();
     await press("Alt+g");
-    assert(await writing.evaluate(el => el === document.activeElement));
+    await page.waitForFunction(() => document.querySelector("#gym textarea") === document.activeElement);
     console.log("Cold start to focused input " + (Date.now()-started) + " ms");
     assert.equal(await get("sound").getAttribute("aria-pressed"),"true");
     assert.equal(await get("motion").getAttribute("aria-pressed"),"true");

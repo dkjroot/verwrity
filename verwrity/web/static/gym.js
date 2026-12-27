@@ -1,4 +1,4 @@
-import { mac, shortcut, ariaKey, keyHint, previousKey, setupKeys } from "./gym-keys.js";
+import { mac, shortcut, ariaKey, keyHint, previousKey, sparkKey } from "./gym-keys.js";
 import { catalogue } from "./gym-catalogue.js";
 import { expeditions, nextStage } from "./gym-expeditions.js";
 import { bosses, bossDeal, bossDeck } from "./gym-boss.js";
@@ -21,7 +21,6 @@ const map = get("map"), play = get("play");
 const input = play.querySelector("textarea");
 const drawer = get("drawer"), panel = get("panel");
 const opening = document.querySelector("[data-gym-open]");
-setupKeys(gym,opening);
 const space = starfield(gym), sound = chimes();
 const book = document.querySelector("[data-workspace]").dataset.projectId;
 const shelf = exerciseHistory(book, node => celebrate(node, 90));
@@ -37,7 +36,7 @@ const regions = regionUI({gym,input,prompt,space,sound});
 const workshopUI = workshop(gym,input,start,shelf,space,sound);
 const daily=dailyShuffle(modes);
 let nextGame = daily, moodTrip=false;
-let round, viewport, returnFocus, lastInput, panelFocus, reviewing = false;
+let round, viewport, returnFocus, panelFocus, reviewing = false;
 let reduced = false, sounding = true, classic = false;
 let remaining = 0, tick = 0, clock, bonusHeld = false;
 
@@ -165,26 +164,13 @@ function exit(clear = false, finished = false) {
   window.verwrityEditor?.restoreViewPosition(viewport);
   if (finished) space.arrive();
 }
-function openGym(origin) {
+export function openGym(origin) {
   returnFocus = origin?.matches("textarea,input,[contenteditable=true]") ? origin : null;
-  lastInput = null;
   viewport = window.verwrityEditor?.captureViewPosition();
   gym.showModal();
   setSound(sounding);
   randomRound();
 }
-opening.addEventListener("pointerdown", () => { lastInput = document.activeElement; });
-opening.addEventListener("click", event => openGym(event.detail ? lastInput : null));
-function sparkKey(event) {
-  return event.key===" " && event.ctrlKey && event.shiftKey && !event.altKey && !event.metaKey &&
-    !event.defaultPrevented && !event.isComposing;
-}
-document.addEventListener("keydown", event => {
-  if (!(sparkKey(event) || (shortcut(event) && event.key.toLowerCase()==="g")) || opening.disabled ||
-      document.querySelector("dialog[open]") || document.body.dataset.toolbarHidden === "true") return;
-  event.preventDefault();
-  if (!event.repeat) openGym(document.activeElement);
-});
 get("exit").onclick = () => exit();
 get("clear-exit").onclick = async () => {
   if (shelf.busy) return;

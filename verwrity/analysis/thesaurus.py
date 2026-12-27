@@ -24,17 +24,21 @@ class ThesaurusSense:
 
 
 @lru_cache(maxsize=1)
-def _index(path: Path) -> dict[str, tuple[int, int]]:
+def _index(path: Path) -> dict[str, int]:
     # Only offsets stay in memory; each lookup reads its own file handle so
     # concurrent requests cannot move one another's cursor.
     entries = {}
     with path.open("rb") as source:
         if source.readline().strip() != b"UTF-8":
             raise ValueError("Unsupported thesaurus encoding")
-        while line := source.readline():
+        while True:
+            offset = source.tell()
+            line = source.readline()
+            if not line:
+                break
             word, count = line.decode("utf-8").rstrip("\r\n").rsplit("|", 1)
             count = int(count)
-            entries[word.casefold()] = (source.tell(), count)
+            entries[word.casefold()] = offset
             for _ in range(count):
                 if not source.readline():
                     raise ValueError("Incomplete thesaurus entry")
@@ -53,8 +57,9 @@ class Thesaurus:
         senses = []
         if entry:
             with self.path.open("rb") as source:
-                source.seek(entry[0])
-                for _ in range(entry[1]):
+                source.seek(entry)
+                count = int(source.readline().rsplit(b"|", 1)[1])
+                for _ in range(count):
                     label, *values = source.readline().decode("utf-8").rstrip("\r\n").split("|")
                     terms = []
                     for value in values:

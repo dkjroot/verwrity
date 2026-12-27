@@ -44,3 +44,8 @@ export function setupKeys(gym, opening) {
     }
   }
 }
+
+export function sparkKey(event) {
+  return event.key===" " && event.ctrlKey && event.shiftKey && !event.altKey && !event.metaKey &&
+    !event.defaultPrevented && !event.isComposing;
+}
