@@ -104,6 +104,24 @@ class KokoroModelInstallerTest(unittest.TestCase):
 
 
 class KokoroAudioOnsetTest(unittest.TestCase):
+    def test_windows_espeak_uses_an_ascii_path_in_unicode_installations(self):
+        from verwrity.ai.tts import _windows_voice_data
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder, "Verwrity β", "espeak-ng-data")
+            source.mkdir(parents=True)
+            (source / "phontab").write_bytes(b"test data")
+            modules = {"espeakng_loader": types.SimpleNamespace(get_data_path=lambda: str(source)),
+                       "kokoro_onnx.config": types.SimpleNamespace(EspeakConfig=types.SimpleNamespace)}
+            with patch.dict(sys.modules, modules), patch("atexit.register") as register:
+                try:
+                    config = _windows_voice_data()["espeak_config"]
+                    self.assertTrue(config.data_path.isascii())
+                    self.assertEqual((Path(config.data_path) / "phontab").read_bytes(), b"test data")
+                finally:
+                    _windows_voice_data.cache_clear()
+                    if register.called:
+                        register.call_args.args[0]()
+
     def test_retains_a_preroll_before_kokoro_trim_boundary(self):
         samples = list(range(10_000))
         retained = _keep_kokoro_onset(
@@ -143,7 +161,7 @@ class KokoroAudioOnsetTest(unittest.TestCase):
             voices_path = Path(directory, "voices.bin")
             model_path.touch()
             voices_path.touch()
-            with patch.dict(sys.modules, {
+            with patch("verwrity.ai.tts._windows_voice_data", return_value={}), patch.dict(sys.modules, {
                 "kokoro_onnx": kokoro_module,
                 "onnxruntime": Mock(),
                 "kokoro_onnx.trim": trim_module,

@@ -7,6 +7,7 @@ import base64
 import json
 import os
 from dataclasses import dataclass
+from functools import lru_cache
 from io import BytesIO
 from pathlib import Path
 from threading import Lock
@@ -17,6 +18,36 @@ from urllib.request import Request, urlopen
 
 class TTSConfigurationError(ValueError):
     """The selected provider is missing valid configuration."""
+
+
+@lru_cache(maxsize=1)
+def _windows_voice_data():
+    """eSpeak opens phontab via a narrow Windows path and can exit on failure."""
+    import atexit
+    import shutil
+    import tempfile
+    import espeakng_loader
+    from kokoro_onnx.config import EspeakConfig
+
+    source = Path(espeakng_loader.get_data_path())
+    if str(source).isascii():
+        return {}
+    # The launcher runs in the user's data folder. A relative path can omit
+    # non-ASCII characters in the shared Windows profile directory.
+    try:
+        relative = os.path.relpath(source)
+    except ValueError:  # Different drives.
+        relative = ""
+    if relative and relative.isascii() and len(relative) < 180:
+        return {"espeak_config": EspeakConfig(data_path=relative)}
+    scratch = tempfile.TemporaryDirectory(prefix="verwrity-voice-")
+    staging = Path(scratch.name) / "espeak-ng-data"
+    if not str(staging).isascii():
+        scratch.cleanup()
+        raise TTSConfigurationError("Kokoro needs a Windows installation or temporary folder with an ASCII path.")
+    shutil.copytree(source, staging)
+    atexit.register(scratch.cleanup)
+    return {"espeak_config": EspeakConfig(data_path=str(staging))}
 
 
 def _keep_kokoro_onset(samples, sample_rate: int, trim_audio):
@@ -100,7 +131,8 @@ class KokoroLocalProvider:
                 previous_provider = os.environ.get("ONNX_PROVIDER")
                 os.environ["ONNX_PROVIDER"] = provider_name
                 try:
-                    model = Kokoro(str(model_path), str(voices_path))
+                    extra = _windows_voice_data() if os.name == "nt" else {}
+                    model = Kokoro(str(model_path), str(voices_path), **extra)
                 finally:
                     if previous_provider is None:
                         os.environ.pop("ONNX_PROVIDER", None)
