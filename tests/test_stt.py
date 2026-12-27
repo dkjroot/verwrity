@@ -121,7 +121,7 @@ class STTTest(unittest.TestCase):
         values = {**DEFAULT_AI_SETTINGS["stt"], "model_path": str(folder)}
         constructor = Mock()
         module = types.SimpleNamespace(WhisperModel=constructor)
-        with patch.dict("sys.modules", {"faster_whisper": module}), patch("verwrity.ai.stt._decode_audio", return_value=types.SimpleNamespace(size=1)):
+        with patch.dict("sys.modules", {"faster_whisper": module, "onnxruntime": Mock()}), patch("verwrity.ai.stt._decode_audio", return_value=types.SimpleNamespace(size=1)):
             with self.assertRaisesRegex(STTConfigurationError, "complete"):
                 provider.transcribe(AudioInput(b"audio", "audio/webm"), values)
             constructor.assert_not_called()
@@ -215,7 +215,7 @@ class STTTest(unittest.TestCase):
             (folder / name).write_text("test")
         settings = {**DEFAULT_AI_SETTINGS["stt"], "model_path": str(folder), "device": "cuda", "compute_type": "float16"}
         constructor = Mock(side_effect=RuntimeError("Library cublas64_12.dll cannot be loaded from private-directory"))
-        with patch.dict("sys.modules", {"faster_whisper": types.SimpleNamespace(WhisperModel=constructor)}), self.assertLogs("verwrity.ai.stt", level="INFO") as logs:
+        with patch.dict("sys.modules", {"faster_whisper": types.SimpleNamespace(WhisperModel=constructor), "onnxruntime": Mock()}), self.assertLogs("verwrity.ai.stt", level="INFO") as logs:
             with self.assertRaisesRegex(STTConfigurationError, "Choose CPU with int8") as error:
                 FasterWhisperProvider().transcribe(AudioInput(b"private-recording", "audio/webm"), settings)
         self.assertNotIn("private-directory", str(error.exception))

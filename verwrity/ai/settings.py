@@ -52,8 +52,9 @@ DEFAULT_AI_SETTINGS: dict[str, object] = {
 class UserAISettings:
     """Store AI preferences under user_files, outside portable story archives."""
 
-    def __init__(self, root: Path | str = "user_files") -> None:
+    def __init__(self, root: Path | str = "user_files", *, cpu_only=False) -> None:
         self.root = Path(root)
+        self.cpu_only = cpu_only
 
     def _path(self, user_id: str) -> Path:
         if not user_id or Path(user_id).name != user_id or user_id in {".", ".."}:
@@ -62,6 +63,8 @@ class UserAISettings:
 
     def load(self, user_id: str) -> dict[str, object]:
         result = json.loads(json.dumps(DEFAULT_AI_SETTINGS))
+        if self.cpu_only:
+            result["ocr"].update(provider="paddleocr", device="cpu")
         try:
             saved = json.loads(self._path(user_id).read_text(encoding="utf-8"))
         except (OSError, ValueError):
@@ -98,6 +101,10 @@ class UserAISettings:
                 result["ocr"] = checked_settings(saved_ocr)
             except ValueError:
                 pass
+        if self.cpu_only:
+            for capability in ("ocr", "tts", "stt"):
+                result[capability]["device"] = "cpu"
+            result["stt"]["compute_type"] = "int8"
         if result["ocr"]["provider"] not in REMOTE_OCR and not result["ocr"]["model_path"]:
             result["ocr"]["model_path"] = discovered_directory(self.root, user_id, result["ocr"]["provider"])
         if isinstance(saved, dict) and isinstance(saved.get("ocr_test"), dict):
@@ -144,6 +151,10 @@ class UserAISettings:
             "remote_consent_endpoint": "",
         }}
 
+    def _check_device(self, values):
+        if self.cpu_only and (values.get("device", "cpu") != "cpu" or values.get("compute_type", "int8") != "int8"):
+            raise ValueError("Desktop uses CPU inference and int8 for transcription. Use the source installation for CUDA.")
+
     def _save(self, user_id: str, key: str, values: dict[str, object]) -> None:
         path = self._path(user_id)
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -160,7 +171,10 @@ class UserAISettings:
     def update_ocr(self, user_id: str, values: object) -> dict[str, object]:
         if not isinstance(values, dict):
             raise ValueError("Provide OCR settings.")
+        self._check_device(values)
         current = self.load(user_id)["ocr"]
+        if self.cpu_only:
+            values = {"device": "cpu", "provider": "paddleocr", **values}
         updated = checked_settings(values)
         same = (current["provider"], current["endpoint"]) == (updated["provider"], updated["endpoint"])
         token = updated["token"]
@@ -234,6 +248,7 @@ class UserAISettings:
     def update_stt(self, user_id: str, values: object, registry: STTRegistry) -> dict[str, object]:
         if not isinstance(values, dict):
             raise ValueError("Invalid speech-to-text settings")
+        self._check_device(values)
         current = self.load(user_id)["stt"]
         updated = dict(current)
         for key in ("provider", "model_path", "device", "compute_type", "language", "shortcut", "endpoint", "model"):
@@ -282,6 +297,7 @@ class UserAISettings:
     def update_tts(self, user_id: str, values: object, registry: TTSRegistry) -> dict[str, object]:
         if not isinstance(values, dict):
             raise ValueError("Invalid text-to-speech settings")
+        self._check_device(values)
         current = self.load(user_id)["tts"]
         provider = values.get("provider", current["provider"])
         if not isinstance(provider, str) or provider not in {choice["id"] for choice in registry.choices()}:

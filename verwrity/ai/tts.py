@@ -83,6 +83,8 @@ class KokoroLocalProvider:
             raise TTSConfigurationError("Choose CPU or CUDA for local Kokoro inference.")
         try:
             from kokoro_onnx import Kokoro
+            import onnxruntime
+            onnxruntime.disable_telemetry_events()
             from kokoro_onnx.trim import trim as trim_audio
             import soundfile as sf
         except ImportError as error:

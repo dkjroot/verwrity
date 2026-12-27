@@ -181,10 +181,15 @@ def populate_wiki_page(page_id):
 def ai_models():
     registry = current_app.extensions["tts_registry"]
     settings = _settings().public(_user_id())
+    providers = current_app.extensions["stt_registry"].choices()
+    if current_app.config["CPU_ONLY"]:
+        for provider in providers:
+            if provider["id"] == "faster_whisper":
+                provider["name"] = "Faster Whisper (offline, CPU)"
     return jsonify({
         "capabilities": {
             "text_to_speech": {"providers": registry.choices()},
-            "speech_to_text": {"providers": current_app.extensions["stt_registry"].choices(), "available": True, "audio_upload": "raw-v1"},
+            "speech_to_text": {"providers": providers, "available": True, "audio_upload": "raw-v1"},
             "llm": {"providers": current_app.extensions["llm_registry"].choices(), "available": True,
                     "configuration": configuration_hash(settings["llm"])},
         },

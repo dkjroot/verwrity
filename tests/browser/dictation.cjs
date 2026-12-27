@@ -110,7 +110,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
     // Insertion focuses Tiptap on its next animation frame; the status banner
     // can disappear before keyboard events are routed back to the manuscript.
     await page.waitForFunction(() => document.querySelector('.ProseMirror') === document.activeElement);
-    await page.keyboard.press("Control+z");
+    await page.keyboard.press("ControlOrMeta+z");
     assert.equal(await page.evaluate(() => window.verwrityEditor.getText()), "Before after", "Dictation is undoable");
 
     // Transcripts are plain text. HTML entities and markup-like phrases must
@@ -138,7 +138,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
       assert.equal(await page.locator(".ProseMirror img, .ProseMirror script").count(), 0);
       assert.equal(await page.evaluate(() => Boolean(window.__dictationExecuted)), false);
       await page.waitForFunction(() => document.querySelector(".ProseMirror") === document.activeElement);
-      await page.keyboard.press("Control+z");
+      await page.keyboard.press("ControlOrMeta+z");
       assert.equal(await page.evaluate(() => window.verwrityEditor.getText()), "Before after", "the entire literal transcript is one undo action");
     }
     const savedTranscript = 'The universe\'s "most famous" planet & its moons.';
@@ -192,7 +192,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
     assert.equal(await cast.inputValue(), "Maeve\nJo\nDr Patel");
     await page.locator("[data-script-save]").click();
     await page.waitForFunction(() => document.activeElement.matches(".ProseMirror"));
-    await page.keyboard.press("Control+End");
+    await page.keyboard.press(process.platform === "darwin" ? "Meta+ArrowDown" : "Control+End");
     const beforeScript = await page.evaluate(() => window.verwrityEditor.getText());
     text = "Mave are you ready Jo nods";
     await page.keyboard.down("ControlRight");
@@ -215,7 +215,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
     await recordLine();
     assert.equal(await page.evaluate(() => window.verwrityEditor.getText()), afterScript + "\nThe clock strikes.");
     await page.waitForFunction(() => document.activeElement.matches(".ProseMirror"));
-    await page.keyboard.press("Control+z");
+    await page.keyboard.press("ControlOrMeta+z");
     assert.equal(await page.evaluate(() => window.verwrityEditor.getText()), afterScript, "Each recording undoes as one line group");
     scriptReply = null;
     await recordLine();

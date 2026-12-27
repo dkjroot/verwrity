@@ -130,6 +130,8 @@ class FasterWhisperProvider:
         os.environ["HF_HUB_DISABLE_TELEMETRY"] = "1"
         try:
             from faster_whisper import WhisperModel
+            import onnxruntime
+            onnxruntime.disable_telemetry_events()
         except ImportError as error:
             raise STTConfigurationError("Install local recognition with pip install -e '.[local-stt]'.") from error
         configuration = (str(path.resolve()), settings["device"], settings["compute_type"])

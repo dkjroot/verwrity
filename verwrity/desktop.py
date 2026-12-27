@@ -60,7 +60,7 @@ def create_desktop_app(home, token, port=PORT):
     key = private / "session.key"
     if not key.exists():
         atomic_write(key, secrets.token_bytes(32))
-    app = create_app(library_root=home / "library", private_root=private)
+    app = create_app(library_root=home / "library", private_root=private, cpu_only=True)
     app.config.update(SECRET_KEY=key.read_bytes(), SESSION_COOKIE_SAMESITE="Strict",
                       SESSION_COOKIE_NAME="verwrity_desktop", DEBUG=False)
     authority = f"{HOST}:{port}"
@@ -171,6 +171,8 @@ def main():
     try:
         home = data_home()
         home.mkdir(mode=0o700, parents=True, exist_ok=True)
+        os.environ.update(HF_HUB_DISABLE_TELEMETRY="1", HF_HOME=str(home / "cache" / "huggingface"),
+                          TORCH_HOME=str(home / "cache" / "torch"))
         os.chdir(home)
         launch(window, home, messagebox, filedialog.askdirectory)
     except Exception as error:

@@ -62,7 +62,7 @@ const url = process.env.VERWRITY_TEST_URL || "http://127.0.0.1:8765";
     assert(inserted.startsWith("Before Page 1:"), "insertion uses the captured caret");
     assert(inserted.includes("Literal <tag> &amp; words."), "raw choice remains literal and independent of correction");
     assert(inserted.includes("Author edited page.")); assert(!inserted.includes("Page 4"));
-    await page.keyboard.press("Control+z");
+    await page.keyboard.press("ControlOrMeta+z");
     assert.equal(await page.evaluate(() => window.verwrityEditor.getText()), "Before after", "insertion is one undoable edit");
     await open(); assert.equal(await page.locator("[data-ocr-insert]").isDisabled(), true, "receipts prevent duplicate insertion even after Undo");
     await page.locator("[data-ocr-hide]").first().click(); await page.reload();

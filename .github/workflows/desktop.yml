@@ -29,6 +29,12 @@ jobs:
       - run: python -m pip install uv==0.14.0
       - name: Build a standalone CPU runtime and run its offline checks
         run: python desktop/build.py "${{ runner.temp }}/Verwrity β"
+      - name: Exercise separately downloaded models with the private interpreter
+        shell: bash
+        run: |
+          root="$RUNNER_TEMP/Verwrity β/runtime"
+          if [[ "$RUNNER_OS" = Windows ]]; then exe="$root/python.exe"; else exe="$root/bin/python3.12"; fi
+          "$exe" -I -B -X utf8 desktop/model_check.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:

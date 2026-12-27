@@ -1,4 +1,5 @@
 from pathlib import Path
+import json
 from tempfile import TemporaryDirectory
 from threading import Thread
 from unittest import TestCase
@@ -103,3 +104,30 @@ class DesktopTest(TestCase):
         self.assertEqual(client.post("/project/new", base_url=url, headers={"Origin":url},
                                      data={"project_title":"Test"}).status_code, 302)
         self.assertEqual(create_desktop_app(self.home, b"changed").secret_key, app.secret_key)
+
+    def test_desktop_defaults_and_request_validation_leave_source_settings_alone(self):
+        app = create_desktop_app(self.home, b"fixture")
+        client = app.test_client()
+        url = "http://127.0.0.1:8000"
+        settings = app.extensions["ai_settings"]
+        initial = settings.load("local-user")
+        self.assertEqual(initial["ocr"]["provider"], "paddleocr")
+        self.assertNotIn(b'value="cuda"', client.get("/", base_url=url).data)
+        self.assertNotIn(b"CUDA", client.get("/ai/models", base_url=url).data)
+        path = settings._path("local-user")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        previous = json.dumps({"ocr":{"provider":"olmocr","device":"cuda"},
+                               "tts":{"device":"cuda"},"stt":{"device":"cuda","compute_type":"float16"}})
+        path.write_text(previous)
+        loaded = settings.load("local-user")
+        for kind in ("tts", "stt", "ocr"):
+            self.assertEqual(loaded[kind]["device"], "cpu")
+            self.assertEqual(client.post("/ai/models/"+kind, json={"device":"cuda"},
+                             base_url=url, headers={"Origin":url}).status_code, 400)
+        self.assertEqual(loaded["stt"]["compute_type"], "int8")
+        self.assertEqual(client.post("/ai/models/stt", json={"compute_type":"float16"},
+                         base_url=url, headers={"Origin":url}).status_code, 400)
+        self.assertEqual(path.read_text(), previous)
+        self.assertEqual(loaded["ocr"]["provider"], "olmocr")
+        from verwrity.ai.settings import UserAISettings
+        self.assertEqual(UserAISettings(settings.root).load("local-user")["stt"]["device"], "cuda")

@@ -402,12 +402,13 @@
     <nav class="ai-capability-tabs" aria-label="AI capability"><button type="button" data-ai-tab="tts" aria-pressed="true">Text-to-speech</button><button type="button" data-ai-tab="stt" aria-pressed="false">Speech-to-text</button><button type="button" data-ai-tab="llm" aria-pressed="false">LLM</button><button type="button" data-ai-tab="ocr" aria-pressed="false">OCR</button></nav>
     <section data-ai-panel="ocr" hidden>
       <form data-ai-ocr-form>
-        <label>OCR engine<select name="provider"><option value="olmocr">olmOCR 2 · recommended local</option><option value="paddleocr">PaddleOCR-VL-1.6 · experimental local alternative</option><option value="mistral">Mistral OCR · online</option><option value="azure">Azure Document Intelligence Read · online</option><option value="google">Google Cloud Vision document OCR · online</option></select></label>
+        <label>OCR engine<select name="provider">{% if config.CPU_ONLY %}<option value="paddleocr">PaddleOCR-VL-1.6 · experimental local</option><option value="olmocr">olmOCR 2 · needs a lot of memory</option>{% else %}<option value="olmocr">olmOCR 2 · recommended local</option><option value="paddleocr">PaddleOCR-VL-1.6 · experimental local alternative</option>{% endif %}<option value="mistral">Mistral OCR · online</option><option value="azure">Azure Document Intelligence Read · online</option><option value="google">Google Cloud Vision document OCR · online</option></select></label>
         <p class="ai-remote-disclosure" data-ocr-model-disclosure></p>
         <div data-ocr-model-local>
+        {% if config.CPU_ONLY %}<p>Try PaddleOCR on a single clear page first. Both models can be slow on CPU. The 17 GB olmOCR download can take considerably more memory to run.</p>{% endif %}
         <label>Installed local model directory<input name="model_path" autocomplete="off" placeholder="Choose the folder containing your downloaded OCR model"></label>
         <p class="muted" data-ocr-model-directory hidden></p>
-        <label>Device<select name="device"><option value="cuda">CUDA GPU</option><option value="cpu">CPU (slow)</option></select></label>
+        <label>Device<select name="device">{% if not config.CPU_ONLY %}<option value="cuda">CUDA GPU</option>{% endif %}<option value="cpu">CPU (slow)</option></select></label>
         <aside class="ai-model-download"><p>Download from Hugging Face: about 17 GB for olmOCR 2 or 2 GB for PaddleOCR-VL-1.6.</p><button type="button" data-ocr-model-download>Download selected OCR model</button></aside>
         </div>
         <div data-ocr-model-online hidden>
@@ -428,7 +429,7 @@
     </section>
     <section data-ai-panel="tts">
       <form data-ai-tts-form>
-        <label>Provider<select name="provider" data-ai-provider><option value="kokoro_local">Kokoro (local, CPU or CUDA)</option><option value="google_cloud_tts" data-remote="true">Google Cloud TTS (remote, API key)</option><option value="edge_tts" data-remote="true">Microsoft Edge TTS (remote, no API key)</option></select></label>
+        <label>Provider<select name="provider" data-ai-provider><option value="kokoro_local">Kokoro (local, CPU{% if not config.CPU_ONLY %} or CUDA{% endif %})</option><option value="google_cloud_tts" data-remote="true">Google Cloud TTS (remote, API key)</option><option value="edge_tts" data-remote="true">Microsoft Edge TTS (remote, no API key)</option></select></label>
         <p class="ai-remote-disclosure" data-provider-disclosure></p>
         <div data-ai-local-fields>
           <aside class="ai-model-download" data-kokoro-download-offer hidden>
@@ -438,7 +439,7 @@
           <p data-kokoro-download-status role="status" aria-live="polite"></p>
           <label>Model file path<input name="model_path" type="text" placeholder="/path/to/kokoro-v1.0.onnx" autocomplete="off"></label>
           <label>Voice file path<input name="voices_path" type="text" placeholder="/path/to/voices-v1.0.bin" autocomplete="off"></label>
-          <label>Compute device<select name="device"><option value="cpu">CPU</option><option value="cuda">GPU (CUDA)</option></select></label>
+          <label>Compute device<select name="device"><option value="cpu">CPU</option>{% if not config.CPU_ONLY %}<option value="cuda">GPU (CUDA)</option>{% endif %}</select></label>
           <label>Voice<input name="voice" value="af_sarah" autocomplete="off"></label>
         </div>
         <div data-ai-remote-fields hidden>
@@ -462,8 +463,8 @@
         <div data-stt-local-fields>
           <label>Model folder<input name="model_path" autocomplete="off" placeholder="Folder containing model.bin and tokenizer.json"></label>
           <p class="muted" id="stt-model-folder-help" data-stt-model-folder-help hidden></p>
-          <div class="settings-field-pair"><label>Compute device<select name="device"><option value="cpu">CPU</option><option value="cuda">GPU (CUDA)</option></select></label>
-          <label>Compute type<select name="compute_type"><option value="int8">int8 (CPU default)</option><option value="default">Device default</option><option value="float16">float16 (CUDA)</option><option value="float32">float32</option></select></label></div>
+          <div class="settings-field-pair"><label>Compute device<select name="device"><option value="cpu">CPU</option>{% if not config.CPU_ONLY %}<option value="cuda">GPU (CUDA)</option>{% endif %}</select></label>
+          <label>Compute type<select name="compute_type"><option value="int8">int8 (CPU default)</option>{% if not config.CPU_ONLY %}<option value="default">Device default</option><option value="float16">float16 (CUDA)</option><option value="float32">float32</option>{% endif %}</select></label></div>
           <aside class="ai-model-download">
             <p>Download from Hugging Face: base English is about 150 MB; larger models need more space.</p>
             <label>Download model<select data-stt-download-model><option value="tiny.en">Tiny English (about 75 MB)</option><option value="base.en" selected>Base English (about 150 MB)</option><option value="small.en">Small English (about 500 MB)</option><option value="tiny">Tiny multilingual</option><option value="base">Base multilingual</option><option value="small">Small multilingual</option><option value="medium">Medium multilingual</option><option value="large-v3">Large v3 multilingual</option></select></label>
