@@ -199,8 +199,14 @@ class Study(TestCase):
             self.assertGreaterEqual(archive.getinfo("sources/" + sources[0]["hash"]).extract_version, 45)
         self.app.config["PROJECT_LIBRARY"] = ProjectLibrary(self.root / "other")
         with backup.open("rb") as upload:
-            self.assertEqual(self.client.post("/project/open", data={"project_file": (upload, "backup.zip")}).status_code, 302)
-        result = self.client.get("/study", headers=self.headers).json
+            offer = self.client.post("/project/open", data={"project_file": (upload, "backup.zip")})
+        self.assertEqual(offer.status_code, 409)
+        self.assertFalse((self.root / "other/local-user/.study-files").exists())
+        with backup.open("rb") as upload:
+            response = self.client.post("/project/open", headers=self.headers, data={
+                "project_file": (upload, "backup.zip"), "import_action": "copy", "backup_id": offer.json["backup_id"]})
+        self.assertEqual(response.status_code, 302)
+        result = self.client.get("/study", headers={"X-Verwrity-Project-Id": str(self.store.get().project_id)}).json
         self.assertFalse(result["missing"])
         self.assertEqual(result["data"]["sources"], sources)
         self.assertTrue(self.store.get().features.fingal_mode)

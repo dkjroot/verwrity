@@ -1,5 +1,5 @@
-import {main,id,node,group,heading,btn,choice,field,go,panel,closeSide,status} from "./study-ui.js";
-import {data,byId,changed,edit,details,drop} from "./study-data.js";
+import {main,id,node,group,heading,btn,choice,field,go,panel,closeSide} from "./study-ui.js";
+import {data,byId,changed,edit,details} from "./study-data.js";
 import {revisionTools} from "./study-recall.js";
 import {reference,label,resolve,visit,searchEvidence} from "./study-write.js";
 import {printOnly} from "./study-submit.js";

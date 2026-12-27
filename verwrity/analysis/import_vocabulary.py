@@ -1,9 +1,7 @@
 """Local vocabulary discovery for author-reviewed OCR and dictation imports."""
 from dataclasses import dataclass, field, asdict
 from difflib import SequenceMatcher
-import re
 
-from verwrity.ai.dictate_draft import vocabulary
 from verwrity.domain.project_words import known_project_words, checked_project_words, spelling_terms
 from verwrity.analysis.spelling import WORD_RE, normalize_word
 

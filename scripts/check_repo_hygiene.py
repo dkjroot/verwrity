@@ -35,7 +35,7 @@ def check() -> list[str]:
         ".test-runtime/probe.png", "test-results/probe.png",
         "playwright-report/index.html", "artifacts/probe.png",
         "debug.log", "debug.log.1", "nested/test.log", ".env", ".env.local",
-        "node_modules/probe.js", "venv/probe.py", ".venv/probe.py",
+        "node_modules/probe.js", "venv" if (ROOT / "venv").is_symlink() else "venv/probe.py", ".venv/probe.py",
         "__pycache__/probe.pyc", ".pytest_cache/probe", ".coverage",
         "coverage.xml", "build/probe", "dist/probe", ".codex/probe",
         ".gitignore~", "..gitignore.un~", "probe.tmp", "probe.bak",

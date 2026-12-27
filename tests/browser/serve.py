@@ -23,6 +23,8 @@ from verwrity.web.app import create_app
 
 if __name__ == "__main__":
     with TemporaryDirectory(prefix="verwrity-browser-") as directory:
+        # macOS exposes its temporary directory through a /var symlink.
+        directory = Path(directory).resolve()
         project = StoryProject.demo()
         sentence = "The river wound through the valley and the evening light settled over the quiet town. "
         # Include a paragraph longer than one page to exercise column fragmentation.

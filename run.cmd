@@ -11,9 +11,7 @@ if not exist "venv\Scripts\python.exe" (
     exit /b 1
 )
 
-echo Starting Verwrity. Open http://127.0.0.1:8000 in your browser.
-echo Press Ctrl-C to stop the server.
-"venv\Scripts\python.exe" -u -m verwrity.web.app
+"venv\Scripts\python.exe" -u -m scripts.start
 set "verwrity_exit_code=%errorlevel%"
 popd
 if not "%verwrity_exit_code%"=="0" pause

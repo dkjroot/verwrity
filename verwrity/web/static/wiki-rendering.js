@@ -65,7 +65,7 @@ function appendInline(parent, text, pages, annotations = [], sourceStart = 0) {
     appendSource(parent, text.slice(start, match.index), sourceStart + start, annotations);
     const appendTokenText = (host, value, tokenOffset) => appendSource(host, value,
       sourceStart + match.index + tokenOffset, annotations);
-    if (match[8] && document.querySelector("[data-study-open]:not([hidden])")) {
+    if (match[8] && document.querySelector("[data-study-open], [data-research-open]")) {
       const link = document.createElement("button");
       link.type = "button";
       link.className = "wiki-inline-link";

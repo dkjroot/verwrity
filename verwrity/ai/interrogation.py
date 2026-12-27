@@ -7,7 +7,7 @@ import re
 from hashlib import sha256
 from typing import Mapping
 
-from verwrity.ai.llm import LLMRequestError, parse_answer
+from verwrity.ai.llm import parse_answer
 from verwrity.ai.scene_context import SCENE_CONTEXT_GUIDANCE, scene_author_context
 
 

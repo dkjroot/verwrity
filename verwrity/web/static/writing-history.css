@@ -1,0 +1,31 @@
+.writing-history {
+  width:min(760px,96vw); max-height:92dvh; padding:0; border:1px solid var(--line-strong);
+  border-radius:14px; color:var(--text); background:var(--page); font: .94rem/1.5 system-ui,sans-serif;
+  overflow-wrap:anywhere;
+}
+.writing-history::backdrop {background:var(--page)}
+.writing-history .wh-row {display:flex; align-items:center; flex-wrap:wrap; gap:8px}
+.writing-history > .wh-row {position:sticky; top:0; background:var(--surface); padding:12px 20px; border-bottom:1px solid var(--line)}
+.writing-history :is(h2,h3) {font:normal 1.45rem var(--display); margin:0 auto 0 0}
+.writing-history .wh-body {display:grid; grid-template-columns:minmax(0,1fr); gap:12px; padding:clamp(12px,3vw,24px)}
+.writing-history p {margin:0}
+.writing-history .wh-muted {font-size:.86rem; color:var(--muted)}
+.writing-history .wh-notice:not(:empty) {color:var(--warning); padding:14px 20px}
+.writing-history :is(button,input,select,textarea) {
+  font:inherit; color:var(--text); background:var(--surface); border:1px solid var(--line-strong);
+  border-radius:7px; padding:8px 12px; min-width:0; max-width:100%; accent-color:var(--accent);
+}
+.writing-history button:hover:not(:disabled) {border-color:var(--accent)}
+.writing-history button:disabled {opacity:.55}
+.writing-history .wh-main {color:var(--accent-ink); background:var(--accent)}
+.writing-history .wh-entry {text-align:left; padding:12px}
+.writing-history input[type=range] {width:100%; padding:0}
+.writing-history input[type=search] {flex:1 1 12rem}
+.writing-history label {display:flex; align-items:center; gap:7px; flex-wrap:wrap}
+.writing-history :is(textarea,.wh-mask) {width:100%; height:clamp(160px,31dvh,360px); overflow:auto; font:1.08rem/1.6 var(--display)}
+.writing-history .wh-mask {background:var(--surface); padding:16px; border-radius:7px}
+.writing-history .wh-mask div {height:12px; margin:11px 0; background:var(--muted); border-radius:3px}
+.writing-history .wh-projection {white-space:pre-wrap; padding:12px; background:var(--surface); border-left:3px solid var(--accent)}
+.writing-history iframe {width:100%; height:55dvh; background:white; border:0}
+[data-history-indicator],#study button.wh-on {color:var(--accent)}
+[data-history-indicator] {font-size:.78rem; padding:2px 6px}

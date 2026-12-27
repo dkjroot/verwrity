@@ -7,6 +7,7 @@ from uuid import uuid4
 
 from verwrity.domain.dialogue import DialogueAttribution
 from verwrity.domain.story import ManuscriptComment, SceneRevision, StoryboardColumn, StoryProject, WikiRevision
+from scripts.convert_project import convert
 from verwrity.project.archive import export_project, import_project
 
 
@@ -90,7 +91,7 @@ class ArchiveTest(unittest.TestCase):
         self.assertEqual(restored_scene.revisions[0].comments[0].body, comment.body)
         self.assertIsInstance(restored_scene.revisions[0], SceneRevision)
 
-    def test_archive_without_storyboard_data_remains_compatible(self) -> None:
+    def test_current_archive_requires_storyboard_data(self) -> None:
         _, data = export_project(StoryProject.demo())
         old_archive = io.BytesIO()
         with zipfile.ZipFile(io.BytesIO(data)) as source, zipfile.ZipFile(old_archive, "w") as target:
@@ -98,10 +99,8 @@ class ArchiveTest(unittest.TestCase):
                 if item.filename != "storyboard.json":
                     target.writestr(item, source.read(item.filename))
 
-        loaded = import_project(old_archive.getvalue())
-
-        self.assertEqual(loaded.storyboard_columns, [])
-        self.assertEqual(loaded.storyboard_cells, {})
+        with self.assertRaises(ValueError):
+            import_project(old_archive.getvalue())
 
     def test_legacy_fingal_members_are_ignored_without_losing_writer_data(self):
         original = StoryProject.demo()
@@ -116,7 +115,7 @@ class ArchiveTest(unittest.TestCase):
         original.set_storyboard_value(scene.id, column.id, "A new discovery")
         original.spelling_dictionary.add("greywater")
         data = export_project(original)[1]
-        for version in range(1, 11):
+        for version in range(1, 12):
             with self.subTest(version=version):
                 output = io.BytesIO()
                 with zipfile.ZipFile(io.BytesIO(data)) as source, zipfile.ZipFile(output, "w") as target:
@@ -136,7 +135,7 @@ class ArchiveTest(unittest.TestCase):
                         target.writestr(name, body)
                     target.writestr("world_maps.json", b"intentionally unreadable retired data")
                     target.writestr("fingal_source.json", b"intentionally unreadable retired data")
-                self.assertEqual(import_project(output.getvalue()), original)
+                self.assertEqual(import_project(convert(output.getvalue())), original)
         with zipfile.ZipFile(io.BytesIO(data)) as archive:
             self.assertNotIn("world_maps.json", archive.namelist())
             self.assertNotIn("fingal_source.json", archive.namelist())
@@ -152,6 +151,8 @@ class ArchiveTest(unittest.TestCase):
             archive.writestr("manuscript.txt", "text")
         with self.assertRaises(ValueError):
             import_project(output.getvalue())
+        with self.assertRaises(ValueError):
+            convert(output.getvalue())
 
     def test_large_valid_sources_and_many_records(self):
         project = StoryProject.demo()

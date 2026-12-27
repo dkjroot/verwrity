@@ -4,7 +4,7 @@ This guide explains the tools you can use in Verwrity, how to set up the optiona
 
 - [Writing workspace](#writing-workspace): editing, layout, scene notes, spelling and the wiki.
 - [Planning and mind maps](#planning-and-mind-maps)
-- [Study](#study)
+- [Research and Study](#research-and-study)
 - [AI and speech capabilities](#ai-and-speech-capabilities): read-aloud, questions, dictation, Project words and OCR.
 - [Project files and recovery](#project-files-and-recovery): saves, backups, history and recovering your work.
 - [Dialogue and scene operations](#dialogue-scene-structure-and-plain-text-backups): speaker labels, splitting and joining scenes, and text exports.
@@ -29,9 +29,19 @@ Type `[[Page title]]` or `[[Page title|shorter label]]` in names, stage notes an
 
 The grid and map go into the recovery draft as you work. Use **Save** or Ctrl+S to save the project in your library. Portable project archives include your plans. They don’t appear in the manuscript.
 
-## Study
+## Research and Study
 
-Go to **Settings → Special modes**, tick **Enable Study mode**, then **Save features**. Click **Study** where Planning used to be. Your plans are under **Today → Planning**. Turning Study off hides it and keeps the work. Save the project as well to update the named library copy.
+If you're writing a historical novel, you might want to check exactly what someone said in a letter without going anywhere near a mock exam. Click **Research** on the toolbar. You can keep the letter in **Read**, mark the passage and add your own notes. If you've already been using **Study**, you'll find the same sources, passages and drafts here.
+
+Put the cursor where you'd like a reference in your scene. Open **Research → Manuscript → Cite in scene** and choose a source or a passage. You can also choose **Cite in scene** while you're reading. Verwrity puts a reference code in your draft. Click the citation in the **Manuscript** preview to go back to the source.
+
+In **Manuscript**, choose a citation style and preview the scene or the whole manuscript. You can print it, save a PDF through your browser, download the text or just take the bibliography. This is where you get formatted references. The usual manuscript export leaves the codes alone.
+
+Try **Plan an argument** if you want to work out what belongs in a section and which sources back it up. Each scene can have its own argument map. **Preview sections** lets you edit the outline before you put it into the scene at the cursor.
+
+### Switching on Study
+
+Go to **Settings → Special modes**, tick **Enable Study mode**, then **Save features**. Click **Study** where Research and Planning used to be. You'll find the same **Read**, **Manuscript** and **Write** tools there, along with **Today** and **Revise**. Your plans are under **Today → Planning**. Switching back keeps your work. Save the project as well to update the named library copy.
 
 The controls work the same way on Windows and Linux. If you've already got Verwrity installed, update its dependencies in the project folder, then restart Verwrity as described in the README.
 
@@ -66,6 +76,8 @@ The controls work the same way on Windows and Linux. If you've already got Verwr
 **Filter and search inside sources** searches locally in batches. Stop the scan at any time. **Check extraction** lists documents with blank or unreadable sections. Search runs again from the originals, so there's no separate index to back up. Reflowable documents give you text locations. Use a publisher's PDF when appearance or printed pagination matters. Protected, damaged, very complex or unsupported documents may only offer **Details → Download original**. A new edition gets its own record. Relinking checks the original file's fingerprint.
 
 ### Write an assignment
+
+If you'd like to keep a record of how you wrote your essay, open **Writing history** in the draft and choose **Start recording**. You can use it even if all you ever do in Study mode is write. See [Writing history](#writing-history) for how to keep your early drafts to yourself when sharing a report.
 
 Enter the question, scope and word target in **Brief**. In **Outline** give each claim a budget, add a counterargument and attach passages. **Argument map** uses the same Planning items. Adding an arrow doesn't supply evidence. Moving claims leaves the draft alone. **Preview sections** lets you edit the proposed text before appending it.
 
@@ -124,6 +136,50 @@ If you delete or substantially change the passage a comment referred to, the com
 Before a substantial revision, use **Versions → Record revision** to keep a checkpoint. You can read an older version, compare it with your current scene, or copy it back to become the editable version. Older versions are read-only until you do that. Restoring also keeps the version you're replacing, so you can return to it later.
 
 A scene checkpoint covers its prose, comments and dialogue labels. It doesn't roll back your wiki, scene order or current scene notes. For project-wide backups, export the project archive as well.
+
+### Writing history
+
+Ever spent an afternoon changing something, written another three pages, then decided you preferred the wording you had to start with? If you've switched on **Writing history**, you can go back and get just that bit.
+
+If you're writing a novel and want to keep track of the whole thing, open **Settings → Writing history**, tick **Record writing history across this project** and choose **Save setting**. Verwrity starts with the draft you've got open and records each scene or essay as you open or create it. You can add another twenty scenes without having to remember to switch it on again.
+
+While that's switched on, Verwrity also records when you save changes to your sources, annotations, arguments and planning boards. The history keeps the time and the sort of change you made. Your research notes stay in the project. Several changes might be saved together, and a single save might cover more than one category.
+
+If you only want to record one scene, open **Versions → Writing history** and choose **Start recording**. In Study mode, you'll find **Writing history** above your essay. You can also get to the project setting from either of these places.
+
+You can pause a recording or delete its history without changing your draft. That scene or essay stays out of automatic recording until you start it yourself. Switching off recording for the project pauses the automatic recordings and leaves the ones you started individually alone. When you resume, the whole draft at that point becomes the new starting point, including any changes you've kept from the break.
+
+Verwrity saves Writing history on disk alongside your projects, in the `writing-history` folder in your library. You can switch browsers and carry on where you left off. The project recording setting stays in your local library. A duplicate or a copy restored on another computer starts with automatic recording switched off.
+
+If you're backing up the folder yourself, include the whole library. Copying just the named project ZIP will leave the detailed history behind. Anyone who has access to your library can read the old drafts.
+
+**File → Private backup** gives you a single ZIP containing the project, attached papers and recorded histories. The filename includes `PRIVATE` for a reason! Even a passage you've deleted from your story can still be in there. Deleting a recording won't remove it from backups you've already made.
+
+If you just want to get a lost recording back, open the project you're working on and import its private backup. Choose **Restore missing history only**. Verwrity restores missing recordings for scenes and essays you still have, with recording paused. It leaves your writing and any existing recordings alone. If you want to read a scene you've since removed, choose **Open a separate copy** instead.
+
+**File → Export project** leaves out Writing history. The project still contains your notes, saved versions and any submission snapshots. If someone just wants to read your work, send them the exported document.
+
+#### Choosing what to show
+
+**Document** follows the scene or essay you've got open. If you select some text before opening Writing history, **Selection** follows just those words. It goes back as far as it can trace them. If you replaced a whole paragraph and you've only selected one sentence, Verwrity can't tell which bit of the old paragraph to show you. Switch back to **Document** to see the whole edit.
+
+Choose **Project** from either editor, or **Settings → Writing history → View project history**. You'll see a timeline covering the current scenes and essays, including any research and planning activity you've recorded. Open **View coverage** to see what's missing or jump to the last recorded change in a document. Removed scenes stay out of the report.
+
+The project report shows the project title and numbers the scenes and essays. A paused recording still contributes to the figures up to the point you paused it. Only saved drafts matching an active recording can appear in the heatmap or the optional wording. Switching between Selection, Document and Project clears your choices about which stages to show.
+
+#### Getting a passage back
+
+Select the wording you want to change in the current draft, then open **Writing history → Explore private history**. Try **Earlier change to selection** if it's available. If you remember a particular word, you can also search backwards for it with **Find earlier**. The search is case-sensitive.
+
+Check what's highlighted. A single edit can cover quite a lot of text, especially if you've used **Replace all**. Select just the bit you want in the earlier draft, choose **Replace selected passage** and check the wording before confirming. You can also copy and paste from the old draft, which is handy if you've deleted a passage altogether or want to bring back several paragraphs of a scene.
+
+#### Showing someone how you wrote it
+
+1. **Writing process certificate** gives you a printable summary including the title, dates, editing figures and gaps in recording. It leaves out the wording of your drafts.
+2. **Final edit report** adds a breakdown of your writing sessions and a heatmap showing how much you've worked on each paragraph. You can include the current wording if you'd like to. Check the preview first, particularly if your draft includes notes or citation codes. Choose **Print / Save PDF** and select the PDF option in your browser's print dialogue.
+3. **Present on this laptop** plays back the changes. The words are hidden to start with. In private history, you can approve a whole stage or select words and choose **Show stage with selection hidden**. Check the preview carefully. The rest of that stage will be readable, and the same words might turn up in another stage you approve. Closing the window clears your choices. Keep control of your laptop, as anyone who can open your private history can still read it.
+
+The figures only cover what Verwrity could record. If you wrote the first half of an essay in OpenOffice and pasted it in, Verwrity can't tell where it came from. It can show what you did with it afterwards. Likewise, a count of Tutor reviews tells you how often you received feedback on the draft, without telling you whether you took any of the advice. The report can help you explain how you worked. It can't prove who wrote the essay or rule out the use of AI.
 
 ### Project features and Fingal mode
 
@@ -674,6 +730,29 @@ user_files/
 
 Back up project archives and any separate recordings or OCR originals you want to keep. Treat the settings directory as private because it can contain credentials. Copying a project archive gives you the story; copying browser recovery data is a separate matter.
 
+### Opening an older project
+
+Run **run.cmd** on Windows, **run.command** on a Mac or `venv/bin/python -m scripts.start` from the project folder on Linux. The launcher checks your saved projects and recovery copies. If any need upgrading, it tells you how many there are and where it'll put the originals.
+
+Type **Y** and press Enter. Verwrity keeps the originals in a dated backup folder under `user_files` and checks the new copies before replacing anything. Your projects keep their names. Keep the backup somewhere private, particularly if you've got early drafts in there. **N** starts Verwrity without upgrading. You can work on current projects and you'll be asked again next time. **Q** quits without changing anything.
+
+If you've got an old backup on a memory stick or in another folder, choose **Open a project ZIP from elsewhere** on the opening screen or **File → Import project** while you're writing. Choose the ZIP and click **Import**. There's no need to unzip it first.
+
+Even if the ZIP is already up to date, Verwrity checks whether you've got that project on this computer. If you have, choose **Open a separate copy**. You'll find it in your library with “Copy of” in front of the title. You can edit and save it without disturbing the original project or its recovery drafts. Verwrity recognises the project by an ID inside the ZIP, so it doesn't matter what you've called the file.
+
+If it needs upgrading, click **Upgrade and open a copy**. Verwrity saves a separate project in your library with “ - upgraded” added to its name. You can have a look at the old ending of your novel without losing the one you wrote yesterday! The original ZIP stays where it was, unchanged. If the backup includes private writing history, the copy keeps it with recording paused.
+
+You can also do this with a saved project if you skipped the upgrade when you started Verwrity. Choose it from **Open project** and you'll get the same offer.
+
+If you'd prefer to make an upgraded ZIP alongside the old one without opening it, you can still run the converter yourself. From the Verwrity folder, run the command for your computer, substituting the path to your file.
+
+| System | Command |
+| --- | --- |
+| Windows | `.\venv\Scripts\python.exe scripts\convert_project.py "D:\My novel.verwrity.zip"` |
+| Mac or Linux | `venv/bin/python scripts/convert_project.py "/path/to/My novel.verwrity.zip"` |
+
+You'll find `My novel.v12.verwrity.zip` alongside the original. Open the new copy in Verwrity. If there's already a file with that name, give the command a second filename for the new copy. You can do the same with an old recovery ZIP. The converter understands versions 1 to 11. Retired prototype map and character editor fields stay in the original file.
+
 ### Portable archive contents
 
 **Export project** downloads a `.verwrity.zip` with readable text and JSON files. You can open the ZIP without Verwrity to recover the writing. It includes scenes, wiki pages, comments, history, dialogue labels, Project words and Fingal Studio settings.
@@ -692,11 +771,11 @@ wiki.json                    # pages, authorship/evidence and history
 wiki_portraits.json          # small pictures shared by wiki pages and their revisions, if used
 storyboard.json              # chapter ranges, custom columns and scene-cell values
 spelling_dictionary.json     # project-specific accepted words
-study.json                   # private study records if Study is in use
+study.json                   # research and Study records, if used
 sources/                     # attached originals in full portable exports
 ```
 
-Study projects use version 12. Projects without Study data or Study mode still use version 11. Versions 1–11 can be opened. Provider keys, personal appearance settings, model downloads, generated read-aloud audio, browser dictation/OCR buffers and temporary AI answers aren't included. Tutor replies you've chosen to keep are private project records.
+Verwrity opens and saves version 12 projects. The separate launcher takes care of older versions. Provider keys, personal appearance settings, model downloads, generated read-aloud audio, browser dictation/OCR buffers and temporary AI answers aren't included. Tutor replies you've chosen to keep are private project records.
 
 There's no fixed project archive size or file count limit. You still need space for the originals, temporary copies and the ZIP, and enough memory for the manuscript, notes, history and file list. Only open archives you trust. Limits on separate manuscript import and individual reading tools still apply.
 

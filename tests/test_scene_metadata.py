@@ -17,6 +17,7 @@ from verwrity.domain.scene_metadata import SceneMetadata
 from verwrity.domain.story import StoryProject
 from verwrity.project.archive import export_project, import_project
 from verwrity.project.library import ProjectLibrary
+from verwrity.project.drafts import DraftRepository
 from verwrity.project.store import ProjectStore
 from verwrity.web.app import create_app
 
@@ -56,10 +57,10 @@ class SceneMetadataPersistenceTest(unittest.TestCase):
             self.assertEqual(metadata["pov_character"], "Mara")
             self.assertNotIn("Deliberately colloquial", source.read("manuscript.txt").decode())
         with TemporaryDirectory() as directory:
-            path = Path(directory) / "draft.verwrity.zip"
-            store = ProjectStore(project, path)
+            drafts = DraftRepository(Path(directory), "author")
+            store = ProjectStore(project, drafts=drafts)
             store.commit()
-            recovered = ProjectStore(persist_path=path)
+            recovered = ProjectStore(project, drafts=drafts)
             self.assertTrue(recovered.recovered_from_disk)
             self.assertEqual(recovered.get(), project)
 
@@ -119,7 +120,7 @@ class SceneMetadataRoutesTest(unittest.TestCase):
         with self.client.session_transaction() as session:
             path = (Path(self.app.config["PROJECT_DRAFT_ROOT"]) / "local-user" / "drafts"
                     / str(self.project.project_id) / "current.verwrity.zip")
-        self.assertEqual(ProjectStore(persist_path=path).get(), self.project)
+        self.assertEqual(import_project(path), self.project)
         self.fake.complete.assert_not_called()
 
     def test_invalid_edits_and_historical_scenes_do_not_mutate_project(self):

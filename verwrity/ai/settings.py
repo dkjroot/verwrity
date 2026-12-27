@@ -76,19 +76,16 @@ class UserAISettings:
                 values["speed"] = float(saved_tts["speed"])
             if isinstance(saved_tts.get("remote_consent_provider"), str):
                 values["remote_consent_provider"] = saved_tts["remote_consent_provider"]
-            elif saved_tts.get("remote_consent") is True:
-                # Migrate earlier prototype settings that stored one global consent.
-                values["remote_consent_provider"] = str(values["provider"])
             values["remote_consent"] = values["remote_consent_provider"] == values["provider"]
         saved_llm = saved.get("llm") if isinstance(saved, dict) else None
         if isinstance(saved_llm, dict):
             llm = result["llm"]
-            for key in ("standard", "endpoint", "model", "token", "token_endpoint", "token_standard", "remote_consent_endpoint"):
+            for key in ("standard", "endpoint", "model", "token_endpoint", "token_standard", "remote_consent_endpoint"):
                 if isinstance(saved_llm.get(key), str):
                     llm[key] = saved_llm[key]
-            if saved_llm.get("token") and "token_endpoint" not in saved_llm:
-                llm["token_endpoint"] = llm["endpoint"]
-                llm["token_standard"] = llm["standard"]
+            if (isinstance(saved_llm.get("token"), str) and saved_llm.get("token_endpoint") == llm["endpoint"]
+                    and saved_llm.get("token_standard") == llm["standard"]):
+                llm["token"] = saved_llm["token"]
             llm["endpoint"] = normalize_endpoint(str(llm["endpoint"]), str(llm["standard"]))
         saved_stt = saved.get("stt") if isinstance(saved, dict) else None
         if isinstance(saved_stt, dict):
@@ -216,26 +213,13 @@ class UserAISettings:
         token = values.get("token", "")
         if not isinstance(token, str) or len(token) > 4096:
             raise ValueError("Invalid API token")
-        token_matches_configuration = (current["token_endpoint"] == endpoint
-                                       and current["token_standard"] == standard)
-        saved_token = current["token"] if token_matches_configuration else ""
-        updated = {"standard": standard, "endpoint": endpoint, "model": model,
-                   "token": token.strip() or saved_token,
-                   "token_endpoint": endpoint if token.strip() else current["token_endpoint"],
-                   "token_standard": standard if token.strip() else current["token_standard"],
-                   "remote_consent_endpoint": current["remote_consent_endpoint"]}
         if standard == "openai" or values.get("forget_token") is True:
-            updated["token"] = ""
-            updated["token_endpoint"] = endpoint
-            updated["token_standard"] = standard
-        elif token.strip():
-            updated["token"] = token.strip()
-            updated["token_endpoint"] = endpoint
-            updated["token_standard"] = standard
-        elif not token_matches_configuration:
-            updated["token"] = ""
-            updated["token_endpoint"] = endpoint
-            updated["token_standard"] = standard
+            token = ""
+        elif not token.strip() and current["token_endpoint"] == endpoint and current["token_standard"] == standard:
+            token = current["token"]
+        updated = {"standard": standard, "endpoint": endpoint, "model": model,
+                   "token": token.strip(), "token_endpoint": endpoint, "token_standard": standard,
+                   "remote_consent_endpoint": current["remote_consent_endpoint"]}
         if standard == "openai" and current["standard"] != standard:
             updated["remote_consent_endpoint"] = ""
         if "remote_consent" in values:

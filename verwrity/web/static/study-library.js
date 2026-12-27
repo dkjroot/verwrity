@@ -1,4 +1,4 @@
-import { main, ui, node, heading, group, btn, panel, field, go, jumps, project, id, leave, choice } from "./study-ui.js";
+import { main, ui, node, heading, group, btn, panel, field, go, jumps, project, id, leave } from "./study-ui.js";
 import { data, api, local, changed, flush, edit, upload, byId, details } from "./study-data.js";
 
 const mb = bytes => (bytes / 1048576).toFixed(1) + " MiB";
@@ -61,6 +61,7 @@ function add(target) {
 export function sourceMenu(item) {
   const uses = data.marks.filter(m => m.source === item.id);
   const controls = group(btn("Edit details", () => metadata(item)));
+  if (ui.scene) controls.append(btn("Cite in scene",()=>ui.cite(item)));
   if (item.hash && !local.missing.includes(item.hash)) controls.append(btn("Download original", () => download(item)));
   controls.append(btn(item.hash ? "Relink file" : "Attach file", () => add(item)),
     btn(item.detached ? "Restore" : "Remove from list", async () => {

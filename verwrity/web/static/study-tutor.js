@@ -1,4 +1,4 @@
-import { ui, side, leave, panel, group, field, btn, node, status, choice, id, run } from "./study-ui.js";
+import { ui, leave, panel, group, field, btn, node, choice, id, run } from "./study-ui.js";
 import { api, data, changed, details, byId, flush } from "./study-data.js";
 
 export async function askTutor(mode, question, material, host, signal) {

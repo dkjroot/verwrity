@@ -13,6 +13,7 @@ from uuid import uuid4
 import zipfile
 
 from verwrity.domain.story import ManuscriptComment, StoryboardColumn, StoryProject
+from scripts.convert_project import convert
 from verwrity.project.archive import export_project, import_project
 from verwrity.project.drafts import DraftConflict, DraftRepository
 from verwrity.project.library import ProjectLibrary
@@ -103,9 +104,11 @@ class StorageSafetyTest(TestCase):
             library = ProjectLibrary(directory)
             project = StoryProject.demo()
             saved = library.save("alice", project)
-            store = ProjectStore(project, Path(directory) / "draft.verwrity.zip")
+            drafts = DraftRepository(Path(directory), "alice")
+            store = ProjectStore(project, drafts=drafts)
+            path = drafts.directory(project.project_id) / drafts.NAMES[0]
             store.commit()
-            named_before, draft_before = saved.read_bytes(), store._persist_path.read_bytes()
+            named_before, draft_before = saved.read_bytes(), path.read_bytes()
             project.scenes[0].text = "large" * 1000
             with patch("verwrity.project.archive.zipfile.ZipFile.writestr", side_effect=ValueError("invalid member")):
                 with self.assertRaises(ValueError):
@@ -113,7 +116,7 @@ class StorageSafetyTest(TestCase):
                 with self.assertRaises(ValueError):
                     store.commit()
             self.assertEqual(saved.read_bytes(), named_before)
-            self.assertEqual(store._persist_path.read_bytes(), draft_before)
+            self.assertEqual(path.read_bytes(), draft_before)
 
     def test_export_validates_its_own_output(self):
         with patch("verwrity.project.archive.import_project", side_effect=ValueError("invalid archive")):
@@ -167,7 +170,7 @@ class StorageSafetyTest(TestCase):
         project = StoryProject("Empty")
         self.assertEqual(import_project(export_project(project)[1]), project)
 
-    def test_version_one_archives_remain_readable_and_new_saves_are_version_eleven(self):
+    def test_version_one_requires_conversion_and_new_saves_are_version_twelve(self):
         project = StoryProject.demo()
         output = BytesIO()
         with zipfile.ZipFile(BytesIO(export_project(project)[1])) as archive, zipfile.ZipFile(output, "w") as target:
@@ -175,11 +178,13 @@ class StorageSafetyTest(TestCase):
                 data = archive.read(name)
                 if name == "manifest.json":
                     manifest = json.loads(data)
-                    self.assertEqual(manifest["archive_version"], 11)
+                    self.assertEqual(manifest["archive_version"], 12)
                     manifest["archive_version"] = 1
                     data = json.dumps(manifest)
                 target.writestr(name, data)
-        self.assertEqual(import_project(output.getvalue()), project)
+        with self.assertRaisesRegex(ValueError, "convert_project"):
+            import_project(output.getvalue())
+        self.assertEqual(import_project(convert(output.getvalue())), project)
 
     def test_detached_comments_survive_roundtrip_and_prose_checkpoints(self):
         project = StoryProject.demo()
@@ -271,67 +276,6 @@ class DraftRepositoryTest(TestCase):
                 second.commit()
             self.assertEqual(repository.latest(original.project_id).project, first.get())
 
-    def test_legacy_migration_retains_latest_three_and_leaves_corrupt_sources(self):
-        with TemporaryDirectory() as directory:
-            root = Path(directory)
-            legacy = root / ".drafts"
-            legacy.mkdir()
-            project = StoryProject.demo()
-            for number in range(6):
-                project.scenes[0].text = str(number)
-                path = legacy / f"session-{number}.verwrity.zip"
-                path.write_bytes(export_project(project)[1])
-                modified = (number + 1) * 1_000_000_000
-                os.utime(path, ns=(modified, modified))
-            corrupt = legacy / "corrupt.verwrity.zip"
-            corrupt.write_bytes(b"broken")
-            repository = DraftRepository(root, "local-user")
-            repository.migrate_legacy(legacy)
-            self.assertEqual(list(legacy.glob("*.verwrity.zip")), [corrupt])
-            self.assertEqual([import_project((repository.directory(project.project_id) / name).read_bytes()).scenes[0].text
-                              for name in repository.NAMES], ["5", "4", "3"])
-            repository.migrate_legacy(legacy)
-            self.assertEqual(repository.latest(project.project_id).project.scenes[0].text, "5")
-
-    def test_legacy_session_resolution_is_bounded_to_a_uuid_filename(self):
-        with TemporaryDirectory() as directory:
-            legacy = Path(directory)
-            session_id = uuid4().hex
-            project = StoryProject.demo()
-            (legacy / f"{session_id}.verwrity.zip").write_bytes(export_project(project)[1])
-            self.assertEqual(DraftRepository.legacy_project_id(legacy, session_id), project.project_id)
-            self.assertIsNone(DraftRepository.legacy_project_id(legacy, "../outside"))
-
-    def test_failed_migration_keeps_legacy_sources_until_all_selected_snapshots_are_verified(self):
-        with TemporaryDirectory() as directory:
-            root = Path(directory)
-            legacy = root / ".drafts"
-            legacy.mkdir()
-            project = StoryProject.demo()
-            originals = {}
-            for number in range(4):
-                project.scenes[0].text = str(number)
-                path = legacy / f"session-{number}.verwrity.zip"
-                originals[path] = export_project(project)[1]
-                path.write_bytes(originals[path])
-                modified = (number + 1) * 1_000_000_000
-                os.utime(path, ns=(modified, modified))
-            repository = DraftRepository(root, "local-user")
-            from verwrity.project.files import atomic_write
-
-            def fail_current(path, data):
-                if path.name == "current.verwrity.zip":
-                    raise OSError("disk full")
-                atomic_write(path, data)
-
-            with patch("verwrity.project.drafts.atomic_write", side_effect=fail_current):
-                with self.assertRaises(OSError):
-                    repository.migrate_legacy(legacy)
-            self.assertEqual({path: path.read_bytes() for path in legacy.glob("*.verwrity.zip")}, originals)
-            repository.migrate_legacy(legacy)
-            self.assertEqual(repository.latest(project.project_id).project.scenes[0].text, "3")
-            self.assertEqual(list(legacy.glob("*.verwrity.zip")), [])
-
     def test_failed_rotation_preserves_current_snapshot_and_stale_generation(self):
         with TemporaryDirectory() as directory:
             repository = DraftRepository(Path(directory), "alice")
@@ -351,7 +295,9 @@ class DraftRepositoryTest(TestCase):
         with TemporaryDirectory() as directory:
             project = StoryProject.demo()
             project.scenes[0].text = "Old"
-            store = ProjectStore(project, Path(directory) / "draft.verwrity.zip")
+            drafts = DraftRepository(Path(directory), "alice")
+            store = ProjectStore(project, drafts=drafts)
+            path = drafts.directory(project.project_id) / drafts.NAMES[0]
             entered, release, done = Event(), Event(), Event()
             errors = []
             original_export = export_project
@@ -371,7 +317,7 @@ class DraftRepositoryTest(TestCase):
                 finally:
                     done.set()
 
-            with patch("verwrity.project.store.export_project", side_effect=slow_export):
+            with patch("verwrity.project.drafts.export_project", side_effect=slow_export):
                 first = Thread(target=commit)
                 first.start()
                 self.assertTrue(entered.wait(5))
@@ -383,7 +329,7 @@ class DraftRepositoryTest(TestCase):
                 second.join(5)
             self.assertFalse(first.is_alive() or second.is_alive())
             self.assertEqual(errors, [])
-            self.assertEqual(import_project(store._persist_path.read_bytes()).scenes[0].text, "New")
+            self.assertEqual(import_project(path.read_bytes()).scenes[0].text, "New")
 
 
 class StorageRoutesTest(TestCase):

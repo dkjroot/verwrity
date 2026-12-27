@@ -1,10 +1,45 @@
 "use strict";
 
+import {recording} from "./writing-log.js";
+import {historyButton} from "./writing-history.js";
+
 const controls = document.querySelector("[data-scene-revision-controls]");
 const editor = window.verwrityEditor;
 
 if (controls && editor) {
   const sceneId = controls.dataset.sceneId;
+  const project = document.querySelector("[data-workspace]").dataset.projectId;
+  const root = document.querySelector("[data-rich-editor]");
+  const history = recording(project + "/scene/" + sceneId, editor.getText());
+  let source;
+  for (const name of ["paste", "cut", "drop"]) {
+    root.addEventListener(name, () => {
+      source = {paste:"Paste", cut:"Cut", drop:"Drop"}[name];
+      setTimeout(() => { source = null; }, 0);
+    }, true);
+  }
+  root.addEventListener("copy", () => { if (!previewing()) history.note("Copy"); });
+  window.addEventListener("verwrity-editor-change", event => {
+    if (!previewing()) history.edit(event.detail?.text ?? editor.getText(), source || event.detail?.origin || "Edit");
+    source = null;
+  });
+  const historyControl=historyButton({
+    log:history, indicator:document.querySelector("[data-history-indicator]"),
+    title:()=>document.querySelector("[data-manuscript-scene-title]").textContent,
+    read:editor.getText, selection:editor.getSelectedRange,
+    blocked:()=>previewing() || !editor.isEditable(),
+    replace:({start,end,quote},value)=>{
+      if (Array.from(editor.getText()).slice(start,end).join("")!==quote) return false;
+      if (!editor.selectSourceRange(start,end) || editor.getSelectedRange()?.quote!==quote) return false;
+      // Use the editor's captured ProseMirror selection. The DOM selection may
+      // still belong to the modal, even after focus returns to the editor.
+      const target=editor.captureClipboardTarget(0,0);
+      source="Passage recovered";
+      try { return target.paste(value); }
+      finally { source=null; }
+    },
+  });
+  controls.querySelector(".editor-menu-content").append(historyControl);
   const revisionSelect = controls.querySelector("[data-scene-revision-select]");
   const recordButton = controls.querySelector("[data-record-scene-revision]");
   const restoreButton = controls.querySelector("[data-restore-scene-revision]");
@@ -23,8 +58,23 @@ if (controls && editor) {
   const nextNumber = () => revisions.reduce((maximum, revision) => Math.max(maximum, revision.number), 0) + 1;
   const labelFor = (id) => id === "head" ? `Head · draft ${nextNumber()}` : `Revision ${byId(id)?.number ?? "?"}`;
   const previewing = () => selectedVersion !== "head";
+  // Keep the insertion point when focus moves into the source reader.
+  window.verwrityCaptureScene=()=>{
+    if (previewing() || !editor.isEditable()) return null;
+    const citation=editor.captureDictationTarget();
+    const sections=editor.captureDictationTarget({separateLines:true});
+    if (!citation || !sections) return null;
+    return {id:sceneId,title:document.querySelector("[data-manuscript-scene-title]").textContent,
+      insert(value,outline){
+        if (previewing()) return false;
+        source=outline?"Outline appended":"Citation or source";
+        try { return (outline?sections:citation).insert(value); }
+        finally { source=null; }
+      }};
+  };
 
   function updatePreviewState() {
+    historyControl.hidden = previewing();
     restoreButton.hidden = !previewing();
     recordButton.disabled = previewing();
     controls.closest(".manuscript")?.classList.toggle("is-revision-preview", previewing());
@@ -148,6 +198,7 @@ if (controls && editor) {
       selectedVersion = "head";
       editor.setText(headText, headComments, true, headDialogue);
       refreshSelectors();
+      history.edit(editor.getText(),"Saved revision restored");
     } catch (error) {
       await window.verwrityDialog?.alert(error.message || "Could not restore this revision");
     } finally {

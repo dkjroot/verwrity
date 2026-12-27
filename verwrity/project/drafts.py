@@ -1,6 +1,5 @@
 """User/project recovery snapshots, independent of browser session lifetime."""
 
-import os
 from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
@@ -39,6 +38,10 @@ class DraftRepository:
 
     def directory(self, project_id: UUID) -> Path:
         return self.root / str(UUID(str(project_id)))
+
+    def has_snapshots(self, project_id: UUID) -> bool:
+        directory = self.directory(project_id)
+        return any((directory / name).exists() for name in self.NAMES)
 
     def generation(self, project_id: UUID) -> str | None:
         current = self.directory(project_id) / self.NAMES[0]
@@ -116,54 +119,3 @@ class DraftRepository:
         # Write current last, so interruption leaves a readable fallback.
         atomic_write(current, data)
         return sha256(data).hexdigest()
-
-    def migrate_legacy(self, legacy_root: Path) -> None:
-        """Migrate known local-user session drafts, retaining three per project.
-
-        Unknown/corrupt files remain untouched for manual recovery. Callers
-        must establish ownership; old global files contain no user identity.
-        """
-        with PROJECT_LOCK:
-            self._migrate_legacy(legacy_root)
-
-    @staticmethod
-    def legacy_project_id(legacy_root: Path, session_id: str) -> UUID | None:
-        """Resolve an existing local session before its legacy file is migrated."""
-        try:
-            identity = UUID(session_id).hex
-        except (ValueError, TypeError, AttributeError):
-            return None
-        try:
-            return import_project((legacy_root / f"{identity}.verwrity.zip").read_bytes()).project_id
-        except (OSError, ValueError):
-            return None
-
-    def _migrate_legacy(self, legacy_root: Path) -> None:
-        groups = {}
-        legacy_paths = legacy_root.glob("*.verwrity.zip")
-        for path in legacy_paths:
-            try:
-                data = path.read_bytes()
-                project = import_project(data)
-                groups.setdefault(project.project_id, []).append((path.stat().st_mtime_ns, path, data))
-            except (OSError, ValueError):
-                continue
-        for project_id, entries in groups.items():
-            directory = self.directory(project_id)
-            candidates = list(entries)
-            for name in self.NAMES:
-                path = directory / name
-                try:
-                    data = path.read_bytes()
-                    if import_project(data).project_id == project_id:
-                        candidates.append((path.stat().st_mtime_ns, path, data))
-                except (OSError, ValueError):
-                    continue
-            newest = sorted(candidates, key=lambda entry: entry[0], reverse=True)[:3]
-            for name, (modified, _, data) in reversed(list(zip(self.NAMES, newest))):
-                destination = directory / name
-                atomic_write(destination, data)
-                import_project(destination.read_bytes())
-                os.utime(destination, ns=(modified, modified))
-            for _, source, _ in entries:
-                source.unlink()

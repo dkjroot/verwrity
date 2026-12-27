@@ -3,7 +3,10 @@ const storyboardPage = document.querySelector(".storyboard-page");
 
 if (storyboardPage) {
   let typewriterMode = false;
-  try { typewriterMode = JSON.parse(window.localStorage.getItem("verwrity-workspace-layout-v1") || "{}").typewriterMode === true; } catch (_) { /* Focus preferences are optional. */ }
+  try {
+    const layout = JSON.parse(window.localStorage.getItem("verwrity-workspace-layout-v1") || "{}");
+    typewriterMode = layout.focusMode === "focus" && layout.caretLocked === true;
+  } catch (_) { /* Focus preferences are optional. */ }
   if (typewriterMode) {
     storyboardPage.dataset.typewriterMode = "true";
     storyboardPage.querySelectorAll('input[name^="scene_title_"]').forEach((input) => { input.readOnly = true; });

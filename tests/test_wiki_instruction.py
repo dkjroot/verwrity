@@ -14,6 +14,7 @@ from verwrity.analysis.wiki_instruction import prepare_instruction, accept_repla
 from verwrity.domain.story import StoryProject, WikiPage
 from verwrity.domain.wiki_provenance import set_ai_maintenance, read_annotations, human_edit_annotations
 from verwrity.project.archive import export_project, import_project
+from verwrity.project.drafts import DraftRepository
 from verwrity.project.store import ProjectStore
 from tests import test_wiki_ai
 
@@ -55,9 +56,9 @@ class WikiInstructionTest(unittest.TestCase):
         self.project.wiki_pages = [accepted]
         self.assertEqual(import_project(export_project(self.project)[1]), self.project)
         with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "draft.zip"
-            ProjectStore(self.project, persist_path=path).commit()
-            self.assertEqual(ProjectStore(persist_path=path).get(), self.project)
+            drafts = DraftRepository(Path(directory), "author")
+            ProjectStore(self.project, drafts=drafts).commit()
+            self.assertEqual(ProjectStore(self.project, drafts=drafts).get(), self.project)
 
     def test_protection_can_be_reclaimed_without_changing_prose(self):
         updated = self.run_instruction(self.response())

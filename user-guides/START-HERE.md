@@ -6,7 +6,11 @@ For more detail about a particular tool, use the [feature reference](REFERENCE.m
 
 ## 1. Open your writing space
 
-If Verwrity has already been installed, Windows users can double-click **run.cmd**. Leave the server window running while you write. Open [Verwrity on this computer](http://127.0.0.1:8000) in your browser. If you aren't a computer person, maybe ask whoever helps with your computer to follow [the installation instructions](../README.md#run-locally). You only need that setup once, and then you can just run the run.cmd.
+If Verwrity has already been installed, double-click **run.cmd** on Windows or **run.command** on a Mac. Leave the server window running while you write. Open [Verwrity on this computer](http://127.0.0.1:8000) in your browser. If you aren't a computer person, maybe ask whoever helps with your computer to follow [the installation instructions](../README.md#run-locally). You only need that setup once.
+
+If the window asks about older projects, type **Y** and press Enter to back them up and upgrade them. You'll see where Verwrity's put the originals. You can also type **N** to leave them for another day or **Q** to quit.
+
+Got a backup somewhere else? Choose **Open a project ZIP from elsewhere** and click **Import**. If it's an older version, Verwrity will offer to [upgrade and open a copy](REFERENCE.md#opening-an-older-project). Your original ZIP stays as it is.
 
 In **Open a project**, choose **New project**, give your project a name, and confirm. Verwrity creates a named project and **Scene 1**. Any time you come back to Verwrity, you can **Open** your saved project. 
 

@@ -10,7 +10,7 @@ from verwrity.domain.chapters import Chapter
 from verwrity.domain.fingal_studio import FingalChapter, FingalStudio, checked_text
 from verwrity.domain.story import Scene, StoryProject
 from verwrity.project.manuscript_readers import (
-    MAX_ARCHIVE_EXPANDED, MAX_ARCHIVE_MEMBERS, manuscript_package, read_docx, read_epub, read_odt,
+    manuscript_package, read_docx, read_epub, read_odt,
 )
 
 

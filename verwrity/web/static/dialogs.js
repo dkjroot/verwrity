@@ -8,6 +8,7 @@ if (appDialog) {
   const inputLabel = appDialog.querySelector("[data-app-dialog-input-label]");
   const input = appDialog.querySelector("[data-app-dialog-input]");
   const cancel = appDialog.querySelector("[data-app-dialog-cancel]");
+  const alternative = appDialog.querySelector("[data-app-dialog-alternative]");
   const accept = appDialog.querySelector("[data-app-dialog-accept]");
   // Build the optional control here so cached older dialog templates work too.
   const checkboxLabel = document.createElement("label");
@@ -42,6 +43,8 @@ if (appDialog) {
     checkboxDescription.textContent = active.options.checkbox?.description || "";
     checkboxDescription.hidden = !wantsCheckbox || !checkboxDescription.textContent;
     cancel.hidden = active.kind === "alert";
+    alternative.hidden = !active.options.alternativeLabel;
+    alternative.textContent = active.options.alternativeLabel || "";
     accept.textContent = active.options.acceptLabel || (active.kind === "alert" ? "OK" : "Continue");
     appDialog.showModal();
     (wantsInput ? input : accept).focus();
@@ -75,6 +78,7 @@ if (appDialog) {
     finish(true);
   });
   cancel.addEventListener("click", () => finish(false));
+  alternative.addEventListener("click", () => finish("alternative"));
   appDialog.querySelector("[data-app-dialog-close]").addEventListener("click", () => finish(false));
   appDialog.addEventListener("cancel", (event) => {
     event.preventDefault();
@@ -83,6 +87,7 @@ if (appDialog) {
 
   window.verwrityDialog = {
     alert: (messageText, options) => request("alert", messageText, options),
+    choose: (messageText, options) => request("choose", messageText, options),
     confirm: (messageText, options) => request("confirm", messageText, options),
     confirmWithCheckbox: (messageText, options) => request("confirm-checkbox", messageText, options),
     prompt: (messageText, options) => request("prompt", messageText, options),

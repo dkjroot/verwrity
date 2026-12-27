@@ -23,15 +23,7 @@ from verwrity.domain.planning import planning_base
 
 
 def draft_repository() -> DraftRepository:
-    repository = DraftRepository(Path(current_app.config["PROJECT_DRAFT_ROOT"]), current_app.config["USER_ID"])
-    # The pre-authentication layout belonged exclusively to local-user.
-    # Never assign those unscoped files to a newly introduced account.
-    if (current_app.config["USER_ID"] == "local-user"
-            and Path(current_app.config["PROJECT_DRAFT_ROOT"]) == Path("user_files")
-            and not current_app.config.get("LEGACY_DRAFTS_CHECKED")):
-        repository.migrate_legacy(Path("user_files") / ".drafts")
-        current_app.config["LEGACY_DRAFTS_CHECKED"] = True
-    return repository
+    return DraftRepository(Path(current_app.config["PROJECT_DRAFT_ROOT"]), current_app.config["USER_ID"])
 
 
 def active_store() -> ProjectStore:
@@ -41,11 +33,6 @@ def active_store() -> ProjectStore:
         key = (current_app.config["USER_ID"], session_id)
         stores = current_app.config["PROJECT_STORES"]
         if key not in stores:
-            if (not session.get("project_id") and current_app.config["USER_ID"] == "local-user"
-                    and Path(current_app.config["PROJECT_DRAFT_ROOT"]) == Path("user_files")):
-                legacy_id = DraftRepository.legacy_project_id(Path("user_files") / ".drafts", session_id)
-                if legacy_id:
-                    session["project_id"] = str(legacy_id)
             repository = draft_repository()
             project = deepcopy(current_app.config["INITIAL_PROJECT"])
             selected = session.get("project_id")
@@ -76,8 +63,8 @@ def workspace_context() -> dict[str, object]:
     store = active_store()
     project = store.get()
     recovery = None
+    named = library.find_project_id(current_app.config["USER_ID"], project.project_id)
     if store.recovered_from_disk:
-        named = library.find_project_id(current_app.config["USER_ID"], project.project_id)
         if named is not None and named[1] == project:
             store.acknowledge_recovery()
             session["has_chosen_project"] = True
@@ -99,7 +86,6 @@ def workspace_context() -> dict[str, object]:
             session["active_scene_id"] = str(selected.id)
     definitions = current_app.extensions["text_analyses"].load(current_app.config["USER_ID"])
     show_start = not recovery and not session.get("has_chosen_project", False)
-    named = library.find_project_id(current_app.config["USER_ID"], project.project_id)
     return {
         "manuscript_tasks": MANUSCRIPT_TASKS,
         "scene_metadata_fields": METADATA_FIELDS,

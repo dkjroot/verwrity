@@ -2,21 +2,15 @@
 
 from copy import deepcopy
 from dataclasses import fields
-from pathlib import Path
-import logging
 
 from verwrity.domain.story import StoryProject
-from verwrity.project.archive import export_project, import_project
 from verwrity.project.drafts import DraftRepository
-from verwrity.project.files import PROJECT_LOCK, atomic_write
-
-logger = logging.getLogger(__name__)
+from verwrity.project.files import PROJECT_LOCK
 
 
 class ProjectStore:
-    def __init__(self, project: StoryProject | None = None, persist_path: Path | None = None,
+    def __init__(self, project: StoryProject | None = None, *,
                  drafts: DraftRepository | None = None, recover: bool = True) -> None:
-        self._persist_path = persist_path
         self.drafts = drafts
         self._project = project or StoryProject.demo()
         self.recovered_from_disk = False
@@ -26,12 +20,6 @@ class ProjectStore:
             if latest:
                 self._project = latest.project
                 self.recovered_from_disk = True
-        elif persist_path and persist_path.exists():
-            try:
-                self._project = import_project(persist_path.read_bytes())
-                self.recovered_from_disk = True
-            except (OSError, ValueError) as error:
-                logger.warning("Project recovery: draft could not be loaded (%s); using fallback", type(error).__name__)
 
     def get(self) -> StoryProject:
         return self._project
@@ -61,9 +49,12 @@ class ProjectStore:
             by_id = {scene.id: scene for scene in self._project.scenes}
             scenes = []
             for source in snapshot.scenes:
-                target = by_id.get(source.id, deepcopy(source))
-                for item in fields(source):
-                    setattr(target, item.name, deepcopy(getattr(source, item.name)))
+                target = by_id.get(source.id)
+                if target is None:
+                    target = deepcopy(source)
+                else:
+                    for item in fields(source):
+                        setattr(target, item.name, deepcopy(getattr(source, item.name)))
                 scenes.append(target)
             for item in fields(snapshot):
                 setattr(self._project, item.name, scenes if item.name == "scenes" else deepcopy(getattr(snapshot, item.name)))
@@ -84,6 +75,3 @@ class ProjectStore:
         with PROJECT_LOCK:
             if self.drafts:
                 self.generation = self.drafts.save(deepcopy(self._project), self.generation)
-            elif self._persist_path is not None:
-                _, data = export_project(deepcopy(self._project))
-                atomic_write(self._persist_path, data)

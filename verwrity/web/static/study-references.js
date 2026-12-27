@@ -1,5 +1,5 @@
-import {ui, panel, group, node, btn, field, choice, id, go, status, jumps} from "./study-ui.js";
-import {data, api, changed, details, byId} from "./study-data.js";
+import {ui, panel, group, node, btn, field, choice, id, go, jumps} from "./study-ui.js";
+import {data, api, changed, details} from "./study-data.js";
 import {libraryActions, metadata} from "./study-library.js";
 import {reference, resolve, label, citations, searchEvidence, writingTools} from "./study-write.js";
 
@@ -63,7 +63,7 @@ function exchange(){
     })));
 }
 libraryActions.push(()=>btn("Exchange references",exchange));
-const styles=[["apa","APA"],["harvard-anglia-ruskin-university","Harvard · Anglia Ruskin"],
+export const styles=[["apa","APA"],["harvard-anglia-ruskin-university","Harvard · Anglia Ruskin"],
   ["modern-language-association","MLA"],["chicago-fullnote-bibliography","Chicago · full notes"]];
 function settings(e){
   const style=field("Installed CSL style ID",e.style||"apa");

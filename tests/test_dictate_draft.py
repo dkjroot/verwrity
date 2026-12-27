@@ -33,7 +33,7 @@ class CleanupTest(unittest.TestCase):
         self.assertEqual(text, "😀 i met elrin\nthen left")
 
     def test_voice_transcription_prompt_and_reviewable_mishearing_repair(self):
-        prompt = cleanup_prompt("I herd him", "", [])
+        prompt = cleanup_prompt("I herd him", [])
         self.assertIn("VOICE TRANSCRIPTION", prompt)
         self.assertIn("most plausible interpretation", prompt)
         self.assertIn("missing opening", prompt)
@@ -231,10 +231,9 @@ class CleanupTest(unittest.TestCase):
                 self.assertEqual(result["outcome"], "no_notes")
 
     def test_empty_speech_and_scope_limits(self):
-        for text, previous, terms in [("", "", []), ("a" * 20001, "", []), ("speech", "x" * 2001, []), ("speech", "", ["x"] * 1501)]:
-            with self.assertRaises(ValueError): cleanup_prompt(text, previous, terms)
-        prompt = cleanup_prompt("raw", "neighbour", ["Elryn"])
-        self.assertNotIn("neighbour", prompt)
+        for text, terms in [("", []), ("a" * 20001, []), ("speech", ["x"] * 1501)]:
+            with self.assertRaises(ValueError): cleanup_prompt(text, terms)
+        prompt = cleanup_prompt("raw", ["Elryn"])
         self.assertNotIn("previous_context", prompt)
         self.assertNotIn("manuscript", prompt)
 

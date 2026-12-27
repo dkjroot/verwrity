@@ -174,6 +174,16 @@ class AIModelsTest(unittest.TestCase):
         self.store = next(iter(self.app.config["PROJECT_STORES"].values()))
         self.scene = self.store.get().scenes[0]
 
+    def test_unscoped_keys_and_old_global_speech_consent_are_ignored(self):
+        settings = self.app.extensions["ai_settings"]
+        path = settings._path("local-user")
+        path.parent.mkdir(exist_ok=True)
+        path.write_text(json.dumps({"llm": {"token": "unscoped"},
+                                    "tts": {"provider": "remote", "remote_consent": True}}))
+        loaded = settings.load("local-user")
+        self.assertEqual(loaded["llm"]["token"], "")
+        self.assertFalse(loaded["tts"]["remote_consent"])
+
     def test_llm_settings_are_private_and_preserve_tts_settings(self):
         settings = self.app.extensions["ai_settings"]
         registry = self.app.extensions["llm_registry"]

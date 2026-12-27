@@ -17,11 +17,13 @@ from verwrity.domain.scene_metadata import SceneMetadata
 from verwrity.domain.story import Scene, StoryProject, ManuscriptComment, WikiPage, StoryboardColumn
 from verwrity.analysis.dialogue import fingerprint, parse_extraction, parse_evaluation
 from verwrity.analysis.text import TENSE_CHECKER, analyze_scene
+from scripts.convert_project import convert
 from verwrity.project.archive import export_project, import_project
 from verwrity.project.files import PROJECT_LOCK
 from verwrity.project.library import ProjectLibrary
 from verwrity.project.preferences import UserPreferences
 from verwrity.project.text_analysis import UserTextAnalyses
+from verwrity.project.drafts import DraftRepository
 from verwrity.project.store import ProjectStore
 from verwrity.ai.settings import UserAISettings
 from verwrity.ai.llm import LLMRegistry
@@ -54,7 +56,7 @@ class DialogueDomainTests(TestCase):
                     for record in records: record.pop("dialogue")
                     value = json.dumps(records)
                 target.writestr(name, value)
-        self.assertEqual(import_project(output.getvalue()), project)
+        self.assertEqual(import_project(convert(output.getvalue())), project)
         scene.dialogue = [DialogueAttribution(uuid4(), uuid4(), 2, 10, "“Hello.”", "“Hello.”")]
         with self.assertRaises(ValueError): export_project(project)
 
@@ -92,9 +94,9 @@ class DialogueDomainTests(TestCase):
         self.assertEqual([event.kind for event in project.scene_changes], ["split", "join"])
         self.assertEqual(import_project(export_project(project)[1]), project)
         with TemporaryDirectory() as directory:
-            path = Path(directory) / "recovery.zip"
-            store = ProjectStore(project, path); store.commit()
-            self.assertEqual(ProjectStore(persist_path=path).get(), project)
+            drafts = DraftRepository(Path(directory), "author")
+            store = ProjectStore(project, drafts=drafts); store.commit()
+            self.assertEqual(ProjectStore(project, drafts=drafts).get(), project)
 
     def test_crossing_anchors_detach_and_do_not_guess_repeated_quotes(self):
         project, scene, _, speaker = sample()

@@ -1,4 +1,4 @@
-import {ui,main,btn,node,go,group,heading,panel,field,choice,id,closeSide,leave,jumps} from "./study-ui.js";
+import {ui,main,btn,node,go,heading,panel,field,id,jumps} from "./study-ui.js";
 import {data,changed,byId,details} from "./study-data.js";
 import {todayRows,todayTools,assessments,course} from "./study-course.js";
 import {allocate,day,offset} from "./study-dates.js";

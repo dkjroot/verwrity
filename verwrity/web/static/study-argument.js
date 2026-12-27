@@ -1,6 +1,6 @@
 import {main,ui,group,btn,node,id,go,panel,field,heading,choice} from "./study-ui.js";
 import {data,edit,changed,byId,details} from "./study-data.js";
-import {briefFields,writingTools,searchEvidence,token,reference,label,visit} from "./study-write.js";
+import {briefFields,writingTools,searchEvidence,reference,label,visit,essayHistory} from "./study-write.js";
 import {placeConcept} from "./plan-map.js";
 
 briefFields.push(["task","Task words"],["terms","Key terms"],["assumptions","Assumptions","area"],
@@ -10,14 +10,16 @@ const fields=[["title","Claim"],["budget","Word budget","number"],["objection","
   ["response","Response","area"],["limit","Qualification"],["role","Role (e.g. conclusion)"]];
 const relations=["supports","challenges","depends on","qualifies","contradicts"];
 
-function outline(e){
+function outline(e,scene){
   const plan=byId(boards().list(),e.board);
   const items=plan?.items||[], links=plan?.links||[];
   const info=e.claims||{};
-  const again=()=>outline(e);
+  const again=()=>outline(e,scene);
+  const title=scene?scene.title:e.title;
   function mutate(fn){
     e.board||=id();
-    boards().edit(e.board,"Argument · "+e.title,fn);
+    boards().edit(e.board,"Argument · "+title,fn);
+    if (scene && !data.arguments.includes(e)) data.arguments.push(e);
     changed();again();
   }
   function claim(item,split=false){
@@ -61,16 +63,21 @@ function outline(e){
       const n=info[c.id]||{};
       return ["## "+c.title,...(n.keys||[]).map(key=>"[@"+key+"]"),n.objection,n.response,n.limit].filter(Boolean).join("\n");
     }).join("\n\n");
-    const value=field("Sections to append",text,"area");
+    const value=field(scene?"Sections to insert":"Sections to append",text,"area");
+    if (scene) return panel("Preview sections",value,
+      btn("Insert in scene",()=>ui.insertScene(value.lastChild.value,true)));
     panel("Preview sections",value,btn("Append to draft",()=>{
-      e.text+=[e.text?"\n\n":"",value.lastChild.value].join("");changed();go("Write",e.id);
+      const history=essayHistory(e);
+      e.text+=[e.text?"\n\n":"",value.lastChild.value].join("");
+      history.edit(e.text,"Outline appended");
+      changed();go("Write",e.id);
     }));
   }
-  main.replaceChildren(heading(e.title,btn("Return to draft",()=>go("Write",e.id))),
+  main.replaceChildren(heading(title,scene?btn("Return to manuscript",()=>go("Manuscript")):btn("Return to draft",()=>go("Write",e.id))),
     node("p",e.question||""),node("p",e.answer||""),
     group(btn("+ Claim",()=>claim(),"primary"),btn("Argument map",()=>{
       if(!plan)mutate(()=>{});
-      boards().open(e.board,"map",()=>{if(ui.page==="Write")again();});
+      boards().open(e.board,"map",()=>{if(ui.page===(scene?"Manuscript":"Write"))again();});
     }),btn("Preview sections",preview)),
     node("p",items.reduce((s,c)=>s+Number(info[c.id]?.budget||0),0)+" planned words · target "+(e.target||"unset")));
   const sources=new Set();
@@ -92,7 +99,7 @@ function outline(e){
     main.append(details((i+1)+". "+c.title+" · "+(n.budget||0)+" words"+(n.include===false?" · Alternative":""),
       row,node("p",[n.objection,n.response,n.limit].filter(Boolean).join("\n"),"prose"),
       ...links.filter(l=>l.source===c.id).map(l=>node("p",l.label+" → "+byId(items,l.target)?.title)),
-      ...keys.map(k=>group(btn(label(k),()=>visit(k,()=>go("Write",e.id,{outline:true})),"link"),
+      ...keys.map(k=>group(btn(label(k),()=>visit(k,()=>scene?go("Manuscript",true):go("Write",e.id,{outline:true})),"link"),
         btn("Detach",()=>{n.keys=keys.filter(x=>x!==k);changed();again();})))));
     if(concerns.length)main.append(node("small","Review · "+concerns.join(" · ")));
   });

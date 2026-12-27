@@ -216,7 +216,7 @@ async function replace(replaceAll) {
     window.verwrityEditor?.setText(result.active_text || "", result.active_comments || [], true, result.active_dialogue || []);
     window.verwrityUpdateSceneWordCounts?.(result.scene_word_counts);
     if (result.active_text !== previousText) {
-      window.dispatchEvent(new CustomEvent("verwrity-editor-change", { detail: { text: result.active_text } }));
+      window.dispatchEvent(new CustomEvent("verwrity-editor-change", { detail: { text: result.active_text, origin:"Find and replace" } }));
     }
     window.verwrityMarkProjectChanged?.();
     if (countOutput) countOutput.textContent = `${result.count} replacement${result.count === 1 ? "" : "s"}`;

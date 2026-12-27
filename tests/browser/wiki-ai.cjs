@@ -53,7 +53,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
     await page.request.post(`${url}/__browser_test__/reset`);
     await page.goto(url); await page.evaluate(() => document.querySelector("#start-dialog")?.close());
     await page.waitForFunction(() => !!window.verwrityEditor);
-    await page.locator(".ProseMirror").click(); await page.keyboard.press("Control+A");
+    await page.locator(".ProseMirror").click(); await page.keyboard.press("ControlOrMeta+A");
     await page.keyboard.type("Mara has blue eyes. Mara lives by the river.");
     assert.equal(await page.evaluate(() => window.verwritySaveActiveScene()), true);
     const settings = await page.request.post(`${url}/ai/models/llm`, { data: { standard: "openai_compatible",
@@ -217,7 +217,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
     const tools = page.locator('[data-wiki-page-editor]');
     await editor.evaluate(el => { el.focus(); el.setSelectionRange(el.value.length, el.value.length); });
     await page.keyboard.press('Enter');
-    await page.keyboard.press('Control+z');
+    await page.keyboard.press('ControlOrMeta+z');
     assert((await editor.inputValue()).endsWith('Updated AI paragraph.'), 'AI-end paragraph insertion retains native undo');
     await page.keyboard.press('Enter');
     await page.keyboard.insertText('My human ending.');
@@ -279,7 +279,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
     const allHumanId = new URL(page.url()).searchParams.get('wiki_page');
     await current.getByRole('button', { name: 'Edit page', exact: true }).click();
     await editor.fill('Draft background.\n\nDraft appearance.');
-    await editor.focus(); await page.keyboard.press('Control+A');
+    await editor.focus(); await page.keyboard.press('ControlOrMeta+A');
     await tools.getByRole('button', { name: 'Mark as AI maintained', exact: true }).click();
     await tools.getByRole('button', { name: 'Save page', exact: true }).click();
     await page.waitForFunction(() => document.querySelectorAll('.wiki-page-body .wiki-ai-block').length === 2);
@@ -310,7 +310,9 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
     assert(!failureMessage.includes('Populated everything'), 'An LLM success claim never replaces validation results');
 
     const legacyArchive = await (await page.request.get(`${url}/__browser_test__/wiki_legacy_archive`)).body();
-    const imported = await page.request.post(`${url}/project/open`, { multipart: {
+    const imported = await page.request.post(`${url}/project/upgrade`, {
+      headers: {'X-Verwrity-Project-Id': await page.locator('[data-workspace]').getAttribute('data-project-id')},
+      multipart: { upgrade_version: '3',
       project_file: { name: 'legacy.verwrity.zip', mimeType: 'application/zip', buffer: legacyArchive } } });
     assert.equal(imported.status(), 200);
     await page.goto(url);

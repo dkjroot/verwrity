@@ -1,6 +1,6 @@
-import {ui,main,group,heading,btn,id,project,node,go,field,panel,closeSide,status} from "./study-ui.js";
+import {ui,main,group,heading,btn,id,project,node,go,panel,closeSide,status} from "./study-ui.js";
 import {data,changed,edit,details,flush} from "./study-data.js";
-import {writingTools,resolve,citations,rendered,visit} from "./study-write.js";
+import {writingTools,resolve,citations,rendered,visit,essayHistory} from "./study-write.js";
 import {parts,format,saveFile} from "./study-references.js";
 import {askTutor,answerView} from "./study-tutor.js";
 
@@ -110,14 +110,17 @@ async function review(e,editor){
   const critique=async()=>{
     const reply=await askTutor("Review","Ask questions about this brief, criteria and draft. No grade. Quote the passage.",
       [e.question,e.rubric,...(e.criteria||[]).map(c=>c.title+" "+c.description),body()].join("\n"),host);
-    if(reply)host.replaceChildren(answerView(reply));
+    if(reply){
+      essayHistory(e).note("Tutor review received");
+      host.replaceChildren(answerView(reply));
+    }
   };
   const history=e.submissions||[];
   main.replaceChildren(heading("Review submission",btn("Return to draft",()=>focus(0))),
     node("p",words(plain)+" words including quotes · "+words(plain.replace(/[“"][^”"]+[”"]/g,""))+
       " excluding quotes · "+words(result.footnotes.join(" "))+" in notes. References excluded."),
     audit(e,result,focus),details("Before handing in",node("p","Check title, names, candidate number, permitted assistance, captions and page breaks. Use ## for headings. Print places notes at the end. Switch off browser headers and footers."),
-      ...(ui.checklist?.()||[]),btn("Ask for review questions",critique),host),
+      ...(ui.checklist?.()||[]),...(!ui.research?[btn("Ask for review questions",critique)]:[]),host),
     group(btn("Word document",async()=>{
       const response=await fetch("/study/submission",{method:"POST",headers:{"Content-Type":"application/json","X-Verwrity-Project-Id":project},body:JSON.stringify(payload)});
       if(!response.ok)throw Error("Could not write DOCX. Check the local installation.");

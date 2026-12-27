@@ -31,36 +31,22 @@ if (workspace) {
   let widths = { normal: {}, focus: {} };
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(storageKey)) || {}; } catch (_) { /* Optional preference. */ }
-  const wasTypewriter = saved.focusMode === "typewriter" || saved.typewriterMode === true;
-  let focusMode = saved.focusMode === "focus" || wasTypewriter ? "focus" : "normal";
-  let caretLocked = saved.caretLocked ?? (wasTypewriter || saved.preferredFocus === "typewriter");
+  let focusMode = saved.focusMode === "focus" ? "focus" : "normal";
+  let caretLocked = saved.caretLocked === true;
 
   for (const [mode, layout] of Object.entries(layouts)) {
     for (const name of panelNames) {
-      const width = saved.widths?.[mode]?.[name] ?? saved[name + "Width"];
+      const width = saved.widths?.[mode]?.[name];
       if (Number.isFinite(width)) widths[mode][name] = width;
     }
-    if (saved.layouts) {
-      for (const key of Object.keys(layout)) {
-        const value = saved.layouts[mode]?.[key];
-        if (typeof value === "boolean") layout[key] = value;
-      }
-    } else {
-      // Older layouts stored *hidden* flags. Keep per-mode sidebars, but retire
-      // the shared hidden bars and maximisation flag that leaked across modes.
-      const previous = mode === "focus" && caretLocked ? "typewriter" : mode;
-      const legacy = saved[previous + "Panels"] || (mode === focusMode ? saved : {});
-      for (const name of panelNames) {
-        if (typeof legacy[name] === "boolean") layout[name] = !legacy[name];
-      }
+    for (const key of Object.keys(layout)) {
+      const value = saved.layouts?.[mode]?.[key];
+      if (typeof value === "boolean") layout[key] = value;
     }
   }
 
   function persist() {
-    const state = {
-      layouts, widths, focusMode, caretLocked,
-      typewriterMode: focusMode === "focus" && caretLocked, // Also read by the storyboard page.
-    };
+    const state = { layouts, widths, focusMode, caretLocked };
     try { localStorage.setItem(storageKey, JSON.stringify(state)); } catch (_) { /* Optional preference. */ }
   }
 

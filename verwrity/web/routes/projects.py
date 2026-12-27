@@ -9,12 +9,16 @@ from flask import Blueprint, current_app, flash, jsonify, redirect, render_templ
 from verwrity.domain.story import Scene, StoryProject
 from verwrity.domain.dialogue import characters
 from verwrity.domain.project_features import ProjectFeatures
+from verwrity.project.archive import ARCHIVE_VERSION, ArchiveVersionError, archive_identity, import_project
+from verwrity.project.files import PROJECT_LOCK
 from verwrity.project.drafts import DraftConflict
 from verwrity.project.exercises import ExerciseShelf, exercise_scene
-from verwrity.project.archive import import_project
+from verwrity.web.services.project_upgrade import upgraded_copy
 from verwrity.web.routes.study import portable, root
+from verwrity.web.routes.writing_history import repository as writing_history
 from verwrity.domain.study import attachments
 from verwrity.project.sources import source_path
+from verwrity.project.writing_history import documents
 from verwrity.project.manuscript_import import MAX_IMPORT_BYTES, import_manuscript
 from verwrity.web.services.workspace import active_store, draft_repository, sync_active_scene, workspace_context
 
@@ -111,8 +115,25 @@ def duplicate_project():
     project = active_store().get()
     sync_active_scene(project)
     title = request.form.get("duplicate_title", "").strip() or f"Copy of {project.title}"
-    destination = current_app.config["PROJECT_LIBRARY"].duplicate(current_app.config["USER_ID"], deepcopy(project), title)
+    destination = current_app.config["PROJECT_LIBRARY"].duplicate(current_app.config["USER_ID"], project, title)
     flash(f"Project duplicated as {destination.name}.", "success")
+    return redirect(url_for("workspace.index"))
+
+
+def archive_error(exc):
+    if request.accept_mimetypes.best == "application/json":
+        if isinstance(exc, ArchiveVersionError) and 0 < exc.version < ARCHIVE_VERSION:
+            return jsonify(upgrade=exc.version, current=ARCHIVE_VERSION,
+                           url=url_for("projects.upgrade_project")), 409
+        return jsonify(error=str(exc)), 400
+    return render_template("workspace.html", **workspace_context(), error=str(exc)), 400
+
+
+def opened_project():
+    session.pop("recovered_project_needs_named_save", None)
+    session["has_chosen_project"] = True
+    if request.accept_mimetypes.best == "application/json":
+        return jsonify(redirect=url_for("workspace.index"))
     return redirect(url_for("workspace.index"))
 
 
@@ -122,13 +143,61 @@ def library_open_project():
     filename = request.form.get("project_filename", "")
     try:
         project = current_app.config["PROJECT_LIBRARY"].load(current_app.config["USER_ID"], filename)
+    except ArchiveVersionError as exc:
+        return archive_error(exc)
     except (ValueError, OSError) as error:
         current_app.logger.warning("Project: named archive could not be loaded (%s)", type(error).__name__)
+        if request.accept_mimetypes.best == "application/json":
+            return jsonify(error="Choose a readable project from the library."), 400
         return redirect(url_for("workspace.index"))
     active_store().open(project)
-    session.pop("recovered_project_needs_named_save", None)
-    session["has_chosen_project"] = True
-    return redirect(url_for("workspace.index"))
+    return opened_project()
+
+
+def open_independent_copy(project, histories, *, upgraded=False):
+    """Publish a new named project with its own drafts and private history."""
+    config = current_app.config
+    project.project_id = uuid4()
+    project.title = project.title + " - upgraded" if upgraded else "Copy of " + project.title
+    with writing_history(project.project_id).restoring(project, histories) as restored:
+        destination = config["PROJECT_LIBRARY"].save(config["USER_ID"], project)
+    active_store().open(project)
+    session["project_id"] = str(project.project_id)
+    session.pop("active_scene_id", None)
+    message = f"Saved as {destination.name}. The original is unchanged."
+    if restored:
+        message += " Private writing history was restored with recording paused."
+    flash(message, "success")
+    return opened_project()
+
+
+@project_blueprint.post("/project/upgrade")
+def upgrade_project():
+    """Open a new library copy. Never replace the backup's newer working draft."""
+    expected = request.headers.get("X-Verwrity-Project-Id")
+    store = active_store()
+    if expected != str(store.get().project_id):
+        raise DraftConflict("The active project changed. Choose the file again.")
+    library, user = current_app.config["PROJECT_LIBRARY"], current_app.config["USER_ID"]
+    try:
+        version = request.form.get("upgrade_version")
+        upload = request.files.get("project_file")
+        if upload is not None:
+            project, histories = upgraded_copy(upload.stream, version)
+        else:
+            path = library.project_path(user, request.form.get("project_filename", ""))
+            with path.open("rb") as source:
+                project, histories = upgraded_copy(source, version)
+        with PROJECT_LOCK:
+            if expected != str(store.get().project_id):
+                raise DraftConflict("The active project changed during conversion. Choose the file again.")
+            return open_independent_copy(project, histories, upgraded=True)
+    except DraftConflict:
+        raise
+    except ValueError as exc:
+        return jsonify(error=str(exc)), 400
+    except OSError:
+        return jsonify(error="Could not create the upgraded copy. Check free space and the library folder."), 503
 
 
 @project_blueprint.post("/project/recovery/open")
@@ -196,11 +265,25 @@ def save_project():
     sync_active_scene(project)
     project.title = request.form.get("project_title", "").strip() or "Untitled story"
     omit = request.form.get("omit") == "1"
+    if request.form.get("private_history") == "1":
+        if request.headers.get("X-Verwrity-Project-Id") != str(project.project_id):
+            raise DraftConflict("Reopen your project before backing up writing history.")
+        return portable(project, omit, histories=writing_history(project.project_id).backup(project))
     if request.accept_mimetypes.best == "application/json":
         if not omit and any(not source_path(root(), key).exists() for key in attachments(project.study)):
             raise ValueError("Relink missing sources or choose an export without source files.")
         return jsonify(url=url_for("study.download", identity=project.project_id, omit=int(omit)))
     return portable(project, omit)
+
+
+def known_project(identity):
+    config = current_app.config
+    user = config["USER_ID"]
+    return (any(owner == user and store.get().project_id == identity
+                for (owner, _), store in config["PROJECT_STORES"].items())
+            or draft_repository().has_snapshots(identity)
+            or writing_history(identity).path.exists()
+            or config["PROJECT_LIBRARY"].contains_project(user, identity))
 
 
 @project_blueprint.post("/project/open")
@@ -210,14 +293,43 @@ def open_project():
     if upload is None or not upload.filename:
         return redirect(url_for("workspace.index"))
     try:
-        project = import_project(upload.stream, originals=root())
+        # Check before installing attached papers, writing history or rotating drafts.
+        identity = archive_identity(upload.stream)
+        action = request.form.get("import_action", "")
+        active = active_store().get()
+        if action and (action not in {"copy", "history"}
+                       or request.form.get("backup_id") != str(identity)
+                       or request.headers.get("X-Verwrity-Project-Id") != str(active.project_id)):
+            raise DraftConflict("The project or backup changed. Choose the ZIP again.")
+        conflict = not action and known_project(identity)
+        histories = {}
+        project = import_project(upload.stream, originals=None if conflict or action == "history" else root(),
+                                 histories=histories)
+        if conflict:
+            return jsonify(conflict=True, backup_id=str(identity), title=project.title,
+                           history_only=bool(histories) and identity == active.project_id,
+                           error="This project already exists. Open the backup as a separate copy."), 409
+        if action == "copy":
+            return open_independent_copy(project, histories)
+        if action == "history":
+            if identity != active.project_id or not histories:
+                raise DraftConflict("Choose a private backup of the open project.")
+            available = documents(active) | {"activity"}
+            matching = {key: events for key, events in histories.items() if key in available}
+            with writing_history(identity).restoring(active, matching) as restored:
+                flash(f"Restored {restored} missing histories with recording paused. "
+                      "Your writing and existing histories are unchanged.", "success")
+            return jsonify(redirect=url_for("workspace.index"))
+        with writing_history(project.project_id).restoring(project, histories) as restored:
+            active_store().replace(project)
+        if histories:
+            flash(f"Restored {restored} private histories, paused. Existing histories were kept.", "success")
+    except DraftConflict:
+        raise
     except ValueError as exc:
         current_app.logger.warning("Project: imported archive rejected (%s)", type(exc).__name__)
-        return render_template("workspace.html", **workspace_context(), error=str(exc)), 400
-    active_store().replace(project)
-    session.pop("recovered_project_needs_named_save", None)
-    session["has_chosen_project"] = True
-    return redirect(url_for("workspace.index"))
+        return archive_error(exc)
+    return opened_project()
 
 
 @project_blueprint.post("/project/recovery/continue")

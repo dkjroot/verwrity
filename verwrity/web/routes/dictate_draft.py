@@ -11,7 +11,7 @@ from verwrity.ai.draft_audio import AudioImportError, IMPORT_PROTOCOL, prepare_a
 
 from verwrity.ai.dictate_draft import (CLEANUP_PROTOCOL, cleanup_prompt, configuration_hash, review_cleanup,
     vocabulary, vocabulary_prompt, validate_vocabulary)
-from verwrity.ai.llm import LLMConfigurationError, LLMRequestError, _is_loopback
+from verwrity.ai.llm import LLMConfigurationError, _is_loopback
 from verwrity.analysis.wiki import manuscript_hash
 from verwrity.project.files import PROJECT_LOCK
 from verwrity.web.services.workspace import active_store
@@ -112,7 +112,7 @@ def review(action):
                 project = deepcopy(project)
         if action == "cleanup":
             terms = vocabulary(data.get("terms", []))
-            prompt = cleanup_prompt(data.get("text"), data.get("previous", ""), terms)
+            prompt = cleanup_prompt(data.get("text"), terms)
         else:
             prompt, sources = vocabulary_prompt(project)
         # No project lock is held during a potentially long provider call.

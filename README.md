@@ -73,6 +73,8 @@ Please save often and keep backups. I try to keep old projects compatible, but w
 
 You need Python 3.11 or newer. Download or clone this repository, open a terminal in its folder, and install it using the commands for your system (below). You don't need a local AI model or any kind of paid API account just to write. And of course, Verwrity itself is totally free.  Remember, you own what you write - we make no claim on your writing, and Verwrity will never send your text over the internet without your permission. If you configure a remote AI API, that's the only time your text will leave your computer, and that is disabled by default.
 
+If you're updating Verwrity, start it in the usual way. If any of your projects or recovery copies need updating, you'll be asked whether you'd like to back them up and upgrade them. Press **Y** and Enter to do both. The window tells you where the originals are kept. If everything's already up to date, Verwrity just starts. See [opening an older project](user-guides/REFERENCE.md#opening-an-older-project) if you've got a ZIP elsewhere.
+
 ### Windows PowerShell
 
 Set up the environment once:
@@ -104,7 +106,7 @@ Start Verwrity again with `.\run.cmd` when you've finished. See [Setting up the 
 ```sh
 python3 -m venv venv
 venv/bin/python -m pip install -e .
-venv/bin/python -m verwrity.web.app
+venv/bin/python -m scripts.start
 ```
 
 On a Mac, after setting up the environment, you can double-click **run.command** in Finder to start Verwrity. It opens Terminal and starts in the project's folder. Open <http://127.0.0.1:8000> in your browser, and press Ctrl-C in Terminal when you want to stop the server.
@@ -123,7 +125,7 @@ For optional features, stop the server with **Ctrl+C** and run whichever command
 | Local OCR, including photo and video import | `venv/bin/python -m pip install -e '.[local-ocr]'` |
 | Importing photos and video for an online OCR service | `venv/bin/python -m pip install -e '.[ocr-import]'` |
 
-Start Verwrity again with `venv/bin/python -m verwrity.web.app` when you've finished. The CUDA options are for a supported NVIDIA setup on Windows or Linux; they aren't for a Mac's graphics processor. On WSL, you also need working NVIDIA GPU access from inside WSL.
+Start Verwrity again with `venv/bin/python -m scripts.start` when you've finished. The CUDA options are for a supported NVIDIA setup on Windows or Linux; they aren't for a Mac's graphics processor. On WSL, you also need working NVIDIA GPU access from inside WSL.
 
 ### Setting up the optional features
 

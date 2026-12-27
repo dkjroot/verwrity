@@ -43,7 +43,7 @@ class CartridgeTest(unittest.TestCase):
         archive = export_project(project)[1]
         self.assertEqual(import_project(archive), project)
         with ZipFile(BytesIO(archive)) as bundle:
-            self.assertEqual(json.loads(bundle.read("manifest.json"))["archive_version"], 11)
+            self.assertEqual(json.loads(bundle.read("manifest.json"))["archive_version"], 12)
             self.assertIn("fingal_studio.json", bundle.namelist())
         files = build_cartridge_files(project)
         opening = json.loads(files["opening.json"])

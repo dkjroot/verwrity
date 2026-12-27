@@ -13,7 +13,7 @@ import json
 import re
 import zipfile
 import zlib
-from uuid import UUID, uuid4
+from uuid import UUID
 
 from verwrity.domain.chapters import read_chapters
 from verwrity.domain.planning import read_plans
@@ -32,7 +32,12 @@ from verwrity.project.sources import package_sources, unpack_sources
 
 
 ARCHIVE_VERSION = 12
-SUPPORTED_ARCHIVE_VERSIONS = set(range(1, ARCHIVE_VERSION + 1))
+REQUIRED_MEMBERS = {
+    "manifest.json", "manuscript.txt", "project_features.json", "fingal_studio.json", "scenes.json",
+    "scene_changes.json", "wiki.json", "storyboard.json", "spelling_dictionary.json", "project_words.json",
+    "study.json",
+}
+OPTIONAL_MEMBERS = {"wiki_portraits.json", "writing-history.json"}
 SCENE_NOTE_COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
 SPELLING_WORD = re.compile(r"[^\W\d_]+(?:['’\-][^\W\d_]+)*", re.UNICODE)
 
@@ -50,11 +55,9 @@ def export_project(project: StoryProject) -> tuple[str, bytes]:
     return filename, output.getvalue()
 
 
-def write_project(project, output, *, originals=None, omit=False):
-    version = ARCHIVE_VERSION if project.study or project.features.study_mode else 11
-    manifest = {"archive_version": version, "title": project.title, "project_id": str(project.project_id)}
-    if version >= 12:
-        manifest["originals"] = "omitted" if omit else "included" if originals is not None else "local"
+def write_project(project, output, *, originals=None, omit=False, histories=None):
+    manifest = {"archive_version": ARCHIVE_VERSION, "title": project.title, "project_id": str(project.project_id),
+                "originals": "omitted" if omit else "included" if originals is not None else "local"}
     scenes = [
         {
             "id": str(scene.id), "title": scene.title, "summary": scene.summary,
@@ -118,8 +121,9 @@ def write_project(project, output, *, originals=None, omit=False):
     }
     if portraits:
         members["wiki_portraits.json"] = json.dumps(portraits)
-    if version >= 12:
-        members["study.json"] = json.dumps(read_study(project.study), ensure_ascii=False)
+    if histories is not None:
+        members["writing-history.json"] = json.dumps(histories, separators=(",", ":"))
+    members["study.json"] = json.dumps(read_study(project.study), ensure_ascii=False)
     with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED, allowZip64=True) as archive:
         for name, value in members.items():
             archive.writestr(name, value)
@@ -189,36 +193,59 @@ def _comments(items, text, revision=False):
     return result
 
 
-def import_project(data, *, originals=None) -> StoryProject:
-    """Read from a seekable stream, path or legacy in-memory buffer."""
+class ArchiveVersionError(ValueError):
+    """An intact manifest names a different file format."""
+
+    def __init__(self, version):
+        self.version = version
+        hint = ("Convert a copy with scripts/convert_project.py first." if 0 < version < ARCHIVE_VERSION
+                else "Check the file and your version of Verwrity.")
+        super().__init__(f"This is a version {version} project. {hint}")
+
+
+def read_manifest(archive):
+    """Check the ZIP directory before reading any project data."""
+    names = set(archive.namelist())
+    if len(archive.infolist()) != len(names) or any(
+            not re.fullmatch(r"(?:[A-Za-z0-9_-]+\.(?:json|txt)|sources/[0-9a-f]{64})", m.filename)
+            or (m.external_attr >> 16) & 0o170000 == 0o120000 for m in archive.infolist()):
+        raise ValueError("Invalid or duplicate archive members.")
+    if not {"manifest.json", "manuscript.txt"} <= names:
+        raise ValueError("Missing required source files")
+    manifest = json.loads(archive.read("manifest.json"))
+    if not isinstance(manifest, dict) or type(manifest.get("archive_version")) is not int:
+        raise ValueError("Invalid project manifest")
+    return manifest
+
+
+def archive_identity(source):
+    """Read only the manifest, including for a library awaiting an upgrade."""
+    try:
+        with zipfile.ZipFile(source) as archive:
+            manifest = read_manifest(archive)
+            return UUID(_text(manifest, "project_id", None))
+    except (KeyError, ValueError, zipfile.BadZipFile, RuntimeError, OverflowError, EOFError, zlib.error) as exc:
+        raise ValueError("Invalid Verwrity project archive") from exc
+
+
+def import_project(data, *, originals=None, histories=None) -> StoryProject:
+    """Read the current format from a stream, path or recovery snapshot."""
     try:
         with zipfile.ZipFile(io.BytesIO(data) if isinstance(data, (bytes, bytearray)) else data) as archive:
-            members = archive.infolist()
+            manifest = read_manifest(archive)
+            version = manifest["archive_version"]
+            if version != ARCHIVE_VERSION:
+                raise ArchiveVersionError(version)
             names = set(archive.namelist())
-            if len(members) != len(names) or any(
-                    not re.fullmatch(r"(?:[A-Za-z0-9_-]+\.(?:json|txt)|sources/[0-9a-f]{64})", m.filename)
-                    or (m.external_attr >> 16) & 0o170000 == 0o120000 for m in members):
-                raise ValueError("Invalid or duplicate archive members.")
-            if not {"manifest.json", "manuscript.txt"}.issubset(names):
-                raise ValueError("Missing required source files")
-            manifest = json.loads(archive.read("manifest.json"))
-            if (not isinstance(manifest, dict) or type(manifest.get("archive_version")) is not int
-                    or manifest["archive_version"] not in SUPPORTED_ARCHIVE_VERSIONS):
-                raise ValueError("Unsupported project archive version")
-            if manifest["archive_version"] >= 12:
-                known = {"manifest.json", "manuscript.txt", "project_features.json", "fingal_studio.json",
-                         "scenes.json", "scene_changes.json", "wiki.json", "wiki_portraits.json", "storyboard.json",
-                         "spelling_dictionary.json", "project_words.json", "study.json"}
-                if any(name not in known and not name.startswith("sources/") for name in names):
-                    raise ValueError("Unexpected project member.")
+            if not REQUIRED_MEMBERS <= names or any(
+                    not n.startswith("sources/") for n in names - REQUIRED_MEMBERS - OPTIONAL_MEMBERS):
+                raise ValueError("Missing or unexpected project member.")
             project_id = UUID(_text(manifest, "project_id", None))
-            if manifest["archive_version"] >= 6 and "project_features.json" not in names:
-                raise ValueError("Missing project features")
-            features = ProjectFeatures.from_dict(json.loads(archive.read("project_features.json"))) if "project_features.json" in names else ProjectFeatures()
-            scenes_data = _objects(json.loads(archive.read("scenes.json"))) if "scenes.json" in names else []
-            wiki_data = _objects(json.loads(archive.read("wiki.json"))) if "wiki.json" in names else []
-            storyboard = json.loads(archive.read("storyboard.json")) if "storyboard.json" in names else {}
-            words = json.loads(archive.read("spelling_dictionary.json")) if "spelling_dictionary.json" in names else []
+            features = ProjectFeatures.from_dict(json.loads(archive.read("project_features.json")))
+            scenes_data = _objects(json.loads(archive.read("scenes.json")))
+            wiki_data = _objects(json.loads(archive.read("wiki.json")))
+            storyboard = json.loads(archive.read("storyboard.json"))
+            words = json.loads(archive.read("spelling_dictionary.json"))
             if not isinstance(storyboard, dict):
                 raise ValueError("Invalid storyboard structure")
             if (not isinstance(words, list) or len(words) > 10_000
@@ -246,12 +273,6 @@ def import_project(data, *, originals=None) -> StoryProject:
                     _flag(item, "historical"), color.lower() if color else None,
                     _comments(item.get("comments", []), text), revisions,
                     SceneMetadata.from_dict(item.get("metadata", {})), read_dialogue(item.get("dialogue", []), text)))
-            if "scenes.json" not in names:
-                legacy = archive.read("manuscript.txt").decode("utf-8")
-                if legacy:
-                    scene = Scene(uuid4(), "Imported manuscript", text=legacy)
-                    scenes.append(scene)
-                    scene_ids.add(scene.id)
             portraits = json.loads(archive.read("wiki_portraits.json")) if "wiki_portraits.json" in names else {}
             if not isinstance(portraits, dict):
                 raise ValueError("Invalid wiki portraits")
@@ -284,26 +305,25 @@ def import_project(data, *, originals=None) -> StoryProject:
             project.chapters = read_chapters(storyboard.get("chapters", []), len(project.current_scenes()))
             project.plans = read_plans(storyboard.get("plans", []))
             from verwrity.domain.project_words import checked_project_words
-            if manifest["archive_version"] >= 10 and "project_words.json" not in names:
-                raise ValueError("Missing project words")
-            project.project_words = checked_project_words(json.loads(archive.read("project_words.json"))) if "project_words.json" in names else ()
-            if manifest["archive_version"] >= 9 and "scene_changes.json" not in names:
-                raise ValueError("Missing scene change history")
-            project.scene_changes = [SceneChange.from_dict(item) for item in _objects(json.loads(archive.read("scene_changes.json")))] if "scene_changes.json" in names else []
+            project.project_words = checked_project_words(json.loads(archive.read("project_words.json")))
+            project.scene_changes = [SceneChange.from_dict(item) for item in _objects(json.loads(archive.read("scene_changes.json")))]
             if len({item.id for item in project.scene_changes}) != len(project.scene_changes):
                 raise ValueError("Duplicate scene change identity")
             for scene in scenes:
                 for records in [scene.dialogue, *(revision.dialogue for revision in scene.revisions)]:
                     if any(item.speaker_id is not None and item.speaker_id not in page_ids for item in records):
                         raise ValueError("Missing dialogue speaker wiki page")
-            if "fingal_studio.json" in names:
-                project.fingal_studio = FingalStudio.from_dict(json.loads(archive.read("fingal_studio.json")))
-            if manifest["archive_version"] >= 12:
-                project.study = read_study(json.loads(archive.read("study.json")))
-                unpack_sources(archive, project.study, manifest["originals"], originals)
-            elif any(n.startswith("sources/") or n == "study.json" for n in names):
-                raise ValueError("Unexpected study files.")
+            project.fingal_studio = FingalStudio.from_dict(json.loads(archive.read("fingal_studio.json")))
+            project.study = read_study(json.loads(archive.read("study.json")))
+            unpack_sources(archive, project.study, manifest["originals"], originals)
+            if histories is not None and "writing-history.json" in names:
+                records = json.loads(archive.read("writing-history.json"))
+                if not isinstance(records, dict):
+                    raise ValueError("Invalid writing history.")
+                histories.update(records)
             return project
+    except ArchiveVersionError:
+        raise
     except (KeyError, ValueError, TypeError, UnicodeDecodeError, zipfile.BadZipFile,
             RuntimeError, NotImplementedError, RecursionError, OverflowError, EOFError, zlib.error) as exc:
         raise ValueError("Invalid Verwrity project archive") from exc

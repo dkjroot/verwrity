@@ -9,6 +9,7 @@ from verwrity.domain.planning import planning_base, read_plans
 from verwrity.project.drafts import DraftConflict
 from verwrity.web.services.chapters import apply_board_order
 from verwrity.web.services.workspace import active_store
+from verwrity.web.routes.writing_history import record_activity
 
 
 storyboard_blueprint = Blueprint("storyboard", __name__)
@@ -28,6 +29,7 @@ def save_plans():
             raise DraftConflict("Plans changed in another tab. Copy your changes before reloading.")
         project.plans = plans
         store.commit()
+        record_activity(project, ["Planning board saved"])
     return {"base": planning_base(project.plans)}
 
 

@@ -73,6 +73,8 @@ class CaptureTests(unittest.TestCase):
         video = BytesIO()
         with av.open(video, "w", format="mp4") as container:
             stream = container.add_stream("mpeg4", rate=8); stream.width = 640; stream.height = 800; stream.pix_fmt = "yuv420p"
+            # Keep repeated text comparable across changes in FFmpeg's default bitrate.
+            stream.bit_rate = 1_000_000
             for color in ("white", "#aaa", "white"):
                 image = read_image(image_bytes(color))
                 for _ in range(16):

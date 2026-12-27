@@ -1,4 +1,4 @@
-import {main,ui,id,btn,node,heading,group,jumps,panel,field,choice,closeSide,go} from "./study-ui.js";
+import {main,ui,id,btn,node,heading,group,jumps,panel,field,choice,go} from "./study-ui.js";
 import {data,changed,byId,edit,details,drop} from "./study-data.js";
 import {day,offset,dueDate} from "./study-dates.js";
 import {visit,label,reference,searchEvidence} from "./study-write.js";

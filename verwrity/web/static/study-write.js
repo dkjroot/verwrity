@@ -1,8 +1,8 @@
-import { main, ui, jumps, node, btn, group, heading, field, id, go, panel, closeSide, status } from "./study-ui.js";
+import { main, ui, jumps, node, btn, group, heading, field, id, go, panel, closeSide, status, leave, choice, project } from "./study-ui.js";
+import { recording } from "./writing-log.js";
+import { historyButton } from "./writing-history.js";
 import { data, edit, changed, byId, details } from "./study-data.js";
-import { sourceMenu } from "./study-library.js";
 import { purposeNames, purposeSettings } from "./study-reader.js";
-import { choice } from "./study-ui.js";
 import { answerView } from "./study-tutor.js";
 
 export function reference(record) {
@@ -39,7 +39,8 @@ export function evidence(item,mark) {
     status("Paste this reference into Planning, Wiki or an essay.");
   }));
   if (ui.explain && !data.settings.noAI) buttons.append(btn("Explain",()=>ui.explain(item,mark.parts[0],"",mark)));
-  if (ui.makeCard) buttons.append(btn("Make card",()=>ui.makeCard(mark)));
+  if (ui.scene) buttons.append(btn("Cite in scene",()=>ui.cite(mark)));
+  if (!ui.research && ui.makeCard) buttons.append(btn("Make card",()=>ui.makeCard(mark)));
   const value = (key,label,type="area")=>field(label,mark[key],type,v=>{mark[key]=v;changed();});
   panel(mark.locator || item.title, node("small",item.title+" · "+(mark.quote?"Selected words":"Region or bookmark")),
     node("blockquote",mark.quote||mark.transcription||"Bookmark"),buttons,
@@ -92,6 +93,7 @@ export function rendered(text, open, formatted=[]) {
   return paper;
 }
 export const writingTools = [];
+export const essayHistory = essay => recording(project+"/essay/"+essay.id,essay.text);
 export function write(key,position={}) {
   const essay=byId(data.essays,key);
   if (!essay) {
@@ -102,6 +104,8 @@ export function write(key,position={}) {
   ui.resume("Write",essay.id);
   if(position.outline)return ui.outline(essay);
   const editor=node("textarea");
+  const history=essayHistory(essay);
+  let origin;
   editor.value=essay.text;
   editor.className="study-draft";
   editor.setAttribute("aria-label","Essay draft");
@@ -116,16 +120,24 @@ export function write(key,position={}) {
     count.textContent = n + (essay.target ? " / " + essay.target : "") + " words excluding references";
     links.replaceChildren(...[...new Set(citations(editor.value).map(m=>m[1]))].map(key=>btn(label(key),()=>open(key),"link")));
   }
+  function replace({start,end},text,kind="Passage recovered") {
+    editor.focus();
+    editor.setSelectionRange(start,end);
+    // The native edit transaction preserves browser undo in the plain-text draft.
+    origin=kind;
+    try {
+      if (!document.execCommand("insertText",false,text)) {
+        editor.setRangeText(text,start,end,"end");
+        editor.dispatchEvent(new Event("input"));
+      }
+      return true;
+    } finally { origin=null; }
+  }
   function insert(text) {
     closeSide();
-    editor.focus();
-    const start=editor.selectionStart;
-    if (editor.value.slice(start-2,start)==="[@") editor.setSelectionRange(start-2,editor.selectionEnd);
-    // The native edit transaction preserves browser undo in the plain-text draft.
-    if (!document.execCommand("insertText",false,text)) {
-      editor.setRangeText(text,editor.selectionStart,editor.selectionEnd,"end");
-      editor.dispatchEvent(new Event("input"));
-    }
+    let start=editor.selectionStart;
+    if (editor.value.slice(start-2,start)==="[@") start-=2;
+    replace({start,end:editor.selectionEnd},text,"Citation or source");
   }
   function confirm(record) {
     const buttons=group(btn("Insert reference",()=>insert(token(record)),"primary"));
@@ -140,7 +152,11 @@ export function write(key,position={}) {
       node("blockquote",record.quote||record.transcription||"Whole work"),buttons);
   }
   const pick=()=>searchEvidence("Insert citation",confirm);
-  editor.oninput=()=>{
+  editor.oncopy=()=>history.note("Copy");
+  editor.oninput=event=>{
+    const action={insertFromPaste:"Paste",deleteByCut:"Cut",insertFromDrop:"Drop",
+      historyUndo:"Undo",historyRedo:"Redo",insertReplacementText:"Replacement"};
+    history.edit(editor.value,origin||action[event.inputType]||"Edit",editor.selectionStart);
     essay.text=editor.value;
     changed();
     sync();
@@ -167,6 +183,10 @@ export function write(key,position={}) {
     back.addEventListener("click",()=>{tools.hidden=false;});
   }));
   for(const build of writingTools) build(tools,essay,editor,insert,open);
+  tools.append(historyButton({log:history,essay:true,leave,title:()=>essay.title,read:()=>editor.value,
+    selection:()=>({start:editor.selectionStart,end:editor.selectionEnd,quote:editor.value.slice(editor.selectionStart,editor.selectionEnd)}),
+    replace
+  }));
   main.append(heading(essay.title,btn("Brief",()=>essayDetails(essay)),btn("‹ Assignments",()=>go("Write"))),
     node("p",essay.question||""),tools,editor,count,links);
   links.className="study-row";

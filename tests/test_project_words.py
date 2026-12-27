@@ -14,8 +14,10 @@ from verwrity.analysis.spelling import SpellChecker
 from verwrity.ai.ocr import cleanup_prompt, review_corrections
 from verwrity.domain.project_words import checked_project_words, known_project_words, spelling_terms
 from verwrity.domain.story import StoryProject, WikiPage, Scene
+from scripts.convert_project import convert
 from verwrity.project.archive import export_project, import_project
 from verwrity.project.library import ProjectLibrary
+from verwrity.project.drafts import DraftRepository
 from verwrity.project.store import ProjectStore
 from tests import test_ocr as base
 
@@ -76,13 +78,13 @@ class WordTests(unittest.TestCase):
                     if name == "manifest.json":
                         manifest = json.loads(content); manifest["archive_version"] = version; content = json.dumps(manifest)
                     archive.writestr(name, content)
-            if version == 9: self.assertEqual(import_project(output.getvalue()).project_words, ())
+            if version == 9: self.assertEqual(import_project(convert(output.getvalue())).project_words, ())
             else:
-                with self.assertRaises(ValueError): import_project(output.getvalue())
+                with self.assertRaises(ValueError): import_project(convert(output.getvalue()))
         with TemporaryDirectory() as directory:
-            path = Path(directory) / "recovery.zip"
-            ProjectStore(project, persist_path=path).commit()
-            self.assertEqual(ProjectStore(persist_path=path).get().project_words, ("Qelvar",))
+            drafts = DraftRepository(Path(directory), "author")
+            ProjectStore(project, drafts=drafts).commit()
+            self.assertEqual(ProjectStore(project, drafts=drafts).get().project_words, ("Qelvar",))
             copy = ProjectLibrary(Path(directory) / "library").duplicate("local-user", project, "Copy")
             self.assertEqual(import_project(copy.read_bytes()).project_words, ("Qelvar",))
 

@@ -12,6 +12,7 @@ from zipfile import ZipFile
 
 from verwrity.domain.project_features import ProjectFeatures
 from verwrity.domain.story import StoryProject
+from scripts.convert_project import convert
 from verwrity.project.archive import export_project, import_project
 from verwrity.project.drafts import DraftRepository
 from verwrity.project.library import ProjectLibrary
@@ -43,8 +44,8 @@ class ProjectFeaturePersistenceTest(unittest.TestCase):
     def test_default_round_trip_and_retired_keys(self):
         self.assertFalse(StoryProject.demo().features.fingal_mode)
         self.assertEqual(ProjectFeatures.from_dict({"fingal_mode": True}).as_dict(), {"fingal_mode": True})
-        self.assertEqual(ProjectFeatures.from_dict({"fingal_mode": False, "map_editor": True,
-            "character_editor": True}), ProjectFeatures())
+        with self.assertRaises(ValueError):
+            ProjectFeatures.from_dict({"map_editor": True, "character_editor": True})
 
     def test_archive_library_duplicate_and_recovery_round_trips(self):
         project = StoryProject.demo()
@@ -70,7 +71,7 @@ class ProjectFeaturePersistenceTest(unittest.TestCase):
         project.features = ProjectFeatures(fingal_mode=True)
         for version in range(1, 6):
             with self.subTest(version=version):
-                restored = import_project(rewrite_archive(export_project(project)[1], version=version))
+                restored = import_project(convert(rewrite_archive(export_project(project)[1], version=version)))
                 self.assertEqual(restored.features, ProjectFeatures())
                 self.assertEqual(restored.manuscript, project.manuscript)
 
@@ -79,9 +80,9 @@ class ProjectFeaturePersistenceTest(unittest.TestCase):
         for value in [[], "bad", {"fingal_mode": "false"},
                       {"unknown": True}]:
             with self.subTest(value=value), self.assertRaises(ValueError):
-                import_project(rewrite_archive(data, value))
+                import_project(rewrite_archive(data, value, version=12))
         with self.assertRaises(ValueError):
-            import_project(rewrite_archive(data, version=6))
+            convert(rewrite_archive(data, version=6))
 
 
 class ProjectFeatureRouteFixture:

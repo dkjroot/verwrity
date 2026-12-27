@@ -1,10 +1,9 @@
-import { desk, main, side, ui, pages, project, planning, jump, go, node, btn, heading, closeSide, leave } from "./study-ui.js";
+import { desk, side, ui, pages, project, planning, jump, go, node, btn, status, closeSide, leave } from "./study-ui.js";
 
 import { load } from "./study-data.js";
 import { read } from "./study-library.js";
 import { reader } from "./study-reader.js";
 import { explain } from "./study-tutor.js";
-ui.explain = explain;
 import { evidence, visit, write } from "./study-write.js";
 ui.evidence = evidence;
 ui.reader = reader;
@@ -16,7 +15,7 @@ import "./study-calendar.js";
 import "./study-submit.js";
 import "./study-argument.js";
 import "./study-references.js";
-import { status } from "./study-ui.js";
+import {manuscript, captureScene} from "./study-manuscript.js";
 import { appendWikiLinks } from "./wiki-rendering.js";
 import { today } from "./study-course.js";
 pages.set("Today",today);
@@ -25,12 +24,22 @@ pages.set("Read", read);
 pages.set("Write", write);
 import { revise } from "./study-recall.js";
 pages.set("Revise",revise);
-async function launch() {
+pages.set("Manuscript",manuscript);
+async function launch(research) {
+  ui.research=research;
+  ui.explain=research?null:explain;
+  captureScene();
+  desk.setAttribute("aria-label",research?"Research":"Study");
   desk.showModal();
   try { await load(); } catch (error) { status(error.message, true); return; }
   if (!desk.open) return;
   const nav = desk.querySelector("nav");
-  nav.replaceChildren(...[...pages.keys()].map(name => btn(name, () => go(name))));
+  ui.views=research?["Read","Manuscript","Write"]:[...pages.keys()];
+  nav.replaceChildren(...ui.views.map(name => btn(name, () => go(name))));
+  if (research) {
+    nav.append(btn("Planning",planning));
+    return go("Read");
+  }
   ui.session?.();
   if(ui.resumeExam?.())return;
   let last;
@@ -39,6 +48,7 @@ async function launch() {
 };
 async function exit() {
   if (ui.locked || await window.verwritySaveStudy?.() === false) return;
+  await window.verwritySaveHistory?.();
   for (const dispose of leave) dispose();
   leave.clear();
   closeSide();
@@ -78,14 +88,14 @@ desk.addEventListener("click",async event=>{
   }
   wiki.scrollIntoView({block:"nearest"});
 });
-export async function showStudy(ref) {
+export async function showStudy(ref,research=false) {
   if (ui.locked) return;
   if (document.querySelector("#planning").open) {
     if (!await window.verwritySavePlans()) return;
     document.querySelector("#planning").close();
     ui.returnPlanning = true;
   }
-  if (!desk.open) await launch();
+  if (!desk.open) await launch(research);
   if (ref && !ui.locked && desk.open) await visit(ref);
 }
 desk.addEventListener("close", () => {

@@ -9,6 +9,7 @@ import zipfile
 from verwrity.analysis.wiki import page_hash, prepare_wiki, populate_wiki
 from verwrity.domain.story import StoryProject, WikiPage
 from verwrity.domain.wiki_provenance import human_edit_annotations, read_annotations, set_ai_maintenance
+from scripts.convert_project import convert
 from verwrity.project.archive import export_project, import_project
 
 
@@ -101,7 +102,7 @@ class WikiMaintenanceTest(unittest.TestCase):
         payload = export_project(project)[1]
         self.assertEqual(import_project(payload), project)
         with zipfile.ZipFile(BytesIO(payload)) as archive:
-            self.assertEqual(json.loads(archive.read("manifest.json"))["archive_version"], 11)
+            self.assertEqual(json.loads(archive.read("manifest.json"))["archive_version"], 12)
 
     def test_legacy_version_three_without_origin_keeps_original_text_and_stable_ids(self):
         from tests.test_wiki_paragraphs import WikiParagraphTest
@@ -119,7 +120,7 @@ class WikiMaintenanceTest(unittest.TestCase):
                     pages[0]["annotations"][0].pop("origin")
                     data = json.dumps(pages)
                 target.writestr(name, data)
-        loaded = import_project(output.getvalue())
+        loaded = import_project(convert(output.getvalue()))
         self.assertEqual(loaded, project)
         self.assertEqual(import_project(export_project(loaded)[1]), project)
 

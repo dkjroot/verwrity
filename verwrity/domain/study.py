@@ -27,7 +27,7 @@ def records(items):
 
 def read_study(data):
     _require(isinstance(data, dict))
-    _require(data.keys() <= {"sources", "marks", "essays", "modules", "outcomes", "tasks", "cards",
+    _require(data.keys() <= {"sources", "marks", "essays", "arguments", "modules", "outcomes", "tasks", "cards",
                              "attempts", "sheets", "exams", "sittings", "feedback", "sessions", "settings"})
     for name, collection in data.items():
         if name == "settings":
@@ -45,8 +45,12 @@ def read_study(data):
             for field in ("links", "tutor", "submissions", "steps", "clusters"):
                 if field in entry:
                     _require(isinstance(entry[field],list))
-            if name == "essays":
-                _require(isinstance(entry.get("text"),str))
+            if name in {"essays", "arguments"}:
+                if name == "essays":
+                    _require(isinstance(entry.get("text"),str))
+                else:
+                    _require(entry.keys() <= {"id", "board", "claims"})
+                    _require(isinstance(entry.get("board"), str))
                 _require(isinstance(entry.get("claims",{}),dict))
                 for cluster in entry.get("clusters",[]):
                     _require(isinstance(cluster,dict) and isinstance(cluster.get("ref"),str))
@@ -84,7 +88,7 @@ def read_study(data):
             _require(isinstance(part.get("text"), str) and isinstance(part.get("rects"), list))
             for rect in part["rects"]:
                 _require(isinstance(rect, list) and len(rect) == 4 and all(type(v) in (int, float) for v in rect))
-    for item in data.get("essays",[]):
+    for item in data.get("essays",[]) + data.get("arguments",[]):
         for claim in item.get("claims",{}).values():
             _require(isinstance(claim,dict) and isinstance(claim.get("keys",[]),list))
     study_base(data)

@@ -173,7 +173,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     await page.keyboard.type('Focus test ');
     assert((await page.evaluate(() => window.verwrityEditor.getText())).startsWith('Focus test '), 'Standard focus allows normal caret navigation');
     await page.waitForFunction(expected => document.querySelector('.rm-page-footer .verwrity-project-word-count')?.textContent === String(expected), initialProjectCount + 2);
-    await page.keyboard.press('Control+z');
+    await page.keyboard.press('ControlOrMeta+z');
     assert.equal(await page.evaluate(() => window.verwrityEditor.getText()), original);
     await page.reload(); await ready(); await fits();
     assert.equal(await page.locator('[data-workspace]').getAttribute('data-focus-mode'), 'focus');
@@ -361,29 +361,6 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     await page.unroute(saveRoute);
     assert.deepEqual(errors, []);
 
-    const legacyPage = await browser.newPage({ viewport: { width: 1920, height: 900 } });
-    await legacyPage.addInitScript(() => localStorage.setItem('verwrity-workspace-layout-v1', JSON.stringify({
-      typewriterMode: false, preferredFocus: 'typewriter', toolbarHidden: true, maximized: false,
-      normalPanels: { storyboard: true, wiki: false },
-      typewriterPanels: { storyboard: false, wiki: true },
-    })));
-    await legacyPage.goto(url);
-    await legacyPage.waitForFunction(() => Boolean(window.verwrityEditor));
-    await legacyPage.evaluate(() => document.querySelector('#start-dialog')?.close());
-    if (await legacyPage.locator('[data-recovery-dialog]').isVisible()) {
-      await legacyPage.locator('[data-recovery-dialog] button').filter({ hasText: 'Continue recovered draft' }).click();
-      await legacyPage.waitForFunction(() => !document.querySelector('[data-recovery-dialog]'));
-      await legacyPage.waitForFunction(() => Boolean(window.verwrityEditor));
-    }
-    assert(await legacyPage.locator('.toolbar').isVisible(), 'Retired global toolbar flags do not leak into Normal');
-    await legacyPage.locator('[data-focus-toggle]').click();
-    assert.equal(await legacyPage.locator('[data-caret-movement-toggle]').getAttribute('aria-pressed'), 'true');
-    assert(await legacyPage.locator('#storyboard-panel').isVisible(), 'Older Typewriter panel preferences survive migration');
-    assert.equal(await legacyPage.locator('#wiki-panel').isVisible(), false);
-    await legacyPage.locator('[data-exit-focus]').click();
-    assert.equal(await legacyPage.locator('#storyboard-panel').isVisible(), false, 'Older normal panel preferences also survive');
-    assert(await legacyPage.locator('#wiki-panel').isVisible());
-    await legacyPage.close();
     console.log('PASS: viewport fit, footer/bars, focus/typewriter restoration, default reset, resizing/reload, stacked mobile, hidden save failure/retry, unsaved text safety, and 4K layout');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

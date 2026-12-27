@@ -16,9 +16,11 @@ from verwrity.ai.settings import UserAISettings
 from verwrity.analysis.wiki import prepare_wiki, populate_wiki, page_hash, manuscript_hash
 from verwrity.domain.story import StoryProject, WikiPage
 from verwrity.domain.wiki_provenance import human_edit_annotations, read_annotations
+from scripts.convert_project import convert
 from verwrity.project.archive import export_project, import_project
 from verwrity.project.library import ProjectLibrary
 from verwrity.project.preferences import UserPreferences
+from verwrity.project.drafts import DraftRepository
 from verwrity.project.store import ProjectStore
 from verwrity.project.text_analysis import UserTextAnalyses
 from verwrity.web.app import create_app
@@ -121,9 +123,9 @@ class WikiPopulationTest(unittest.TestCase):
         _, data = export_project(self.project)
         self.assertEqual(import_project(data), self.project)
         with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "draft.zip"
-            ProjectStore(self.project, persist_path=path).commit()
-            self.assertEqual(ProjectStore(persist_path=path).get(), self.project)
+            drafts = DraftRepository(Path(directory), "author")
+            ProjectStore(self.project, drafts=drafts).commit()
+            self.assertEqual(ProjectStore(self.project, drafts=drafts).get(), self.project)
 
     def test_archive_v2_missing_provenance_defaults_to_human(self):
         _, data = export_project(self.project)
@@ -138,7 +140,7 @@ class WikiPopulationTest(unittest.TestCase):
                     for p in pages: p.pop("annotations"); p.pop("purpose")
                     content = json.dumps(pages).encode()
                 target.writestr(name, content)
-        loaded = import_project(output.getvalue())
+        loaded = import_project(convert(output.getvalue()))
         self.assertEqual(loaded.wiki_pages[0].annotations, ())
 
     def test_corrupt_provenance_is_rejected(self):

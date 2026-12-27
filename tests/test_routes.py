@@ -656,6 +656,57 @@ class WorkspaceRoutesTest(unittest.TestCase):
         self.client.post("/project/library-save", data={"project_title": current.title})
         self.assertIn(b'data-project-needs-save="false"', self.client.get("/").data)
 
+    def test_backup_copy_preserves_newer_named_project_and_all_recovery_slots(self):
+        library = self.app.config["PROJECT_LIBRARY"]
+        original = self.store.get()
+        backup = export_project(original)[1]
+        original.title = "Renamed since the backup"
+        named = library.save("local-user", original)
+        for number in range(3):
+            self.scene.text = f"Newer draft {number}"
+            self.store.commit()
+        directory = self.store.drafts.directory(original.project_id)
+        before = {path: path.read_bytes() for path in [named, *directory.glob("*.zip")]}
+        self.assertEqual(len(before), 4)
+        headers = {"X-Verwrity-Project-Id": str(original.project_id), "Accept": "application/json"}
+
+        def upload(**fields):
+            return self.client.post("/project/open", headers=headers,
+                                    data={"project_file": (BytesIO(backup), "renamed.zip"), **fields})
+
+        offer = upload()
+        self.assertEqual(offer.status_code, 409)
+        self.assertEqual(offer.json["backup_id"], str(original.project_id))
+        self.assertEqual(upload(import_action="copy", backup_id=str(uuid4())).status_code, 409)
+        self.assertEqual(upload(import_action="replace", backup_id=offer.json["backup_id"]).status_code, 409)
+        self.assertIs(self.store.get(), original)
+        self.assertEqual(library.list("local-user"), [named.name])
+        self.assertEqual(upload(import_action="copy", backup_id=offer.json["backup_id"]).status_code, 200)
+        copy = self.store.get()
+        self.assertNotEqual(copy.project_id, original.project_id)
+        self.assertEqual(copy.scenes[0].text, self.project.scenes[0].text)
+        self.assertEqual(library.find_project_id("local-user", copy.project_id)[1], copy)
+        self.store.commit()
+        self.assertEqual({path: path.read_bytes() for path in before}, before)
+
+    def test_import_checks_inactive_named_and_recovery_only_projects_by_id(self):
+        library = self.app.config["PROJECT_LIBRARY"]
+        for saved in (True, False):
+            project = StoryProject.demo()
+            if saved:
+                library.save("local-user", project)
+            else:
+                self.store.drafts.save(project, None)
+            response = self.client.post("/project/open", data={
+                "project_file": (BytesIO(export_project(project)[1]), "unrelated-name.zip")})
+            self.assertEqual(response.status_code, 409)
+            self.assertEqual(response.json["backup_id"], str(project.project_id))
+        unrelated = StoryProject.demo()
+        response = self.client.post("/project/open", headers={"Accept": "application/json"}, data={
+            "project_file": (BytesIO(export_project(unrelated)[1]), "Untitled story.verwrity.zip")})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.store.get(), unrelated)
+
     def test_invalid_project_actions_are_rejected_without_crashing(self) -> None:
         self.assertEqual(self.client.post("/project/library-open", data={"project_filename": "missing.verwrity.zip"}).status_code, 302)
         self.assertEqual(self.client.post("/project/open").status_code, 302)

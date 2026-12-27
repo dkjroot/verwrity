@@ -16,6 +16,8 @@ from verwrity.project.drafts import DraftConflict
 from verwrity.project.files import PROJECT_LOCK
 from verwrity.project.sources import store_original, source_path
 from verwrity.web.services.workspace import active_store
+from verwrity.project.writing_history import research_changes
+from verwrity.web.routes.writing_history import record_activity
 
 study = Blueprint("study", __name__)
 
@@ -28,7 +30,8 @@ def root():
 @study.route("/study/tutor", methods=["GET", "POST"])
 def tutor():
     with PROJECT_LOCK:
-        if workspace().study.get("settings",{}).get("noAI"):
+        project = workspace()
+        if not project.features.study_mode or project.study.get("settings",{}).get("noAI"):
             return {"error":"Tutor switched off in Today."}, 403
     settings = current_app.extensions["ai_settings"].load(current_app.config["USER_ID"])["llm"]
     remote = not _is_loopback(settings["endpoint"])
@@ -55,8 +58,8 @@ def tutor():
 def workspace():
     project = active_store().get()
     expected = request.headers.get("X-Verwrity-Project-Id") or request.args.get("project")
-    if not project.features.study_mode or expected != str(project.project_id):
-        raise DraftConflict("Study is closed or the project changed. Reopen the project.")
+    if expected != str(project.project_id):
+        raise DraftConflict("The project changed. Reopen the project.")
     return project
 
 
@@ -90,8 +93,10 @@ def save():
         for key, size in attachments(data).items():
             if existing.get(key) != size and source_path(root(), key).stat().st_size != size:
                 raise ValueError("Reattach the original file.")
+        changes = research_changes(project.study, data)
         project.study = data
         active_store().commit()
+        record_activity(project, changes)
     return {"base": study_base(data)}
 
 
@@ -187,10 +192,12 @@ def original(identity):
                      mimetype="application/octet-stream", conditional=True)
 
 
-def portable(project, omit=False):
+def portable(project, omit=False, *, histories=None):
     output = TemporaryFile()
     try:
-        filename = write_project(project, output, originals=root(), omit=omit)
+        filename = write_project(project, output, originals=root(), omit=omit, histories=histories)
+        if histories is not None:
+            filename = filename.removesuffix(".verwrity.zip") + " - PRIVATE.verwrity.zip"
         response = send_file(output, as_attachment=True, download_name=filename, mimetype="application/zip")
         response.headers["Cache-Control"] = "no-store"
         return response

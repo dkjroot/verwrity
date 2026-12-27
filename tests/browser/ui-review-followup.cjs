@@ -105,7 +105,10 @@ const url = process.env.VERWRITY_TEST_URL || 'http://127.0.0.1:8767';
 
     // Real legacy provenance plus an unsaved wiki buffer, not mocked HTML.
     const archive = await (await page.request.get(`${url}/__browser_test__/wiki_legacy_archive`)).body();
-    const imported = await page.request.post(`${url}/project/open`, { multipart: { project_file: { name: 'navigation.verwrity.zip', mimeType: 'application/zip', buffer: archive } } });
+    const imported = await page.request.post(`${url}/project/upgrade`, {
+      headers: {'X-Verwrity-Project-Id': await page.locator('[data-workspace]').getAttribute('data-project-id')},
+      multipart: { upgrade_version: '3', project_file: { name: 'navigation.verwrity.zip', mimeType: 'application/zip', buffer: archive } } });
+    assert(imported.ok());
     await page.goto(imported.url()); await page.waitForFunction(() => window.verwrityEditor);
     await page.evaluate(() => document.querySelectorAll('dialog[open]').forEach(dialog => dialog.close()));
     const importedScenes = await page.locator('.scene-row').evaluateAll(rows => rows.map(row => row.dataset.sceneId));

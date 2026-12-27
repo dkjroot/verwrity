@@ -84,15 +84,16 @@ export function go(name, ...args) {
   main.focus({preventScroll:true});
   main.scrollTop = 0;
   desk.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-pressed", b.textContent === name));
-  try { sessionStorage.setItem("study-view:" + project, name); } catch {}
+  if (!ui.research) try { sessionStorage.setItem("study-view:" + project, name); } catch {}
   return run(() => pages.get(name)(...args));
 }
 export const planning = () => document.querySelector("[data-planning-open]").click();
 
 export function jump() {
   if (ui.locked) return;
-  const entries = [...pages.keys()].map(name => [name, () => go(name)]);
-  entries.push(["Planning · grid and mind map", planning], ...jumps.flatMap(fn => fn()));
+  const entries = ui.views.map(name => [name, () => go(name)]);
+  entries.push(["Planning · grid and mind map", planning]);
+  if (!ui.research) entries.push(...jumps.flatMap(fn => fn()));
   const results = node("div");
   const search = field("Find a topic or action", "", "search", show);
   function show(query) {

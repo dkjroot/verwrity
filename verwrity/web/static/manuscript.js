@@ -142,7 +142,7 @@ window.verwritySaveActiveScene = async () => {
   window.clearTimeout(saveTimer);
   // Scene navigation reloads the document; finish saving the author's switches
   // before it can restore older preferences on the next scene.
-  await Promise.allSettled([annotationPreferenceSaveQueue, window.verwrityTextAnalyses?.savePreferences()]);
+  await Promise.allSettled([annotationPreferenceSaveQueue, window.verwrityTextAnalyses?.savePreferences(), window.verwritySaveHistory?.()]);
   const sceneId = window.verwrityEditor?.sceneId;
   // Clean scenes still need a connection before native project/wiki navigation.
   if (!sceneId || !window.verwrityEditor || !dirty) {
@@ -290,21 +290,37 @@ document.querySelector("#add-scene-dialog form")?.addEventListener("submit", asy
 document.querySelector("#export-project-form")?.addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
+  const privateBackup = event.submitter?.hasAttribute("data-private-backup");
   if (window.verwritySaveStudy && !(await window.verwritySaveStudy())) return;
   if (window.verwritySavePlans && !(await window.verwritySavePlans())) return;
   if (window.verwrityShowSceneHead && !(await window.verwrityShowSceneHead())) return;
   if (!(await window.verwritySaveActiveScene())) return;
   syncProjectFields(form);
   try {
-    const response = await fetch(form.action, { method: "POST", body: new FormData(form), credentials: "same-origin", headers: { Accept: "application/json" } });
+    const body = new FormData(form);
+    if (privateBackup) {
+      if (await window.verwritySaveHistory?.() === false)
+        throw new Error("Writing history hasn't been saved. Check the history indicator and retry the backup.");
+      body.set("private_history","1");
+      body.delete("omit");
+    }
+    const response = await fetch(form.action, { method: "POST", body, credentials: "same-origin",
+      headers: { Accept: "application/json", "X-Verwrity-Project-Id":sourceProjectId } });
     if (!response.ok) {
       const result = await response.json();
       throw new Error(result.error || "Could not export project.");
     }
     window.verwrityUpdateSavedSceneHash(response);
     const link = document.createElement("a");
-    link.href = (await response.json()).url;
-    link.download = "";
+    if (privateBackup) {
+      link.href = URL.createObjectURL(await response.blob());
+      const name = response.headers.get("Content-Disposition")?.match(/filename="?([^";]+)"/i);
+      link.download = name?.[1] || "PRIVATE.verwrity.zip";
+      setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+    } else {
+      link.href = (await response.json()).url;
+      link.download = "";
+    }
     link.click();
   } catch (error) {
     await window.verwrityDialog?.alert(error.message || "Could not export project. Your edits are still here.");
@@ -536,31 +552,60 @@ document.querySelectorAll("form[action$='/project/library-open'], form[action$='
     } catch (error) { await window.verwrityDialog?.alert(error.message); }
     return;
   }
-  if (form.action.endsWith("/project/import-manuscript")) {
-    const button = form.querySelector("button[type='submit']");
-    button.disabled = true;
-    try {
-      const response = await fetch(form.action, { method: "POST", body: new FormData(form),
-        credentials: "same-origin", headers: { Accept: "application/json", "X-Verwrity-Project-Id": sourceProjectId } });
-      if (!response.ok) {
-        const result = await response.json().catch(() => ({}));
-        throw new Error(result.error || "Could not import the manuscript. Check the file and try again.");
-      }
-      dirty = false;
-      setProjectNeedsNamedSave(false);
-      window.verwrityAllowUnload();
-      window.location.assign(response.url);
-    } catch (error) {
-      await window.verwrityDialog?.alert(error.message);
-    } finally {
-      button.disabled = false;
+  const button = form.querySelector("button[type='submit']");
+  const originalLabel = button.textContent;
+  const body = new FormData(form);
+  const dialog = form.closest("dialog");
+  const keepOpen = event => event.preventDefault();
+  const headers = { Accept: "application/json", "X-Verwrity-Project-Id": sourceProjectId };
+  const submit = url => fetch(url, { method: "POST", body, credentials: "same-origin", headers });
+  button.disabled = true;
+  button.textContent = "Opening…";
+  if (dialog) dialog.inert = true;
+  dialog?.addEventListener("cancel", keepOpen);
+  try {
+    let response = await submit(form.action);
+    let result = await response.json().catch(() => ({}));
+    if (response.status === 409 && result.upgrade) {
+      const name = body.get("project_file")?.name || body.get("project_filename");
+      const message = "“" + name + "” was saved in version " + result.upgrade + ". " +
+        "Verwrity can upgrade it to version " + result.current + " and open a separate copy in your library. " +
+        "The original ZIP and any newer drafts will stay as they are. Any private writing history in the ZIP will be restored with recording paused.";
+      if (!await window.verwrityDialog.confirm(message, {
+        title: "Upgrade this project?", acceptLabel: "Upgrade and open a copy",
+      })) return;
+      button.textContent = "Upgrading…";
+      body.set("upgrade_version", result.upgrade);
+      response = await submit(result.url);
+      result = await response.json().catch(() => ({}));
+    } else if (response.status === 409 && result.backup_id) {
+      const choice = await window.verwrityDialog.choose(
+        "“" + body.get("project_file").name + "” is a backup of a project already on this computer. " +
+        "Open it as “Copy of " + result.title + "” in your library? Your existing project and recovery drafts will stay as they are." +
+        (result.history_only ? " You can also restore just the missing writing history to the open project without changing its text." : ""),
+        { title: "This project already exists", acceptLabel: "Open a separate copy",
+          alternativeLabel: result.history_only ? "Restore missing history only" : "" });
+      if (!choice) return;
+      const historyOnly = choice === "alternative";
+      button.textContent = historyOnly ? "Restoring history…" : "Creating copy…";
+      body.set("import_action", historyOnly ? "history" : "copy");
+      body.set("backup_id", result.backup_id);
+      response = await submit(form.action);
+      result = await response.json().catch(() => ({}));
     }
-    return;
+    if (!response.ok) throw new Error(result.error || "Could not open the file. Check the original and try again.");
+    dirty = false;
+    setProjectNeedsNamedSave(false);
+    window.verwrityAllowUnload();
+    window.location.assign(result.redirect || response.url);
+  } catch (error) {
+    await window.verwrityDialog?.alert(error.message);
+  } finally {
+    dialog?.removeEventListener("cancel", keepOpen);
+    if (dialog) dialog.inert = false;
+    button.textContent = originalLabel;
+    button.disabled = false;
   }
-  dirty = false;
-  setProjectNeedsNamedSave(false);
-  window.verwrityAllowUnload();
-  form.submit();
 }));
 
 document.querySelectorAll("form[action$='/project/duplicate']").forEach((form) => form.addEventListener("submit", async (event) => {

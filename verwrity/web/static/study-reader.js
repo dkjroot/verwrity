@@ -1,4 +1,4 @@
-import { main, side, ui, leave, node, heading, group, btn, panel, status, go, project, id, field, choice, run, closeSide } from "./study-ui.js";
+import { main, side, ui, leave, node, heading, group, btn, panel, status, go, project, id, field, choice, closeSide } from "./study-ui.js";
 import { data, api, changed, byId } from "./study-data.js";
 import { sourceMenu, searchLibrary } from "./study-library.js";
 

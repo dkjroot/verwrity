@@ -1,4 +1,11 @@
 <details class="settings-menu">
   <summary class="panel-toggle">Settings</summary>
-  <div class="focus-menu-content"><button type="button" data-ai-models-open aria-haspopup="dialog">AI Models</button><button type="button" data-open-project-words aria-haspopup="dialog">Word lists</button><button type="button" data-open-project-features aria-haspopup="dialog">Special modes</button></div>
+  <div class="focus-menu-content">
+    <button type="button" data-ai-models-open aria-haspopup="dialog">AI Models</button>
+    <button type="button" data-open-project-words aria-haspopup="dialog">Word lists</button>
+    <button type="button" data-open-project-features aria-haspopup="dialog">Special modes</button>
+    <button type="button" data-project-recording="{{ project.project_id }}" aria-haspopup="dialog">Writing history</button>
+  </div>
 </details>
+<link rel="stylesheet" href="{{ url_for('static', filename='writing-history.css') }}">
+<script type="module" src="{{ url_for('static', filename='writing-history.js') }}"></script>

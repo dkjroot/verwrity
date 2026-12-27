@@ -1,4 +1,4 @@
-import {main,ui,desk,btn,group,node,field,choice,id,heading,panel,go,leave,closeSide,jumps,status} from "./study-ui.js";
+import {main,ui,desk,btn,group,node,field,choice,id,heading,panel,go,closeSide,jumps,status} from "./study-ui.js";
 import {data,changed,byId,details,edit} from "./study-data.js";
 import {options,todayTools,todayRows,assessments} from "./study-course.js";
 import {revisionTools,dueCards} from "./study-recall.js";

@@ -14,7 +14,7 @@ class ProjectFeatures:
 
     @classmethod
     def from_dict(cls, value):
-        if not isinstance(value, dict) or value.keys() - {"fingal_mode", "study_mode", "map_editor", "character_editor"}:
+        if not isinstance(value, dict) or value.keys() - {"fingal_mode", "study_mode"}:
             raise ValueError("Invalid project features")
         return cls(fingal_mode=value.get("fingal_mode", False), study_mode=value.get("study_mode", False))
 

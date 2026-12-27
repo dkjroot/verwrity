@@ -183,17 +183,17 @@
 #start-dialog h2 { font-size: 1.7rem; }
 #start-dialog .start-dialog-body { padding: 0 30px 28px; gap: 21px; }
 #start-dialog p { color: var(--muted); margin: 0; font-size: .94rem; }
-#start-dialog form:has(select) { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+#start-dialog form:has(select, input[type=file]) { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
 #start-dialog label { grid-column: 1 / -1; font-size: .8rem; font-weight: 600; }
-#start-dialog select { min-width: 0; font-size: .95rem; height: 42px; }
+#start-dialog :is(select, input[type=file]) { min-width: 0; font-size: .95rem; height: 42px; }
 #start-dialog button { min-height: 42px; padding-inline: 22px; }
-#start-dialog form:has(select) button, .storyboard-save-order {
+#start-dialog form:has(select, input[type=file]) button, .storyboard-save-order {
   border: none;
   background: var(--accent);
   color: var(--page);
   font-weight: 650;
 }
-#start-dialog form:has(select) button:hover, .storyboard-save-order:hover { filter: brightness(1.12); }
+#start-dialog form:has(select, input[type=file]) button:hover, .storyboard-save-order:hover { filter: brightness(1.12); }
 #start-dialog form:last-child button { width: 100%; background: var(--tint); color: var(--accent); }
 #start-dialog form:last-child button::before { content: "+ "; }
 

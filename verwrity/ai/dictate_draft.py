@@ -34,11 +34,9 @@ def vocabulary(value) -> list[str]:
     return list(dict.fromkeys(term.strip() for term in value))
 
 
-def cleanup_prompt(text, previous, terms) -> str:
+def cleanup_prompt(text, terms) -> str:
     if not isinstance(text, str) or not text.strip() or len(text) > MAX_CHUNK_TEXT:
         raise ValueError("Clean up a non-empty chunk of at most 20,000 characters.")
-    if not isinstance(previous, str) or len(previous) > MAX_CONTEXT:
-        raise ValueError("Neighbouring transcript context exceeds 2,000 characters.")
     terms = vocabulary(terms)
     return (
         'You are reading a VOICE TRANSCRIPTION from a flawed speech-to-text model, not polished author prose. '
@@ -67,8 +65,6 @@ def cleanup_prompt(text, previous, terms) -> str:
         'Include both opening and closing quotes in one suggestion when appropriate. '
         'Keep edits small; never return a rewritten passage. '
         'Input data:\n' +
-        # Validate legacy previous-context input above, but never send it: small
-        # models repeatedly edited it instead of the current raw section.
         json.dumps({"raw": text, "approved_vocabulary": terms}, ensure_ascii=False)
     )
 

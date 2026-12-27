@@ -82,38 +82,41 @@ function clearPrintout() {
 
 window.addEventListener("afterprint", clearPrintout);
 
-form.addEventListener("submit", async event => {
-  event.preventDefault();
-  if (pending) return;
+export async function printSnapshot(scope,signal) {
   if (document.querySelector(".is-revision-preview")) {
-    status.textContent = "Return to the current scene before printing.";
-    return;
+    throw new Error("Return to the current scene before printing.");
   }
   const editor = window.verwrityEditor;
   const source = document.querySelector("[data-rich-editor]");
   if (source?.dataset.sceneId && !editor) {
-    status.textContent = "The editor is still loading. Try again in a moment.";
-    return;
+    throw new Error("The editor is still loading. Try again in a moment.");
   }
   const sceneId = editor?.sceneId;
   const text = editor?.getText();
+  const response = await fetch("/project/print-snapshot", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Verwrity-Project-Id": projectId },
+    body: JSON.stringify({ scope, scene_id: sceneId, source_hash: window.verwritySceneHash(), text }),
+    signal,
+  });
+  const snapshot = await response.json();
+  if (!response.ok) throw new Error(snapshot.error || "Could not prepare the printout.");
+  if (editor?.sceneId !== sceneId || editor?.getText() !== text || document.querySelector(".is-revision-preview")) {
+    throw new Error("The editor changed while preparing the printout. Try again.");
+  }
+  return snapshot;
+}
+
+form.addEventListener("submit", async event => {
+  event.preventDefault();
+  if (pending) return;
   const controller = new AbortController();
   pending = controller;
   submit.disabled = true;
   status.textContent = "Preparing printout…";
   try {
-    const response = await fetch("/project/print-snapshot", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-Verwrity-Project-Id": projectId },
-      body: JSON.stringify({ scope, scene_id: sceneId, source_hash: window.verwritySceneHash(), text }),
-      signal: controller.signal,
-    });
-    const snapshot = await response.json();
-    if (!response.ok) throw new Error(snapshot.error || "Could not prepare the printout.");
+    const snapshot = await printSnapshot(scope,controller.signal);
     if (!dialog.open || controller.signal.aborted) return;
-    if (editor?.sceneId !== sceneId || editor?.getText() !== text || document.querySelector(".is-revision-preview")) {
-      throw new Error("The editor changed while preparing the printout. Try again.");
-    }
     renderPrintout(snapshot);
     document.body.dataset.printingManuscript = "true";
     dialog.close();

@@ -7,7 +7,7 @@ from copy import deepcopy
 from uuid import uuid4
 
 from verwrity.domain.story import StoryProject
-from verwrity.project.archive import export_project, import_project
+from verwrity.project.archive import archive_identity, export_project, import_project
 from verwrity.project.files import PROJECT_LOCK, atomic_write
 
 class ProjectLibrary:
@@ -74,16 +74,29 @@ class ProjectLibrary:
         duplicate.project_id = uuid4()
         return self.save(user_id, duplicate)
 
-    def load(self, user_id: str, filename: str) -> StoryProject:
-        path = self._user_dir(user_id) / filename
-        if not path.name.endswith(".verwrity.zip") or path.parent != self._user_dir(user_id):
+    def project_path(self, user_id: str, filename: str) -> Path:
+        directory = self._user_dir(user_id)
+        path = directory / filename
+        if not path.name.endswith(".verwrity.zip") or path.name != filename or path.is_symlink():
             raise ValueError("Invalid project filename")
-        return import_project(path)
+        return path
+
+    def load(self, user_id: str, filename: str) -> StoryProject:
+        return import_project(self.project_path(user_id, filename))
 
     def list(self, user_id: str) -> list[str]:
         directory = self._user_dir(user_id)
         paths = directory.glob("*.verwrity.zip")
         return sorted(path.name for path in paths)
+
+    def contains_project(self, user_id, project_id):
+        for filename in self.list(user_id):
+            try:
+                if archive_identity(self.project_path(user_id, filename)) == project_id:
+                    return True
+            except (FileNotFoundError, ValueError):
+                continue
+        return False
 
     def find_project_id(self, user_id: str, project_id):
         """Return a named archive matching an identity, if the library has one."""
