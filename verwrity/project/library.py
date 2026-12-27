@@ -103,6 +103,8 @@ class ProjectLibrary:
         directory = self._user_dir(user_id)
         for filename in sorted(self.list(user_id), key=lambda name: (directory / name).stat().st_mtime_ns, reverse=True):
             try:
+                if archive_identity(directory / filename) != project_id:
+                    continue
                 project = self.load(user_id, filename)
             except (OSError, ValueError):
                 continue

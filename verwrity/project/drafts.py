@@ -95,7 +95,6 @@ class DraftRepository:
 
     def _save(self, project: StoryProject, expected: str | None) -> str:
         self.ensure_current(project.project_id, expected)
-        _, data = export_project(project)
         directory = self.directory(project.project_id)
         current, previous, older = (directory / name for name in self.NAMES)
         try:
@@ -106,6 +105,7 @@ class DraftRepository:
             old_project = None
         if old_project == project:
             return sha256(old_data).hexdigest()
+        _, data = export_project(project, compresslevel=1)
         if old_project is not None and old_project.project_id == project.project_id:
             try:
                 previous_data = previous.read_bytes()

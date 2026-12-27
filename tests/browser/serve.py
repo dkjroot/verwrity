@@ -32,6 +32,15 @@ if __name__ == "__main__":
             f"Paragraph {index}: " + sentence * (80 if index == 1 else 12)
             for index in range(1, 25)
         )
+        if os.environ.get("VERWRITY_LARGE_FIXTURE") == "1":
+            from verwrity.domain.story import Scene
+
+            project = StoryProject("Long novel", scenes=[
+                Scene(uuid4(), f"Chapter {i}", text="\n\n".join(
+                    f"Alice {i} {j}. " + sentence * 3 for j in range(10)))
+                for i in range(200)
+            ], wiki_pages=[WikiPage(uuid4(), "Alice" if not i else f"Character {i}", "Notes")
+                           for i in range(300)])
         app = create_app(ProjectStore(project))
         app.config["TEMPLATES_AUTO_RELOAD"] = True
         app.config["PROJECT_LIBRARY"] = ProjectLibrary(Path(directory))

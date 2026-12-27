@@ -48,14 +48,14 @@ def safe_filename(title: str) -> str:
     return cleaned or "untitled-story"
 
 
-def export_project(project: StoryProject) -> tuple[str, bytes]:
+def export_project(project: StoryProject, *, compresslevel=None) -> tuple[str, bytes]:
     """Compact snapshot used by the local library and recovery."""
     output = io.BytesIO()
-    filename = write_project(project, output)
+    filename = write_project(project, output, compresslevel=compresslevel)
     return filename, output.getvalue()
 
 
-def write_project(project, output, *, originals=None, omit=False, histories=None):
+def write_project(project, output, *, compresslevel=None, originals=None, omit=False, histories=None):
     manifest = {"archive_version": ARCHIVE_VERSION, "title": project.title, "project_id": str(project.project_id),
                 "originals": "omitted" if omit else "included" if originals is not None else "local"}
     scenes = [
@@ -124,7 +124,8 @@ def write_project(project, output, *, originals=None, omit=False, histories=None
     if histories is not None:
         members["writing-history.json"] = json.dumps(histories, separators=(",", ":"))
     members["study.json"] = json.dumps(read_study(project.study), ensure_ascii=False)
-    with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED, allowZip64=True) as archive:
+    with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED, allowZip64=True,
+                         compresslevel=compresslevel) as archive:
         for name, value in members.items():
             archive.writestr(name, value)
         if originals is not None and not omit:

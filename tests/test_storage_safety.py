@@ -302,12 +302,12 @@ class DraftRepositoryTest(TestCase):
             errors = []
             original_export = export_project
 
-            def slow_export(value):
+            def slow_export(value, **kwargs):
                 if value.scenes[0].text == "Old":
                     entered.set()
                     if not release.wait(5):
                         raise RuntimeError("Test coordination timed out")
-                return original_export(value)
+                return original_export(value, **kwargs)
 
             def commit():
                 try:
