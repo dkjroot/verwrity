@@ -1,0 +1,124 @@
+"""Inventory an unpacked runtime. Write review evidence outside the application."""
+import argparse
+from collections import Counter, defaultdict
+import hashlib
+from importlib.metadata import distributions
+import json
+import lzma
+from pathlib import Path
+import re
+import tarfile
+import shutil
+from tempfile import TemporaryFile
+
+GPU = re.compile(r"^(?:nvidia(?:-|$)|onnxruntime-gpu|triton$|cuda-|cupy|torch-tensorrt)")
+GPU_LIB = re.compile(r"^(?:lib)?(?:cuda|cudnn|cublas|cufft|curand|cusparse|torch_cuda|onnxruntime_providers_cuda|nvrtc)")
+NATIVE = re.compile(r"\.(?:so(?:\.\d+)*|dylib|pyd|dll|exe)$")
+PRIVATE = {".git", ".venv", "user_files", "node_modules", "agent_docs", ".drafts",
+           "ai_models.json", "agents.md", "development.md", ".env", "id_rsa"}
+MODELS = (".safetensors", ".gguf", ".pt", ".onnx", ".ckpt", ".pth.tar", ".bin")
+VAD = "faster_whisper/assets/silero_vad_v6.onnx"
+
+
+def digest(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def solid_size(files):
+    with TemporaryFile() as raw:
+        with lzma.LZMAFile(raw, "w", preset=5) as compressed:
+            with tarfile.open(fileobj=compressed, mode="w|") as archive:
+                for index, path in enumerate(sorted(files)):
+                    archive.add(path, arcname=f"{index}/{path.name}")
+        return raw.tell()
+
+
+def trim_staging(packages):
+    """Only for a fresh, disposable pip --target directory."""
+    for folder in ("bin", "torch/include", "torch/share/cmake", "numpy/tests",
+                   "sympy/benchmarks", "networkx/tests"):
+        path = packages / folder
+        if path.is_dir():
+            shutil.rmtree(path)
+    for pattern in ("torch/bin/protoc*", "onnxruntime/datasets/*.onnx"):
+        for path in packages.glob(pattern):
+            path.unlink()
+
+
+def inventory(root, packages, measure=False):
+    root = root.resolve()
+    packages = packages.resolve()
+    packages.relative_to(root)
+    issues, deps, natives, notices, files = [], {}, [], [], {}
+    sizes = Counter()
+    groups = defaultdict(list)
+    for dist in distributions(path=[str(packages)]):
+        name = dist.name.lower().replace("_", "-")
+        if GPU.match(name) or "+cu" in dist.version:
+            issues.append("GPU package " + name)
+        deps[name] = {"version": dist.version, "license": dist.metadata.get("License-Expression")
+                      or (dist.metadata.get("License") or "").split("\n")[0][:120],
+                      "notices": [str(f) for f in dist.files or ()
+                                  if re.search(r"(licen[sc]e|copying|notice)", f.name, re.I)
+                                  and dist.locate_file(f).is_file()]}
+    for path in sorted(root.rglob("*")):
+        rel = path.relative_to(root).as_posix()
+        name = path.name.lower()
+        if path.is_symlink():
+            if path.readlink().is_absolute() or not path.resolve().is_relative_to(root) or not path.exists():
+                issues.append("Unsafe link " + rel)
+            files[rel] = {"link": str(path.readlink())}
+            continue
+        if name in PRIVATE or name.endswith((".verwrity.zip", ".pem.key", ".sqlite", ".sqlite3", ".key")):
+            issues.append("Private file " + rel)
+        if not path.is_file():
+            continue
+        size = path.stat().st_size
+        member = path.relative_to(packages) if path.is_relative_to(packages) else None
+        sizes[member.parts[0] if member else "(runtime)"] += size
+        files[rel] = {"bytes": size, "sha256": digest(path)}
+        if name.endswith(MODELS) and (not member or member.as_posix() != VAD):
+            issues.append("Unexpected model or data file " + rel)
+        if NATIVE.search(name):
+            natives.append(rel)
+            if GPU_LIB.match(name):
+                issues.append("GPU library " + rel)
+        if re.search(r"^(license|licence|copying|notice|copyright|third.party)", name):
+            notices.append(rel)
+        if name.endswith(".csl") and member and member.parts[0] == "citeproc_styles":
+            groups["styles"].append(path)
+        elif name == "th_en_us_v2.dat":
+            groups["thesaurus"].append(path)
+        if set(path.parts) & {"tests", "test", "examples", "include"}:
+            groups["development"].append(path)
+    if len(groups["styles"]) != 10867:
+        issues.append("Unexpected citation style count")
+    if not (packages / VAD).is_file():
+        issues.append("Missing speech detector")
+    datasets = {key: {"count": len(paths), "bytes": sum(p.stat().st_size for p in paths),
+                      "solid_xz": solid_size(paths) if measure and key != "development" else None}
+                for key, paths in groups.items()}
+    duplicates = defaultdict(list)
+    for rel, info in files.items():
+        if info.get("bytes", 0) >= 1_000_000:
+            duplicates[info["sha256"]].append(rel)
+    if (packages / VAD).is_file() and digest(packages / VAD) != (
+            "4cbf549b8326f60f80f2536d9eefeb450a9abe83365a098031c89719f1be17d2"):
+        issues.append("Speech detector changed")
+    return {"issues": issues, "bytes": sum(sizes.values()), "sizes": dict(sizes.most_common()),
+            "duplicates": [v for v in duplicates.values() if len(v)>1], "datasets": datasets,
+            "packages": deps, "native": natives, "notices": notices, "files": files}
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("root", type=Path)
+    parser.add_argument("packages", type=Path)
+    parser.add_argument("report", type=Path)
+    parser.add_argument("--measure", action="store_true")
+    args = parser.parse_args()
+    report = inventory(args.root, args.packages, args.measure)
+    args.report.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    print(report["bytes"], "bytes", report["datasets"], report["issues"][:12])
+    raise SystemExit(int(bool(report["issues"])))

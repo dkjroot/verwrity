@@ -86,6 +86,10 @@ class Study(TestCase):
             self.assertIn(b"Example (2022)",docx.read("word/footnotes1.xml"))
             self.assertNotIn(b"never include me",b"".join(docx.read(k) for k in docx.namelist()))
 
+    def test_dependent_style_points_to_its_parent(self):
+        from citeproc_styles import get_style_filepath
+        self.assertEqual(get_style_filepath("nature-digest"), get_style_filepath("nature"))
+
     def test_references(self):
         from verwrity.project.references import format_citations, parse_records, exchange
         examples = [{"id":str(uuid4()),"author":"Smith, Jane","title":title,"year":"2021",
