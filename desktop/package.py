@@ -13,7 +13,8 @@ from pathlib import Path
 
 from audit import digest, inventory
 from licences import validate_links
-from build import ACKNOWLEDGEMENT, HERE, ROOT, TARGET, PYTHON, download_notice, python, run, read_lock, source_info
+from build import (ACKNOWLEDGEMENT, HERE, ROOT, TARGET, PYTHON, bundled_notices, check_notices,
+                   copy_notices, download_notice, python, run, read_lock, source_info)
 
 def unix_files(work, destination, revision):
     destination.mkdir(parents=True, exist_ok=True)
@@ -27,9 +28,11 @@ def unix_files(work, destination, revision):
     executable.write_text(launcher, encoding="utf-8")
     executable.chmod(0o755)
     shutil.copy2(work / "setup.pyz", destination)
+    copy_notices(destination / "LICENCES", TARGET)
 
 
 def check_unix(folder, work):
+    check_notices(folder / "LICENCES", TARGET)
     executable = folder / "Verwrity"
     run(executable, "--test-setup", work / "runtime", "--acknowledge-downloads", cwd=work)
     # A second start must need neither the publisher servers nor pip.
@@ -71,6 +74,7 @@ def mac(work, revision):
     }))
     run("codesign", "--force", "--sign", "-", app)
     run("codesign", "--verify", "--strict", app)
+    copy_notices(image / "LICENCES", TARGET)
     (image / "Applications").symlink_to("/Applications")
     target = work / "Verwrity-Mac-arm64.dmg"
     run("hdiutil", "create", "-volname", "Verwrity", "-srcfolder", image,
@@ -79,6 +83,7 @@ def mac(work, revision):
     mount = work / "mounted"
     run("hdiutil", "attach", "-readonly", "-nobrowse", "-mountpoint", mount, target)
     try:
+        check_notices(mount / "LICENCES", TARGET)
         run(mount / "Verwrity.app/Contents/MacOS/Verwrity", "--test-review", ACKNOWLEDGEMENT)
         check_unix(mount / "Verwrity.app/Contents/Resources", work)
     finally:
@@ -114,7 +119,13 @@ def windows(work, revision):
     lock = read_lock(TARGET)
     source = lock["python"]
     notice = work / "Downloads.txt"
+    copy_notices(work / "LICENCES", TARGET)
+    combined = work / "Bundled.txt"
+    pages = [name + "\n\n" + path.read_text(encoding="utf-8")
+             for name, path in bundled_notices(TARGET).items()]
+    combined.write_text("\n\n".join(pages), encoding="utf-8-sig")
     output = subprocess.check_output([compiler, "/O"+str(work), "/DPayload="+str(work / "setup.pyz"),
+        "/DLicences="+str(work / "LICENCES"), "/DBundled="+str(combined),
         "/DNotice="+str(notice), "/DAcknowledgement="+ACKNOWLEDGEMENT,
         "/DTransfer="+str(round(lock["download_bytes"] / 1_000_000)),
         "/DPythonURL="+source["url"], "/DPythonHash="+source["sha256"], "/DBuild="+folder, HERE / "setup.iss"],
@@ -136,6 +147,7 @@ def windows(work, revision):
             raise RuntimeError(f"Unexpected silent setup result ({declined.returncode}): {details[-900:]!r}")
         run(target, *options, "/ACKNOWLEDGEDOWNLOADS=1")
         try:
+            check_notices(installed / "LICENCES", TARGET)
             test_installed(installed / folder, work)
             shutil.copytree(installed / folder, work / "runtime")
         finally:

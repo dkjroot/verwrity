@@ -19,6 +19,8 @@ ReadyLabel1=Verwrity will download Python and the CPU packages from their publis
 
 [Files]
 Source: "{#Notice}"; Flags: dontcopy
+Source: "{#Bundled}"; Flags: dontcopy
+Source: "{#Licences}\*"; DestDir: "{app}\LICENCES"; Flags: recursesubdirs createallsubdirs ignoreversion
 Source: "{#Payload}"; Flags: dontcopy
 Source: "{tmp}\runtime\*"; DestDir: "{app}\{#Build}"; Flags: external recursesubdirs createallsubdirs ignoreversion
 Source: "..\verwrity\web\static\favicon.ico"; DestDir: "{app}"; DestName: "Verwrity.ico"; Flags: ignoreversion
@@ -33,6 +35,9 @@ Filename: "{app}\{#Build}\pythonw.exe"; Parameters: "-I -B -X utf8 -m verwrity.d
 var
   Downloads: TWizardPage;
   Acknowledged: TNewCheckBox;
+  Documents: TNewMemo;
+  ToggleButton: TNewButton;
+  ShowingLicences: Boolean;
 
 function DownloadsAllowed: Boolean;
 begin
@@ -57,43 +62,72 @@ begin
   WizardForm.NextButton.Enabled := DownloadsAllowed;
 end;
 
+procedure ToggleDocuments(Sender: TObject);
+begin
+  ShowingLicences := not ShowingLicences;
+  if ShowingLicences then
+  begin
+    Documents.Lines.LoadFromFile(ExpandConstant('{tmp}\Bundled.txt'));
+    ToggleButton.Caption := 'Back to downloads';
+  end
+  else
+  begin
+    Documents.Lines.LoadFromFile(ExpandConstant('{tmp}\Downloads.txt'));
+    ToggleButton.Caption := 'Read licences';
+  end;
+  Documents.SelStart := 0;
+  Acknowledged.Enabled := not ShowingLicences;
+  WizardForm.NextButton.Enabled := (not ShowingLicences) and DownloadsAllowed;
+end;
+
 procedure InitializeWizard;
-var
-  List: TNewMemo;
 begin
   Downloads := CreateCustomPage(wpSelectTasks, 'What will Verwrity download?',
     'Review the list and tick the box below to continue.');
   ExtractTemporaryFile('Downloads.txt');
-  List := TNewMemo.Create(Downloads);
-  List.Parent := Downloads.Surface;
-  List.Width := Downloads.SurfaceWidth;
-  List.Height := Downloads.SurfaceHeight - ScaleY(38);
-  List.ReadOnly := True;
-  List.ScrollBars := ssVertical;
-  List.WordWrap := True;
-  List.Lines.LoadFromFile(ExpandConstant('{tmp}\Downloads.txt'));
-  List.SelStart := 0;
+  ExtractTemporaryFile('Bundled.txt');
+  Documents := TNewMemo.Create(Downloads);
+  Documents.Parent := Downloads.Surface;
+  Documents.Width := Downloads.SurfaceWidth;
+  Documents.Height := Downloads.SurfaceHeight - ScaleY(68);
+  Documents.ReadOnly := True;
+  Documents.ScrollBars := ssVertical;
+  Documents.WordWrap := True;
+  ToggleButton := TNewButton.Create(Downloads);
+  ToggleButton.Parent := Downloads.Surface;
+  ToggleButton.Width := ScaleX(160);
+  ToggleButton.Height := ScaleY(24);
+  ToggleButton.Top := Documents.Height + ScaleY(5);
+  ToggleButton.OnClick := @ToggleDocuments;
   Acknowledged := TNewCheckBox.Create(Downloads);
   Acknowledged.Parent := Downloads.Surface;
-  Acknowledged.Top := List.Height + ScaleY(6);
+  Acknowledged.Top := Documents.Height + ScaleY(36);
   Acknowledged.Width := Downloads.SurfaceWidth;
   Acknowledged.Height := ScaleY(32);
   Acknowledged.Caption := '{#Acknowledgement}';
   Acknowledged.Checked := False;
   Acknowledged.OnClick := @CheckChanged;
+  ShowingLicences := True;
+  ToggleDocuments(nil);
+  if WizardSilent then
+  begin
+    ToggleDocuments(nil);
+    if Documents.Lines.Count < 100 then RaiseException('The bundled notices are incomplete.');
+    ToggleDocuments(nil);
+  end;
 end;
 
 procedure CurPageChanged(CurPageID: Integer);
 begin
   if CurPageID = Downloads.ID then
-    WizardForm.NextButton.Enabled := DownloadsAllowed
+    WizardForm.NextButton.Enabled := (not ShowingLicences) and DownloadsAllowed
   else if CurPageID < wpPreparing then
     WizardForm.NextButton.Enabled := True;
 end;
 
 function NextButtonClick(CurPageID: Integer): Boolean;
 begin
-  Result := (CurPageID <> Downloads.ID) or DownloadsAllowed;
+  Result := (CurPageID <> Downloads.ID) or ((not ShowingLicences) and DownloadsAllowed);
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;

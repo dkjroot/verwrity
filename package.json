@@ -7,7 +7,7 @@
     "build:gym": "esbuild verwrity/web/gym/three.js --bundle --format=esm --target=es2020 --supported:template-literal=false --minify --legal-comments=eof --outfile=verwrity/web/static/three.bundle.js",
     "profile:gym": "node tests/browser/gym-performance.cjs",
     "test:ui-review": "node tests/browser/run-ui-review.cjs",
-    "build:editor": "esbuild verwrity/web/editor/main.js --bundle --format=iife --target=es2020 --supported:template-literal=false --minify --legal-comments=eof --outfile=verwrity/web/static/editor.bundle.js",
+    "build:editor": "esbuild verwrity/web/editor/main.js --bundle --format=iife --target=es2020 --supported:template-literal=false --minify --legal-comments=eof --banner:js=\"/*! Verwrity includes Tiptap, ProseMirror and other MIT-licensed editor libraries. See third_party/browser-editor-licenses.txt for credits and terms. */\" --outfile=verwrity/web/static/editor.bundle.js",
     "test:editor": "node tests/browser/editor.cjs",
     "test:ocr-import": "node tests/browser/ocr-import.cjs && node tests/browser/ocr-feedback.cjs && node tests/browser/ocr-hosted.cjs && node tests/browser/ocr-frames.cjs",
     "test:project-words": "node tests/browser/project-words.cjs",

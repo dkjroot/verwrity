@@ -49,6 +49,10 @@ def download_notice(lock, source):
     lines.extend(["", "Allow a few GB of free space for setup. You can work offline afterwards. "
                   "AI models are separate downloads.", ""])
     system = lock["host"][0]
+    location = {"win32": "Choose Read licences below to see the bundled notices.",
+                "darwin": "The LICENCES folder on the disk image contains the bundled notices.",
+                "linux": "The LICENCES folder beside the launcher contains the bundled notices."}
+    lines.extend([location[system], ""])
     if system in ("win32", "linux"):
         extra = " and Microsoft Visual C++ runtime files" if system == "win32" else ""
         lines.extend([f"Some packages include Intel maths libraries{extra}.", ""])
@@ -97,6 +101,30 @@ def read_lock(target):
         raise ValueError("Check the pinned standalone Python archive.")
     lock["host"] = list(HOSTS[target])
     return lock
+
+
+def bundled_notices(target):
+    docs = {name: ROOT / name for name in ("license.txt", "LICENSING.md", "THIRD_PARTY_NOTICES.txt")}
+    docs.update({p.relative_to(ROOT).as_posix(): p for p in (ROOT / "third_party").glob("*.txt")})
+    for name in ("SCOWL_LICENSE.txt", "WordNet_license.txt", "SPELLING_SOURCE.txt", "THESAURUS_SOURCE.txt"):
+        docs[name] = ROOT / "verwrity/analysis/data" / name
+    if target == "windows":
+        docs["InnoSetup.txt"] = HERE / "notices/terms/InnoSetup.txt"
+    return docs
+
+
+def copy_notices(folder, target):
+    for name, original in bundled_notices(target).items():
+        dest = folder / name
+        dest.parent.mkdir(exist_ok=True, parents=True)
+        shutil.copyfile(original, dest)
+
+
+def check_notices(folder, target):
+    for name, original in bundled_notices(target).items():
+        installed = folder / name
+        if installed.is_symlink() or not installed.is_file() or installed.read_bytes() != original.read_bytes():
+            raise ValueError(f"Missing or altered installer notice {name}")
 
 
 def application(folder):

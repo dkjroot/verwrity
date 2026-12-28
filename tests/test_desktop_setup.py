@@ -12,7 +12,8 @@ from urllib.parse import urlsplit
 from zipfile import ZipFile
 
 from desktop.audit import inventory
-from desktop.build import ACKNOWLEDGEMENT, HERE, PYTHON, check_application, download_notice, read_lock, source_info
+from desktop.build import (ACKNOWLEDGEMENT, HERE, PYTHON, ROOT, check_application, check_notices,
+                           copy_notices, download_notice, read_lock, source_info)
 from desktop.install import download
 from desktop.sources import collect, inputs
 
@@ -69,6 +70,23 @@ class SetupTests(TestCase):
             stub("zenity", "exit 0")
             self.assertEqual(start().returncode, 1)  # the fake curl failed
             self.assertTrue((folder / "requested").exists())
+
+    def test_bundled_notices_are_standalone_and_complete(self):
+        bundle = ROOT / "verwrity/web/static/editor.bundle.js"
+        self.assertIn("third_party/browser-editor-licenses.txt", bundle.read_text(encoding="utf-8").splitlines()[0])
+        with TemporaryDirectory() as tmp:
+            for target in ("linux", "windows", "mac"):
+                folder = Path(tmp) / target
+                copy_notices(folder, target)
+                check_notices(folder, target)
+                for name in ("LICENSING.md", "license.txt", "THIRD_PARTY_NOTICES.txt", "SCOWL_LICENSE.txt",
+                             "WordNet_license.txt", "third_party/browser-editor-licenses.txt",
+                             "third_party/three-LICENSE.txt", "third_party/tiptap-pm.txt"):
+                    self.assertTrue((folder / name).stat().st_size)
+                self.assertEqual((folder / "InnoSetup.txt").exists(), target == "windows")
+                (folder / "SCOWL_LICENSE.txt").write_bytes(b"partial")
+                with self.assertRaisesRegex(ValueError, "SCOWL"):
+                    check_notices(folder, target)
 
     def test_downloads_match_all_three_resolutions(self):
         for target in ("mac", "windows", "linux"):
