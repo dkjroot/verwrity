@@ -30,8 +30,10 @@ class DesktopAuditTest(TestCase):
                 path = root / name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.touch()
+            (root / "tool").write_bytes(b"\x7fELF")
             trim_staging(root)
             result = inventory(root, root)
+            self.assertIn("tool", result["native"])
             for name in ("libavcodec.so.60", "libx265.dylib", "avformat-61.dll", "ffmpeg"):
                 self.assertIn("Unexpected media binary " + name, result["issues"])
             self.assertNotIn("PIL/_avif.pyd", result["files"])

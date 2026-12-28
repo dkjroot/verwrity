@@ -30,6 +30,12 @@ def digest(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
+def native_header(header):
+    # Also catch ELF executables and Mach-O binaries with no library suffix.
+    return header.startswith((b"MZ", b"\x7fELF", b"\xcf\xfa\xed\xfe", b"\xfe\xed\xfa\xcf",
+                              b"\xca\xfe\xba\xbe", b"\xca\xfe\xba\xbf"))
+
+
 def solid_size(files):
     with TemporaryFile() as raw:
         with lzma.LZMAFile(raw, "w", preset=5) as compressed:
@@ -98,12 +104,16 @@ def inventory(root, packages, measure=False):
         size = path.stat().st_size
         member = path.relative_to(packages) if path.is_relative_to(packages) else None
         sizes[member.parts[0] if member else "(runtime)"] += size
-        files[rel] = {"bytes": size, "sha256": digest(path)}
+        with path.open("rb") as stream:
+            header = stream.read(4)
+            stream.seek(0)
+            files[rel] = {"bytes": size, "sha256": hashlib.file_digest(stream, "sha256").hexdigest()}
         if name.endswith(MODELS) and (not member or member.as_posix() != VAD):
             issues.append("Unexpected model or data file " + rel)
-        if MEDIA_LIB.match(name) and (NATIVE.search(name) or name in {"ffmpeg", "ffprobe"}):
+        native = NATIVE.search(name) or native_header(header)
+        if MEDIA_LIB.match(name) and (native or name in {"ffmpeg", "ffprobe"}):
             issues.append("Unexpected media binary " + rel)
-        if NATIVE.search(name):
+        if native:
             natives.append(rel)
             if GPU_LIB.match(name):
                 issues.append("GPU library " + rel)

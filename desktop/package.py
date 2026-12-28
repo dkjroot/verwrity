@@ -138,7 +138,8 @@ def package(work):
         raise SystemExit("Setup archive changed after the build.")
     with ZipFile(work / "setup.pyz") as setup:
         revision = setup.read("REVISION").decode().strip()
-        if json.loads(setup.read("downloads.json")) != read_lock(TARGET):
+        downloads = json.loads(setup.read("downloads.json"))
+        if downloads != read_lock(TARGET):
             raise SystemExit("The dependency pins changed since building the installer.")
     if revision != subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip():
         raise SystemExit("Build the setup archive at the current revision.")
@@ -154,7 +155,7 @@ def package(work):
     evidence = {"revision": revision, "target": TARGET, "host": platform.platform(), "python": PYTHON,
                 "signing": "ad hoc only" if TARGET == "mac" else "unsigned",
                 "installed": result["bytes"], "download": installer.stat().st_size,
-                "setup_transfer": read_lock(TARGET)["download_bytes"],
+                "setup_transfer": downloads["download_bytes"],
                 "hashes": {installer.name: digest(installer)}}
     print(evidence)
     (reports / "candidate.json").write_text(json.dumps(evidence, indent=2), encoding="utf-8")
