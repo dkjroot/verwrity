@@ -45,7 +45,7 @@ def trim_staging(packages):
             shutil.rmtree(path)
     # The app uses JPEG, PNG and WebP. Pillow treats AVIF as optional.
     for pattern in ("faster_whisper-*.dist-info/direct_url.json", "PIL/_avif.*", "PIL/.dylibs/libavif*", "pillow.libs/libavif*",
-                    "ctranslate2/cudnn64_9.dll", "torch/bin/protoc*", "torch/bin/test_*", "torch/bin/*StoreTest*",
+                    "torchvision/python312.dll", "ctranslate2/cudnn64_9.dll", "torch/bin/protoc*", "torch/bin/test_*", "torch/bin/*StoreTest*",
                     "onnxruntime/datasets/*.onnx"):
         for path in packages.glob(pattern):
             path.unlink()
@@ -77,6 +77,8 @@ def inventory(root, packages, measure=False):
                 issues.append("Unsafe link " + rel)
             files[rel] = {"link": str(path.readlink())}
             continue
+        if rel.lower().endswith("torchvision/python312.dll") or name.startswith("_dbm.") and rel.startswith("lib/") and ".so" in name and "linux" in name:
+            issues.append("Unexpected runtime component " + rel)
         if name in PRIVATE or name.endswith((".verwrity.zip", ".pem.key", ".sqlite", ".sqlite3", ".key")):
             issues.append("Private file " + rel)
         if not path.is_file():

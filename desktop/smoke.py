@@ -17,6 +17,16 @@ def fixture(incoming, outgoing):
 
 
 def check():
+    root = Path(sys.prefix)
+    assert (root / "licences/index.html").is_file()
+    assert b"GNU GENERAL PUBLIC LICENSE" in (root / "licences/Verwrity/license.txt").read_bytes()
+    if sys.platform == "win32":
+        import hashlib
+        assert hashlib.sha256((root / "LICENSE.txt").read_bytes()).hexdigest() == (
+            "886a0ead2d89030ee62dbff52b04e47ab91998341295bb9c56fb952b4e081c7a")
+        assert not (root / "Lib/site-packages/torchvision/python312.dll").exists()
+    if sys.platform.startswith("linux"):
+        assert not list(root.glob("lib/python*/lib-dynload/_dbm.*"))
     import tkinter
     from PIL import Image
     import pypdfium2
@@ -77,6 +87,10 @@ def check():
         Image.new("RGB", (96, 64), "white").save(photo, format=fmt)
         assert read_image(photo.getvalue()).size == (96, 64)
     import edge_tts, onnxruntime, torch, torchvision, accelerate
+    from torchvision.io import decode_png
+    png = BytesIO()
+    Image.new("RGB", (17, 23), "blue").save(png, format="PNG")
+    assert tuple(decode_png(torch.frombuffer(png.getbuffer(), dtype=torch.uint8)).shape) == (3, 23, 17)
     from transformers import AutoProcessor, AutoModelForImageTextToText
     import ctranslate2
     assert "int8" in ctranslate2.get_supported_compute_types("cpu")

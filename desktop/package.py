@@ -6,13 +6,31 @@ import platform
 import plistlib
 import shutil
 import subprocess
+import tarfile
+from zipfile import ZipFile
 from pathlib import Path
 
-from audit import digest
-from build import HERE, ROOT, TARGET, PYTHON, python, run
+from audit import digest, inventory
+from build import HERE, ROOT, TARGET, PYTHON, python, run, read_lock
 
-APPIMAGE_RUNTIME = "https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-x86_64"
-RUNTIME_HASH = "617aa77314d57c8b8e4fae9c3f0b35af7b30d5529cb69e98f64f92510ed98a46"
+def unix_files(work, destination, revision):
+    destination.mkdir(parents=True, exist_ok=True)
+    source = read_lock(TARGET)["python"]
+    launcher = (HERE / "launch.sh").read_text(encoding="utf-8")
+    launcher = launcher.replace("@REVISION@", revision).replace("@URL@", source["url"]).replace("@SHA256@", source["sha256"])
+    executable = destination / "Verwrity"
+    executable.write_text(launcher, encoding="utf-8")
+    executable.chmod(0o755)
+    shutil.copy2(work / "setup.pyz", destination)
+
+
+def check_unix(folder, work):
+    executable = folder / "Verwrity"
+    run(executable, "--test-setup", work / "runtime", cwd=work)
+    # A second start must need neither the publisher servers nor pip.
+    run(executable, "--test-setup", work / "runtime", cwd=work,
+        env=dict(os.environ, HTTPS_PROXY="http://127.0.0.1:1"))
+    test_installed(work / "runtime", work)
 
 
 def test_installed(root, work):
@@ -29,7 +47,7 @@ def mac(work, revision):
     binary = contents / "MacOS/Verwrity"
     binary.parent.mkdir(parents=True)
     resources.mkdir()
-    run("ditto", work / "runtime", resources / "runtime")
+    unix_files(work, resources, revision)
     run("clang", "-arch", "arm64", "-mmacosx-version-min=14.0", "-O2", HERE / "mac.c", "-o", binary)
     icons = work / "Verwrity.iconset"
     icons.mkdir()
@@ -55,33 +73,22 @@ def mac(work, revision):
     mount = work / "mounted"
     run("hdiutil", "attach", "-readonly", "-nobrowse", "-mountpoint", mount, target)
     try:
-        test_installed(mount / "Verwrity.app/Contents/Resources/runtime", work)
+        check_unix(mount / "Verwrity.app/Contents/Resources", work)
     finally:
         run("hdiutil", "detach", mount)
     return target
 
 
 def linux(work, revision):
-    app = work / "Verwrity.AppDir"
-    app.mkdir()
-    shutil.copytree(work / "runtime", app / "usr", symlinks=True)
-    (app / "AppRun").write_text('#!/bin/sh\nexec "$APPDIR/usr/bin/python3.12" -I -B -X utf8 -m verwrity.desktop\n')
-    (app / "AppRun").chmod(0o755)
-    (app / "Verwrity.desktop").write_text(
-        "[Desktop Entry]\nType=Application\nName=Verwrity\nExec=AppRun\nIcon=Verwrity\nCategories=Office;\nTerminal=false\n")
-    shutil.copy2(ROOT / "verwrity/web/static/quill.svg", app / "Verwrity.svg")
-    (app / ".DirIcon").symlink_to("Verwrity.svg")
-    target = work / "Verwrity-Linux-x86_64.AppImage"
-    run("curl", "--fail", "-L", "--retry", "3", APPIMAGE_RUNTIME, "-o", target)
-    if digest(target) != RUNTIME_HASH:
-        raise SystemExit("AppImage runtime has changed. Review the new binary and its licence before updating.")
-    run("mksquashfs", app, work / "root.squashfs", "-root-owned", "-noappend", "-no-progress",
-        "-comp", "zstd", "-Xcompression-level", "19", "-b", "1M", "-processors", "2")
-    with target.open("ab") as output, (work / "root.squashfs").open("rb") as data:
-        shutil.copyfileobj(data, output)
-    target.chmod(0o755)
-    run(target, "--appimage-extract", cwd=work, stdout=subprocess.DEVNULL)
-    test_installed(work / "squashfs-root/usr", work)
+    # A portable folder needs no AppImage runtime or statically linked FUSE.
+    app = work / "Verwrity"
+    unix_files(work, app, revision)
+    target = work / "Verwrity-Linux-x86_64.tar.gz"
+    with tarfile.open(target, "w:gz") as archive:
+        archive.add(app, arcname="Verwrity")
+    with tarfile.open(target) as archive:
+        archive.extractall(work / "extracted", filter="data")
+    check_unix(work / "extracted/Verwrity", work)
     return target
 
 
@@ -90,7 +97,9 @@ def windows(work, revision):
     if not compiler.exists():
         compiler = shutil.which("iscc") or "iscc"
     folder = "runtime-" + revision[:12]
-    run(compiler, "/Qp", "/O"+str(work), "/DRuntime="+str(work / "runtime"), "/DBuild="+folder, HERE / "setup.iss")
+    source = read_lock(TARGET)["python"]
+    run(compiler, "/Qp", "/O"+str(work), "/DPayload="+str(work / "setup.pyz"),
+        "/DPythonURL="+source["url"], "/DPythonHash="+source["sha256"], "/DBuild="+folder, HERE / "setup.iss")
     target = work / "Verwrity-Windows-x64-Setup.exe"
     # Never run a silent installation on the developer's desktop.
     if os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted":
@@ -98,6 +107,7 @@ def windows(work, revision):
         run(target, "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/DIR="+str(installed))
         try:
             test_installed(installed / folder, work)
+            shutil.copytree(installed / folder, work / "runtime")
         finally:
             run(installed / "unins000.exe", "/VERYSILENT", "/NORESTART")
     else:
@@ -107,30 +117,26 @@ def windows(work, revision):
 
 def package(work):
     reports = work / "reports"
-    inventory = json.loads((reports / "inventory.json").read_text(encoding="utf-8"))
-    revision = (work / "runtime/REVISION").read_text().strip()
-    if inventory["issues"] or revision != subprocess.check_output(
-            ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip():
-        raise SystemExit("Build a clean, audited runtime at the current revision.")
+    with ZipFile(work / "setup.pyz") as setup:
+        revision = setup.read("REVISION").decode().strip()
+        if json.loads(setup.read("downloads.json")) != json.loads(json.dumps(read_lock(TARGET))):
+            raise SystemExit("The dependency pins changed since building the installer.")
+    if revision != subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip():
+        raise SystemExit("Build the setup archive at the current revision.")
     if subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT):
         raise SystemExit("Create installers from a clean checkout.")
-    root = work / "runtime"
-    for file, expected in inventory["files"].items():
-        path = root / file
-        if "link" in expected:
-            if str(path.readlink()) != expected["link"]:
-                raise SystemExit(f"Changed runtime link {file}")
-        elif path.is_symlink() or digest(path) != expected["sha256"]:
-            raise SystemExit(f"Changed runtime file {file}")
-    if any((f.is_file() or f.is_symlink()) and f.relative_to(root).as_posix() not in inventory["files"]
-           for f in root.rglob("*")):
-        raise SystemExit("Unexpected files in the staged runtime.")
     installer = {"linux":linux, "mac":mac, "windows":windows}[TARGET](work, revision)
+    root = work / "runtime"
+    site = root / ("Lib/site-packages" if TARGET == "windows" else "lib/python3.12/site-packages")
+    result = inventory(root, site)
+    (reports / "inventory.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
+    if result["issues"] or (root / "REVISION").read_text().strip() != revision:
+        raise SystemExit(f"Installed runtime audit failed: {result['issues'][:10]}")
     source = work / f"Verwrity-{revision[:12]}-source.tar.gz"
     run("git", "archive", "--format=tar.gz", "--prefix=verwrity/", "-o", source, revision, cwd=ROOT)
     evidence = {"revision": revision, "target": TARGET, "host": platform.platform(), "python": PYTHON,
                 "signing": "ad hoc only" if TARGET == "mac" else "unsigned",
-                "installed": inventory["bytes"], "download": installer.stat().st_size,
+                "installed": result["bytes"], "download": installer.stat().st_size,
                 "hashes": {file.name: digest(file) for file in (installer, source)}}
     print(evidence)
     (reports / "candidate.json").write_text(json.dumps(evidence, indent=2), encoding="utf-8")

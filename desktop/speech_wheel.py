@@ -4,11 +4,10 @@ import csv
 import hashlib
 from io import StringIO
 import re
-import subprocess
 import zipfile
 
 
-def _rewrite(original, adapted):
+def rewrite(original, adapted):
     # Keep the upstream notice, VAD and inference code. Verwrity always passes
     # mono float32 arrays. Fail closed on upstream packaging/API changes.
     records = StringIO(newline="")
@@ -38,24 +37,3 @@ def _rewrite(original, adapted):
             writer.writerow([name, "sha256=" + digest, len(data)])
         writer.writerow([record, "", ""])
         dest.writestr(source.getinfo(record), records.getvalue().encode())
-
-
-def desktop_requirements(python, lock, work):
-    """Verify upstream first, then install the adapted local wheel with pip's
-    normal hash and dependency checks still enabled for the whole environment.
-    """
-    text = lock.read_text(encoding="utf-8")
-    requirement, = re.findall(r"(?m)^faster-whisper==1\.2\.1 \\\n +--hash=sha256:[a-f0-9]{64}$", text)
-    original = work / "upstream"
-    original.mkdir()
-    pin = original / "speech.txt"
-    pin.write_text(requirement + "\n", encoding="utf-8")
-    subprocess.run([python, "-I", "-m", "pip", "download", "--no-deps", "--only-binary=:all:",
-                    "--require-hashes", "-r", pin, "-d", original], check=True)
-    wheel, = original.glob("faster_whisper-*.whl")
-    adapted = work / wheel.name
-    _rewrite(wheel, adapted)
-    digest = hashlib.sha256(adapted.read_bytes()).hexdigest()
-    result = work / "desktop.txt"
-    result.write_text(text.replace(requirement, f"{adapted.as_uri()} --hash=sha256:{digest}"), encoding="utf-8")
-    return result

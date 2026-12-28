@@ -5,6 +5,7 @@ import hmac
 import json
 import multiprocessing
 import os
+from pathlib import Path
 import secrets
 import subprocess
 import sys
@@ -204,6 +205,10 @@ def launch(window, home, dialogs, choose):
                 for label, action in (("Open Verwrity", lambda: webbrowser.open(URL)),
                                       ("Open my library", lambda: open_folder(home / "library/local-user"))):
                     ttk.Button(panel, text=label, command=action).pack(fill="x", pady=4)
+                licences = Path(sys.prefix) / "licences" / "index.html"
+                if licences.is_file():
+                    ttk.Button(panel, text="Licences and source",
+                               command=lambda: webbrowser.open(licences.as_uri())).pack(fill="x", pady=4)
                 media_controls(panel, home, dialogs)
                 ttk.Button(panel, text="Quit", command=quit_app).pack(fill="x", pady=4)
                 window.protocol("WM_DELETE_WINDOW", quit_app)

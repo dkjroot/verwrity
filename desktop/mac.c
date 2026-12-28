@@ -6,12 +6,12 @@
 #include <libgen.h>
 
 int main(void) {
-    char executable[PATH_MAX], resolved[PATH_MAX], python[PATH_MAX];
+    char executable[PATH_MAX], resolved[PATH_MAX], script[PATH_MAX];
     uint32_t length = sizeof executable;
     if (_NSGetExecutablePath(executable, &length) || !realpath(executable, resolved)) return 1;
-    int n = snprintf(python, sizeof python, "%s/../Resources/runtime/bin/python3.12", dirname(resolved));
-    if (n <= 0 || n >= (int)sizeof python) return 1;
-    execl(python, python, "-I", "-B", "-X", "utf8", "-m", "verwrity.desktop", (char *)NULL);
+    int n = snprintf(script, sizeof script, "%s/../Resources/Verwrity", dirname(resolved));
+    if (n <= 0 || n >= (int)sizeof script) return 1;
+    execl("/bin/sh", "sh", script, (char *)NULL);
     perror("Verwrity");
     return 1;
 }

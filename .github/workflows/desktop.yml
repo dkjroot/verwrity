@@ -45,21 +45,17 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install uv==0.14.0
-      - name: Build a standalone CPU runtime and run its offline checks
-        id: standalone
+      - name: Build a small setup archive without bundled dependencies
         run: python desktop/build.py "${{ runner.temp }}/Verwrity β"
-      - name: Install SquashFS tools for the AppImage
-        if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y squashfs-tools
-      - name: Package and rehearse installation on this runner
+      - name: Package, download and verify the installed runtime
+        id: standalone
         run: python desktop/package.py "${{ runner.temp }}/Verwrity β"
       - name: Check the installed editor in Chromium
         if: runner.os == 'Linux'
         run: |
           npm ci
           npx playwright install --with-deps chromium
-          node tests/browser/desktop.cjs "$RUNNER_TEMP/Verwrity β/squashfs-root/usr/bin/python3.12"
+          node tests/browser/desktop.cjs "$RUNNER_TEMP/Verwrity β/runtime/bin/python3.12"
       - name: Exercise separately downloaded models with the private interpreter
         if: "!cancelled() && steps.standalone.outcome == 'success'"
         shell: bash

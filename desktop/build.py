@@ -1,22 +1,20 @@
-"""Build a relocatable, private Python runtime on the target OS."""
+"""Build a small setup archive. No interpreter or third-party wheel is bundled."""
 import argparse
 import json
-import os
 from pathlib import Path
 import platform
+import re
 import shutil
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
-
-from speech_wheel import desktop_requirements
-from audit import inventory, trim_staging
+from zipfile import ZipFile, ZIP_DEFLATED
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 PYTHON = "3.12.16"
-TARGET = {("Darwin", "arm64"): "mac", ("Linux", "x86_64"): "linux",
-          ("Windows", "AMD64"): "windows"}.get((platform.system(), platform.machine()))
+HOSTS = {"mac": ("darwin", "arm64"), "windows": ("win32", "amd64"), "linux": ("linux", "x86_64")}
+TARGET = next((name for name, host in HOSTS.items() if host == (sys.platform, platform.machine().lower())), None)
 
 
 def run(*args, **kwargs):
@@ -27,39 +25,27 @@ def python(root):
     return root / ("python.exe" if TARGET == "windows" else "bin/python3.12")
 
 
-def packages(root):
-    return root / ("Lib/site-packages" if TARGET == "windows" else "lib/python3.12/site-packages")
+def read_lock(target):
+    path = HERE / "locks" / f"{target}.json"
+    lock = json.loads(path.read_text())
+    specs = path.with_suffix(".txt").read_text().replace("\\\n", "").splitlines()
+    pins = {}
+    for spec in specs:
+        name = re.split("==| @ ", spec)[0].lower().replace("_", "-")
+        pins[name] = re.findall(r"sha256:([0-9a-f]{64})", spec)
+    if pins.keys() != lock["packages"].keys() or any(
+            item["sha256"] not in pins[key] for key, item in lock["packages"].items()):
+        raise ValueError("The exact package downloads no longer match the resolved dependencies.")
+    lock["host"] = HOSTS[target]
+    return lock
 
 
-def copy_runtime(work, root):
-    env = dict(os.environ, UV_PYTHON_INSTALL_DIR=str(work / "managed"))
-    uv = env.get("UV", "uv")
-    run(uv, "python", "install", PYTHON, "--no-bin", env=env)
-    source, = (work / "managed").glob(f"cpython-{PYTHON}-*")
-    def ignore(folder, names):
-        relative = Path(folder).relative_to(source).as_posix()
-        if relative == "bin":
-            return set(names) - {"python3.12", "python3", "python"}
-        if relative == ".":
-            return {"include", "Scripts", "share"}
-        if relative in ("Lib", "lib/python3.12"):
-            return {"site-packages", "ensurepip", "idlelib", "test"}
-        return {"__pycache__"}
-    shutil.copytree(source, root, symlinks=True, ignore=ignore)
-    # A managed Python may include absolute paths in its configuration helpers.
-    for config in root.glob("lib/python3.12/config-*"):
-        if config.is_dir():
-            for link in config.iterdir():
-                if link.is_symlink() and not link.resolve().is_relative_to(root):
-                    link.unlink()
-
-
-def install_app(root, report, managed):
+def application(folder):
     with TemporaryDirectory() as tmp:
         source = Path(tmp)
         paths = subprocess.check_output(["git", "ls-files", "-z", "verwrity", "third_party",
                                         "scripts", "pyproject.toml", "license.txt", "THIRD_PARTY_NOTICES.txt"],
-                                        cwd=ROOT).decode().split("\0")
+                                       cwd=ROOT).decode().split("\0")
         for name in filter(None, paths):
             if name.startswith("scripts/") and name not in (
                     "scripts/__init__.py", "scripts/start.py", "scripts/convert_project.py"):
@@ -67,40 +53,40 @@ def install_app(root, report, managed):
             dest = source / name
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / name, dest)
-        run(sys.executable, "-m", "pip", "wheel", "--no-deps", "-w", report, source)
-    run(python(managed), "-I", "-X", "utf8", "-m", "pip", "install", "--no-compile", "--no-deps",
-        "--target", packages(root), "--no-index", "--find-links", report, "verwrity")
+        run(sys.executable, "-m", "pip", "wheel", "--no-deps", "-w", folder, source)
+    wheel, = folder.glob("verwrity-*.whl")
+    with ZipFile(wheel) as archive:
+        for name in archive.namelist():
+            if not name.startswith(("verwrity/", "scripts/", wheel.name.split("-py3")[0] + ".dist-info/")):
+                raise ValueError(f"Unexpected application file {name}")
+            if name.endswith((".dll", ".dylib", ".so", ".pyd", ".onnx", ".exe", ".bin", ".whl")):
+                raise ValueError(f"Unexpected binary in application {name}")
+    return wheel
 
 
 def build(work):
     if TARGET is None:
         raise SystemExit("Use an Apple Silicon Mac, x64 Windows or x86-64 Linux.")
     work.mkdir(parents=True, exist_ok=False)
-    root = work / "runtime"
     report = work / "reports"
     report.mkdir()
-    copy_runtime(work, root)
-    # Run pip from the disposable build interpreter. The shipped copy has no pip.
-    managed, = (work / "managed").glob(f"cpython-{PYTHON}-*")
-    site = packages(root)
-    requirements = desktop_requirements(python(managed), HERE / "locks" / f"{TARGET}.txt", work)
-    run(python(managed), "-I", "-X", "utf8", "-m", "pip", "install", "--no-compile", "--require-hashes",
-        "--report", report / "dependencies.json", "--target", site, "-r", requirements)
-    install_app(root, report, managed)
-    trim_staging(site)
-    for name in ("license.txt", "THIRD_PARTY_NOTICES.txt", "LICENSING.md"):
-        shutil.copy2(ROOT / name, root)
-    shutil.copytree(ROOT / "third_party", root / "third_party")
+    lock = read_lock(TARGET)
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
-    (root / "REVISION").write_text(revision+"\n")
-    run(python(root), "-I", "-B", "-X", "utf8", HERE / "smoke.py", cwd=work)
-    prefix = ["xvfb-run", "-a"] if TARGET == "linux" else []
-    run(*prefix, python(root), "-I", "-B", "-X", "utf8", HERE / "launch_check.py", cwd=work, timeout=60)
-    result = inventory(root, site)
-    (report / "inventory.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
-    print(result["bytes"], "bytes installed", result["issues"][:20])
-    if result["issues"]:
-        raise SystemExit("Runtime audit failed")
+    wheel = application(report)
+    with ZipFile(work / "setup.pyz", "w", compression=ZIP_DEFLATED) as archive:
+        archive.write(wheel, wheel.name)
+        archive.write(HERE / "install.py", "__main__.py")
+        for script in ("audit.py", "speech_wheel.py", "licences.py"):
+            archive.write(HERE / script, script)
+        archive.writestr("REVISION", revision + "\n")
+        archive.writestr("downloads.json", json.dumps(lock, indent=2) + "\n")
+        for filename in ("license.txt", "THIRD_PARTY_NOTICES.txt", "LICENSING.md"):
+            archive.write(ROOT / filename, "licences/Verwrity/" + filename)
+        for directory, prefix in ((HERE / "notices", "licences"), (ROOT / "third_party", "licences/Verwrity/third_party")):
+            for path in sorted(directory.rglob("*")):
+                if path.is_file() and not path.name.startswith("."):
+                    archive.write(path, prefix + "/" + path.relative_to(directory).as_posix())
+    print("Setup payload", (work / "setup.pyz").stat().st_size, "bytes")
 
 
 if __name__ == "__main__":

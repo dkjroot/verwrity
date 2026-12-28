@@ -1,0 +1,18 @@
+Verwrity desktop runtime changes, 28 December 2026
+
+Setup gets CPython 3.12.16 from Astral's python-build-standalone release
+20261215, using the stripped install archive for this platform. The Python
+folder contains the component notices from the matching full distribution.
+Some cover features that this build doesn't use.
+
+Setup relocates the interpreter and leaves out pip, development files,
+tests, IDLE and the optional Linux Berkeley DB extension. It installs the
+locked packages locally and trims development tools, example data, unused
+AVIF support and the extra Windows Python DLL in torchvision. It adapts
+Faster Whisper 1.2.1 to accept decoded arrays and removes its PyAV
+dependency. See desktop/speech_wheel.py in the Verwrity source.
+
+On Windows the installer is made with Inno Setup by Jordan Russell and
+Martijn Laan. See https://jrsoftware.org/ and terms/InnoSetup.txt.
+The original Windows Python licence stays at the root of its runtime.
+Verwrity's own licence is in Verwrity/license.txt inside this folder.
