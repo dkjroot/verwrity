@@ -41,7 +41,14 @@ def check():
 
     assert Path(verwrity.__file__).is_relative_to(sys.prefix)
     assert tkinter.Tcl().eval("info patchlevel")
-    client = create_app().test_client()
+    from verwrity.web.services.licences import DOCUMENTS
+    client = create_app(cpu_only=True).test_client()
+    help_page = client.get("/help").get_data(as_text=True)
+    assert json.loads((root / "SOURCE.json").read_bytes())["filename"] in help_page
+    assert "Princeton University" in help_page and "Kevin Atkinson" in help_page
+    for key, (_, name) in DOCUMENTS.items():
+        response = client.get("/help/licences/" + key)
+        assert response.status_code == 200 and response.data == (root / "licences/Verwrity" / name).read_bytes(), key
     assert client.get("/health").json["status"] == "ok"
     assert b"editor.bundle.js" in client.get("/").data
     for asset in ("gym.js", "editor.bundle.js", "study.js", "speech-test.wav"):

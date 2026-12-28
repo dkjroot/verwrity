@@ -6,6 +6,10 @@ You don't need to install Python or know anything about it. **You'll need an int
 
 Before anything downloads, you'll see a list of the libraries and their project pages. Tick the box to acknowledge that they have their own licence terms. If you'd prefer to stop there, click **Cancel**. You can find the notices afterwards under **Licences and source** in the Verwrity window.
 
+Setup downloads Python from Astral on GitHub and the libraries from PyPI and PyTorch. If you choose to download AI models, they come from GitHub or Hugging Face. Those services and their download hosts can see your IP address and the files you request. Their own privacy policies apply. Verwrity doesn't send your writing with those requests.
+
+If you'd like to read the notices before setup, click **Read licences** on Windows or open the **LICENCES** folder on the Mac disk image or in the extracted Linux folder. Later, go to **Help → About, licences and source** in your browser. You can also read the [SCOWL spelling list credits and terms](../verwrity/analysis/data/SCOWL_LICENSE.txt) and the [WordNet 2.1 copyright notice and disclaimer](../verwrity/analysis/data/WordNet_license.txt) here.
+
 After that you can go offline and get on with writing. You can check your spelling, look up a word, use the wiki and manage your references without downloading a single AI model.
 
 ## How much am I downloading?

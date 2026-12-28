@@ -131,7 +131,7 @@ def application(folder):
     with TemporaryDirectory() as tmp:
         source = Path(tmp)
         paths = subprocess.check_output(["git", "ls-files", "-z", "verwrity", "third_party",
-                                        "scripts", "pyproject.toml", "license.txt", "THIRD_PARTY_NOTICES.txt"],
+                                        "scripts", "pyproject.toml", "license.txt", "LICENSING.md", "THIRD_PARTY_NOTICES.txt"],
                                        cwd=ROOT).decode().split("\0")
         for name in filter(None, paths):
             if name.startswith("scripts/") and name not in (

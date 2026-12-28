@@ -48,6 +48,23 @@ class HelpStructure(HTMLParser):
 
 
 class WorkspaceTipsTest(unittest.TestCase):
+    def test_offline_licence_documents_and_download_privacy(self):
+        from verwrity.web.services.licences import DOCUMENTS
+        client = create_app().test_client()
+        page = client.get("/help").get_data(as_text=True)
+        for phrase in ('href="#licences"', 'id="licences"', 'Copyright Dave', 'without warranty',
+                       'Kevin Atkinson', 'Princeton University', 'IP address', 'Hugging Face', 'PyTorch'):
+            self.assertIn(phrase, page)
+        for key, (_, path) in DOCUMENTS.items():
+            url = "/help/licences/" + key
+            self.assertIn(url, page)
+            response = client.get(url)
+            self.assertEqual(response.mimetype, "text/plain")
+            self.assertEqual(response.data, (Path(__file__).parents[1] / path).read_bytes())
+        for key in ("project", "settings.json", "../private", "third_party%2Fanything"):
+            self.assertEqual(client.get("/help/licences/" + key).status_code, 404)
+
+
     def test_default_support_is_only_the_developers_coffee_link(self):
         with patch.dict("os.environ", {}, clear=True), TemporaryDirectory() as directory:
             app = create_app(ProjectStore(StoryProject.demo()))

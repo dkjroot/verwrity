@@ -2639,6 +2639,11 @@ ol, ul { padding-left: 20px; }
   background: var(--glass-popover); box-shadow: var(--shadow-sm), var(--inset-specular);
   backdrop-filter: var(--blur-lg); -webkit-backdrop-filter: var(--blur-lg);
 }
+#licences nav { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+#licences summary, #licences a { color: var(--accent); cursor: pointer; text-underline-offset: 3px; }
+#licences details { padding: 12px 0; border-top: 1px solid var(--line); }
+#licences pre { white-space: pre-wrap; line-height: 1.5; font-size: .9rem; }
+#licences { overflow-wrap: anywhere; }
 .help-contents > summary { color: var(--accent); cursor: pointer; font-weight: 650; }
 .help-contents nav, .help-support-links { display: flex; flex-wrap: wrap; gap: 8px 14px; padding-top: 12px; }
 .help-contents nav { max-height: min(60dvh, 420px, calc(100dvh - var(--help-toolbar-height, 56px) - 80px)); overflow-y: auto; }

@@ -56,6 +56,14 @@ with make_server("127.0.0.1", int(sys.argv[1]), lambda env, start: app(env,start
     const errors=[];
     page.on("pageerror",e=>errors.push(e.message));
     const url=await start();
+    await page.goto(url + "/help#licences");
+    const about=page.locator("#licences");
+    await about.getByText("WordNet thesaurus", {exact:true}).click();
+    assert.match(await about.locator("details[open] pre").innerText(), /Princeton University/);
+    assert.match(await about.innerText(), /Verwrity-[a-f0-9]{12}-source\.tar\.gz/);
+    await about.getByRole("link",{name:"Third-party credits"}).click();
+    await page.waitForURL("**/help/licences/credits");
+    assert.match(await page.locator("body").innerText(), /pypdfium2/);
     await page.goto(url);
     await page.locator("#start-dialog form[action$='/project/new'] button").click();
     await page.locator("#app-dialog input:visible").fill("Rehearsal");

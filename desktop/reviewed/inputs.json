@@ -62,7 +62,7 @@
   "license.txt": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
   "package-lock.json": "f36e3a3d53ad54fb841549a96a10a7c236dcc72c01045ad9d99589378c0e01ce",
   "package.json": "100f7e6c76d0975802f01aa81919d6ad6824c5c5e0aa35cff05299a04957573d",
-  "pyproject.toml": "680774db3d10453f8997c1b07bd2a4441ed444c4b9fa310badf2496c1a5b10c9",
+  "pyproject.toml": "f20a0957289729fb2e9b23fda7a3f4f829d93415792c839bbc5c25e975d35258",
   "requirements.txt": "21df4a6f172397ccebe47a43c9ef8d3c0541b31adc298cce471a535aef02ac2d",
   "third_party/bibtexparser.txt": "c02f8a4a92559c753d7f774ff0b00b2d9fa90fe516cf0942e28c5c4153b321ca",
   "third_party/browser-editor-licenses.txt": "50b4b4d26333346e067fba525ce3ecda8d7b8b673a5c41c9ffabef94fee05694",

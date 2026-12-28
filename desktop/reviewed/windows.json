@@ -280,6 +280,7 @@
   "notice/Lib/site-packages/typer/_click/LICENSE.txt": "9a8ad106a394e853bfe21f42f4e72d592819a22805d991b5f3275029292b658d",
   "notice/Lib/site-packages/typing_extensions-4.16.0.dist-info/licenses/LICENSE": "3b2f81fe21d181c499c59a256c8e1968455d6689d269aa85373bfb6af41da3bf",
   "notice/Lib/site-packages/typing_inspection-0.4.5.dist-info/licenses/LICENSE": "804b59b25f2c31bd278f9202a19ae49a3945aa2664387e2d0a128c7cacc61ec3",
+  "notice/Lib/site-packages/verwrity-0.1.0.dist-info/licenses/LICENSING.md": "1ce658ba493dbbcd43e614d7cec214aa31a5ce34a20a7ffaccef34fb32998ab1",
   "notice/Lib/site-packages/verwrity-0.1.0.dist-info/licenses/THIRD_PARTY_NOTICES.txt": "6cad41e79753a4f7668ef8e5b7d93d2a4f254f6884861a81712c8afd9e45c6da",
   "notice/Lib/site-packages/verwrity-0.1.0.dist-info/licenses/license.txt": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
   "notice/Lib/site-packages/verwrity-0.1.0.dist-info/licenses/third_party/bibtexparser.txt": "c02f8a4a92559c753d7f774ff0b00b2d9fa90fe516cf0942e28c5c4153b321ca",
@@ -701,7 +702,7 @@
   "package/verwrity": [
     "0.1.0",
     "GPL-3.0-only",
-    "3b4407d0157a4d0e9bd70381860b25111f1979fa030f26b90924a7fe3a85de11"
+    "4fc8e75caa84f9f3e4bb12e4ffe014bff2daacf32d9a1483288175aee712856e"
   ],
   "package/werkzeug": [
     "3.1.9",

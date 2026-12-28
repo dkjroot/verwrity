@@ -325,6 +325,7 @@
   "notice/lib/python3.12/site-packages/typer/_click/LICENSE.txt": "9a8ad106a394e853bfe21f42f4e72d592819a22805d991b5f3275029292b658d",
   "notice/lib/python3.12/site-packages/typing_extensions-4.16.0.dist-info/licenses/LICENSE": "3b2f81fe21d181c499c59a256c8e1968455d6689d269aa85373bfb6af41da3bf",
   "notice/lib/python3.12/site-packages/typing_inspection-0.4.5.dist-info/licenses/LICENSE": "804b59b25f2c31bd278f9202a19ae49a3945aa2664387e2d0a128c7cacc61ec3",
+  "notice/lib/python3.12/site-packages/verwrity-0.1.0.dist-info/licenses/LICENSING.md": "1ce658ba493dbbcd43e614d7cec214aa31a5ce34a20a7ffaccef34fb32998ab1",
   "notice/lib/python3.12/site-packages/verwrity-0.1.0.dist-info/licenses/THIRD_PARTY_NOTICES.txt": "6cad41e79753a4f7668ef8e5b7d93d2a4f254f6884861a81712c8afd9e45c6da",
   "notice/lib/python3.12/site-packages/verwrity-0.1.0.dist-info/licenses/license.txt": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
   "notice/lib/python3.12/site-packages/verwrity-0.1.0.dist-info/licenses/third_party/bibtexparser.txt": "c02f8a4a92559c753d7f774ff0b00b2d9fa90fe516cf0942e28c5c4153b321ca",
@@ -739,7 +740,7 @@
   "package/verwrity": [
     "0.1.0",
     "GPL-3.0-only",
-    "1807abbf7beeee495b85c13b72c28f1bbbead64cf8aa63e1082c343e69589c21"
+    "73d16ee74a3285373263416b65577fde369222e75a43be0fcb433159ec2ba3af"
   ],
   "package/werkzeug": [
     "3.1.9",

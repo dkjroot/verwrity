@@ -1,7 +1,8 @@
 """Routes for rendering the main writing workspace."""
 
-from flask import Blueprint, current_app, jsonify, render_template, request
+from flask import Blueprint, Response, abort, current_app, jsonify, render_template, request
 
+from verwrity.web.services.licences import DOCUMENTS, document, help_credits
 from verwrity.web.services.workspace import active_store, workspace_context
 from verwrity.project.files import PROJECT_LOCK
 from verwrity.web.services.workspace_tips import support_links, workspace_tips
@@ -49,4 +50,12 @@ def storyboard():
 
 @workspace_blueprint.get("/help")
 def help_page():
-    return render_template("help.html", support_links=support_links(current_app.config))
+    return render_template("help.html", support_links=support_links(current_app.config),
+                           credits=help_credits(current_app.config["CPU_ONLY"]))
+
+
+@workspace_blueprint.get("/help/licences/<key>")
+def licence_document(key):
+    if key not in DOCUMENTS:
+        abort(404)
+    return Response(document(key), mimetype="text/plain", headers={"X-Content-Type-Options": "nosniff"})

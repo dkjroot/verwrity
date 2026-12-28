@@ -27,6 +27,7 @@
       <a href="#privacy">Privacy and portability</a><a href="#shortcuts">Keyboard shortcuts</a>
       <a href="#troubleshooting">Troubleshooting</a><a href="#getting-started">Hints and tips</a>
       <a href="#project-features">What is available today</a>
+      <a href="#licences">About, licences and source</a>
       <a href="#support">Support my work</a>
     </nav>
   </details>
@@ -269,6 +270,7 @@
       <article id="privacy" tabindex="-1">
         <h3>Privacy and portability</h3>
         <p>Story files and settings are all local. Local AI models can be set up to process your text or audio on this computer. So Verwrity can be 100% local and used without an internet connection for maximum privacy</p>
+        <p>Desktop setup gets Python from Astral on GitHub and libraries from PyPI and PyTorch. If you choose to download a model, it comes from GitHub or Hugging Face. These services can see your IP address and which files you request. Their own privacy policies apply. The downloads don't send them your writing.</p>
         <p>If you set up remote LLM, TTS, STT or OCR models, your data will be sent over the internet to the configured provider.</p>
         <p>Your API keys are stored in local user settings and not saved in your project archive. They aren't an encrypted credential vault so you should protect access to your computer and its files.</p>
         <p>There's no login or account feature. This application is intended for local use. I don't recommend you expose it outside your local area network.</p>
@@ -285,6 +287,28 @@
         <p>After updating application code, restart the server and refresh the browser so both use the same version.</p>
       </article>
     </div>
+  </section>
+  <section class="help-section" id="licences" tabindex="-1">
+    <h2>About, licences and source</h2>
+    <p>Verwrity is free software. Copyright Dave (dkjroot) and contributors. You can use, change and share Verwrity under the <a href="{{ url_for('workspace.licence_document', key='gpl') }}">GNU General Public License, version 3 only</a>. It comes without warranty. Your writing is yours.</p>
+    {% if credits.source %}
+      {% if credits.source.tag %}
+        <p>Download the source for this version, including the browser libraries, from <a href="{{ credits.source.url }}">{{ credits.source.filename }}</a>.</p>
+      {% else %}
+        <p>Look for <strong>{{ credits.source.filename }}</strong> alongside your installer on <a href="{{ credits.source.url }}">GitHub Releases</a>. If you're trying a private test build, open the source and reports download in the same GitHub Actions run.</p>
+      {% endif %}
+      <p>To see the full list of installed libraries and their notices, click <strong>Licences and source</strong> in the little Verwrity window.</p>
+    {% else %}
+      <p>You can <a href="https://github.com/dkjroot/verwrity">browse Verwrity’s source on GitHub</a>. If you downloaded an installer, the matching source archive is alongside it on the release page.</p>
+    {% endif %}
+    <nav aria-label="Licences and credits">
+      {% for key, title in credits.documents.items() %}
+        <a href="{{ url_for('workspace.licence_document', key=key) }}">{{ title }}</a>
+      {% endfor %}
+    </nav>
+    <p>The spelling list comes from SCOWL and the thesaurus uses WordNet 2.1. You can read both notices here even when you're offline.</p>
+    <details><summary>SCOWL spelling list</summary><pre>{{ credits.scowl }}</pre></details>
+    <details><summary>WordNet thesaurus</summary><pre>{{ credits.wordnet }}</pre></details>
   </section>
   <section class="help-section" id="support" tabindex="-1">
     <h2>Support my work</h2>
