@@ -28,7 +28,7 @@ Optional speech packages can include LGPL edge-tts or other native components. T
 
 ## Desktop downloads
 
-The small installer contains Verwrity, the browser software, dictionaries, artwork, the speech test, setup code and notices. Windows uses Inno Setup. The Mac app has a little launcher built from [mac.c](desktop/mac.c). The Linux download is a compressed folder.
+The small installer contains Verwrity, the browser software, dictionaries, artwork, the speech test, setup code and notices. Windows uses Inno Setup. The Mac app has a little launcher built from [mac.m](desktop/mac.m). The Linux download is a compressed folder.
 
 Setup fetches Python and the CPU packages directly from their publishers on your computer. The Intel and Microsoft libraries supplied with some of those downloads stay with those packages. If you're making your own installer, please check the terms before copying a working installation or offering a mirror of the downloaded files.
 

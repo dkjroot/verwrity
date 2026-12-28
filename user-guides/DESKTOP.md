@@ -4,6 +4,8 @@
 
 You don't need to install Python or know anything about it. **You'll need an internet connection for setup.** On Windows this happens while you're installing Verwrity. On the Mac and Linux it happens the first time you open it. Verwrity gets its own copy of Python from Astral and the other bits and pieces from PyPI and PyTorch. It checks each download before using it.
 
+Before anything downloads, you'll see a list of the libraries and their project pages. Tick the box to acknowledge that they have their own licence terms. If you'd prefer to stop there, click **Cancel**. You can find the notices afterwards under **Licences and source** in the Verwrity window.
+
 After that you can go offline and get on with writing. You can check your spelling, look up a word, use the wiki and manage your references without downloading a single AI model.
 
 ## How much am I downloading?
@@ -24,7 +26,7 @@ Look under **Assets** on the release you've chosen. GitHub adds a couple of sour
 
 * **For Windows x64**, open `Verwrity-Windows-x64-Setup.exe`, follow the instructions and start **Verwrity** from the Start menu.
 * **On a Mac with an Apple chip**, open `Verwrity-Mac-arm64.dmg`, drag **Verwrity** into **Applications**, eject the disk image and open Verwrity from Applications. If you're wondering which Mac you've got, look in **About This Mac**. You'll need an Apple chip and macOS 14 or later.
-* **On Linux x86-64**, extract `Verwrity-Linux-x86_64.tar.gz` somewhere you'll remember. Open the resulting folder and run **Verwrity**. Keep the two files together. If double-clicking opens a text editor or nothing seems to happen, open a terminal in that folder and run `./Verwrity`. You'll need a graphical desktop, `curl`, `tar` and `sha256sum`. If you haven't got Zenity or KDialog, answer the download question in the terminal.
+* **On Linux x86-64**, extract `Verwrity-Linux-x86_64.tar.gz` somewhere you'll remember. Open the resulting folder and run **Verwrity**. Keep all the files together. If double-clicking opens a text editor or nothing seems to happen, open a terminal in that folder and run `./Verwrity`. You'll need a graphical desktop, `curl`, `tar` and `sha256sum`. If you haven't got Zenity or KDialog, read the list in the terminal and type `yes` to acknowledge the terms and start the download.
 
 If your computer blocks a download or warns you about the publisher, stop and check the release notes. Please don't turn off your computer's security settings to get Verwrity running.
 

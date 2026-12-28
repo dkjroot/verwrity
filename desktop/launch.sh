@@ -14,7 +14,7 @@ else
 fi
 target="$base/runtimes/$revision"
 check=no
-if [ "${1:-}" = --test-setup ] && [ "$#" = 2 ]; then
+if [ "${1:-}" = --test-setup ] && [ "$#" -ge 2 ]; then
     check=yes
     target=$2
 fi
@@ -32,19 +32,30 @@ error() {
     exit 1
 }
 if [ ! -f "$target/REVISION" ]; then
-    prompt="Verwrity needs to download Python and the CPU packages from their publishers (about @SIZE@ MB). Allow a few GB of free space for setup. You can work offline afterwards. Download now?"
-    if [ "$check" = no ]; then
-        if [ "$os" = Darwin ]; then
-            /usr/bin/osascript -e 'on run argv' -e 'display dialog (item 1 of argv) with title "Verwrity" buttons {"Cancel", "Download"} default button "Download" cancel button "Cancel"' -e 'end run' "$prompt" >/dev/null || exit 0
-        elif command -v zenity >/dev/null; then
-            zenity --question --text="$prompt" || exit 0
-        elif command -v kdialog >/dev/null; then
-            kdialog --yesno "$prompt" || exit 0
-        else
-            printf "%s [y/N] " "$prompt"
-            read -r answer || exit 1
-            case "$answer" in y|Y|yes|Yes) ;; *) exit 0 ;; esac
-        fi
+    notice="$here/Downloads.txt"
+    [ -s "$notice" ] || error "The download list is missing. Please extract Verwrity again."
+    acknowledgement='@ACKNOWLEDGEMENT@'
+    title="What will Verwrity download?"
+    if [ "$check" = yes ]; then
+        [ "${3:-}" = --acknowledge-downloads ] || exit 2
+    elif [ "$os" = Darwin ]; then
+        "$here/../MacOS/Verwrity" --review "$acknowledgement" || {
+            [ "$?" = 2 ] && exit 0
+            error "Couldn't show the download list. Please reinstall Verwrity."
+        }
+    elif command -v zenity >/dev/null; then
+        zenity --text-info --title="$title" --filename="$notice" --width=680 --height=480 \
+            --checkbox="$acknowledgement" --ok-label="Download and install" || exit 0
+    elif command -v kdialog >/dev/null; then
+        kdialog --title "$title" --textbox "$notice" 680 480 || exit 0
+        answer=$(kdialog --title "Verwrity" --separate-output --checklist \
+            "Tick the box to download and install the listed software." confirm "$acknowledgement" off) || exit 0
+        [ "$answer" = confirm ] || exit 0
+    else
+        cat "$notice"
+        printf "\n%s\nDownload and install? [y/N] " "$acknowledgement"
+        read -r answer || exit 1
+        case "$answer" in y|Y|yes|Yes) ;; *) exit 0 ;; esac
     fi
     work=$(mktemp -d "${TMPDIR:-/tmp}/verwrity.XXXXXXXX")
     trap 'rm -rf -- "$work"' EXIT

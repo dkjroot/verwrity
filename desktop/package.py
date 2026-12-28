@@ -11,14 +11,15 @@ from zipfile import ZipFile
 from pathlib import Path
 
 from audit import digest, inventory
-from build import HERE, ROOT, TARGET, PYTHON, python, run, read_lock
+from build import ACKNOWLEDGEMENT, HERE, ROOT, TARGET, PYTHON, download_notice, python, run, read_lock
 
 def unix_files(work, destination, revision):
     destination.mkdir(parents=True, exist_ok=True)
     lock = read_lock(TARGET)
     source = lock["python"]
     launcher = (HERE / "launch.sh").read_text(encoding="utf-8")
-    launcher = launcher.replace("@SIZE@", str(round(lock["download_bytes"] / 1_000_000)))
+    launcher = launcher.replace("@ACKNOWLEDGEMENT@", ACKNOWLEDGEMENT)
+    (destination / "Downloads.txt").write_text(download_notice(lock), encoding="utf-8")
     launcher = launcher.replace("@REVISION@", revision).replace("@URL@", source["url"]).replace("@SHA256@", source["sha256"])
     executable = destination / "Verwrity"
     executable.write_text(launcher, encoding="utf-8")
@@ -28,7 +29,7 @@ def unix_files(work, destination, revision):
 
 def check_unix(folder, work):
     executable = folder / "Verwrity"
-    run(executable, "--test-setup", work / "runtime", cwd=work)
+    run(executable, "--test-setup", work / "runtime", "--acknowledge-downloads", cwd=work)
     # A second start must need neither the publisher servers nor pip.
     run(executable, "--test-setup", work / "runtime", cwd=work,
         env=dict(os.environ, HTTPS_PROXY="http://127.0.0.1:1"))
@@ -50,7 +51,8 @@ def mac(work, revision):
     binary.parent.mkdir(parents=True)
     resources.mkdir()
     unix_files(work, resources, revision)
-    run("clang", "-arch", "arm64", "-mmacosx-version-min=14.0", "-O2", HERE / "mac.c", "-o", binary)
+    run("clang", "-arch", "arm64", "-mmacosx-version-min=14.0", "-O2", "-fobjc-arc",
+        "-framework", "Cocoa", HERE / "mac.m", "-o", binary)
     icons = work / "Verwrity.iconset"
     icons.mkdir()
     for size in (16, 32, 128, 256):
@@ -75,6 +77,7 @@ def mac(work, revision):
     mount = work / "mounted"
     run("hdiutil", "attach", "-readonly", "-nobrowse", "-mountpoint", mount, target)
     try:
+        run(mount / "Verwrity.app/Contents/MacOS/Verwrity", "--test-review", ACKNOWLEDGEMENT)
         check_unix(mount / "Verwrity.app/Contents/Resources", work)
     finally:
         run("hdiutil", "detach", mount)
@@ -101,14 +104,21 @@ def windows(work, revision):
     folder = "runtime-" + revision[:12]
     lock = read_lock(TARGET)
     source = lock["python"]
+    notice = work / "Downloads.txt"
+    notice.write_text(download_notice(lock), encoding="utf-8")
     run(compiler, "/Qp", "/O"+str(work), "/DPayload="+str(work / "setup.pyz"),
+        "/DNotice="+str(notice), "/DAcknowledgement="+ACKNOWLEDGEMENT,
         "/DTransfer="+str(round(lock["download_bytes"] / 1_000_000)),
         "/DPythonURL="+source["url"], "/DPythonHash="+source["sha256"], "/DBuild="+folder, HERE / "setup.iss")
     target = work / "Verwrity-Windows-x64-Setup.exe"
     # Never run a silent installation on the developer's desktop.
     if os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted":
         installed = work / "Installed β"
-        run(target, "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/DIR="+str(installed))
+        options = ["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/DIR="+str(installed)]
+        declined = subprocess.run([target, *options], timeout=45)
+        if declined.returncode != 2 or installed.exists():
+            raise RuntimeError("Silent setup should decline without acknowledgement.")
+        run(target, *options, "/ACKNOWLEDGEDOWNLOADS=1")
         try:
             test_installed(installed / folder, work)
             shutil.copytree(installed / folder, work / "runtime")

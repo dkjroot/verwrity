@@ -8,6 +8,8 @@ The installer carries Verwrity and its browser files, the setup program, credits
 
 The first setup gets Python from Astral's python-build-standalone releases, checks it, then uses that temporary copy to get the packages from PyPI and PyTorch. It verifies the downloads before running pip with the index switched off. The copy of Faster Whisper is adapted here on the user's computer. [Changes.txt](notices/Changes.txt) explains what else changes. There's no need to install a system copy of Python or to leave pip in the finished installation.
 
+The setup window shows the list from the platform's download manifest before fetching anything. The acknowledgement starts unticked. For unattended checks the Windows installer requires `/ACKNOWLEDGEDOWNLOADS=1`. The Mac and Linux test launcher takes `--test-setup DIRECTORY --acknowledge-downloads` for a new installation. These switches are for automated tests. Interactive setup always asks the person installing Verwrity.
+
 On Windows this happens in the installer's temporary folder. On the Mac and Linux each build has its own directory under `Verwrity/runtimes` in the [application data folder](../user-guides/DESKTOP.md). A second launch checks the build number and goes straight to that copy. Keep old builds and your writing separate when testing.
 
 ## Make a test installer

@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+from urllib.parse import unquote, urlsplit
 from zipfile import ZipFile, ZIP_DEFLATED
 
 HERE = Path(__file__).resolve().parent
@@ -16,6 +17,40 @@ ROOT = HERE.parent
 PYTHON = "3.12.16"
 HOSTS = {"mac": ("darwin", "arm64"), "windows": ("win32", "amd64"), "linux": ("linux", "x86_64")}
 TARGET = next((name for name, host in HOSTS.items() if host == (sys.platform, platform.machine().lower())), None)
+ACKNOWLEDGEMENT = "I understand that these downloads have their own licence terms."
+
+
+def download_notice(lock):
+    """Plain text for the native setup dialogs, available before Python is downloaded."""
+    size = round(lock["download_bytes"] / 1_000_000)
+    lines = [
+        f"Verwrity will download and install Python and the libraries below (about {size} MB).",
+        "The publishers' own licence terms apply. You can review the notices in "
+        "Licences and source after setup.", "",
+        "Allow a few GB of free space for setup. You can work offline afterwards. "
+        "AI models are separate downloads.", "",
+    ]
+    system = lock["host"][0]
+    if system in ("win32", "linux"):
+        extra = " and Microsoft Visual C++ runtime files" if system == "win32" else ""
+        lines.extend([f"Some packages include Intel maths libraries{extra}.", ""])
+    lines.extend([f"Python {PYTHON} from Astral", "https://docs.python.org/3.12/license.html",
+                  "", "Libraries and their project pages"])
+    for name, item in sorted(lock["packages"].items()):
+        url = urlsplit(item["url"])
+        filename = unquote(url.path.split("/")[-1])
+        package, version, *_ = filename.removesuffix(".tar.gz").split("-")
+        if package.lower().replace("_", "-") != name or not re.fullmatch(r"[0-9][\w.+]*", version):
+            raise ValueError(f"Check the download listing for {name}")
+        if url.hostname == "download-r2.pytorch.org":
+            repo = {"torch": "pytorch", "torchvision": "vision"}[name]
+            page = f"https://github.com/pytorch/{repo}"
+        elif url.hostname == "files.pythonhosted.org":
+            page = f"https://pypi.org/project/{name}/{version}/"
+        else:
+            raise ValueError(f"Unknown publisher for {name}")
+        lines.append(f"{name} {version}    {page}")
+    return "\n".join(lines) + "\n"
 
 
 def run(*args, **kwargs):
