@@ -115,9 +115,12 @@ def windows(work, revision):
     if os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted":
         installed = work / "Installed β"
         options = ["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/DIR="+str(installed)]
-        declined = subprocess.run([target, *options], timeout=45)
-        if declined.returncode != 2 or installed.exists():
-            raise RuntimeError("Silent setup should decline without acknowledgement.")
+        log = work / "declined.log"
+        declined = subprocess.run([target, *options, "/LOG="+str(log)], timeout=45)
+        details = log.read_bytes().replace(b"\x00", b"") if log.exists() else b""
+        if (not declined.returncode or installed.exists()
+                or b"Verwrity setup requires download acknowledgement" not in details):
+            raise RuntimeError(f"Unexpected silent setup result ({declined.returncode}): {details[-900:]!r}")
         run(target, *options, "/ACKNOWLEDGEDOWNLOADS=1")
         try:
             test_installed(installed / folder, work)

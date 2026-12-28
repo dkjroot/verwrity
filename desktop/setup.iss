@@ -42,6 +42,16 @@ begin
     Result := Acknowledged.Checked;
 end;
 
+function InitializeSetup: Boolean;
+begin
+  Result := True;
+  if WizardSilent then
+  begin
+    Result := DownloadsAllowed;
+    if not Result then Log('Verwrity setup requires download acknowledgement');
+  end;
+end;
+
 procedure CheckChanged(Sender: TObject);
 begin
   WizardForm.NextButton.Enabled := DownloadsAllowed;
