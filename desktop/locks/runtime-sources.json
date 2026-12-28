@@ -1,0 +1,94 @@
+{
+  "Eigen-onnxruntime-bc3b39870.tar.gz": {
+    "sha256": "5f6557d1aca6e959a4b955c55f2935261fd30de59c0c79e35bc6d5cbe1de22d1",
+    "url": "https://codeload.github.com/eigen-mirror/eigen/tar.gz/bc3b39870ecb690a623a3f49149a358b95c5781d"
+  },
+  "Python-3.12.16.tar.xz": {
+    "sha256": "b5796915dc45ff745cfb4e990a7e7c93d6f546328a102ce31448d69ebc37575c",
+    "url": "https://www.python.org/ftp/python/3.12.16/Python-3.12.16.tar.xz"
+  },
+  "autocommand-2.2.2.tar.gz": {
+    "sha256": "878de9423c5596491167225c2a455043c3130fb5b7286ac83443d45e74955f34",
+    "url": "https://files.pythonhosted.org/packages/5b/18/774bddb96bc0dc0a2b8ac2d2a0e686639744378883da0fc3b96a54192d7a/autocommand-2.2.2.tar.gz"
+  },
+  "bibtexparser-1.4.4.tar.gz": {
+    "sha256": "093b6c824f7a71d3a748867c4057b71f77c55b8dbc07efc993b781771520d8fb",
+    "url": "https://files.pythonhosted.org/packages/44/1c/577d3ce406e88f370e80a6ebf76ae52a2866521e0b585e8ec612759894f1/bibtexparser-1.4.4.tar.gz"
+  },
+  "certifi-2026.11.20.tar.gz": {
+    "sha256": "af1cb240a8133f105aa52684a3a3258339d7f2fd0bd4e2812698ff5cf5588c4e",
+    "url": "https://files.pythonhosted.org/packages/51/33/4cd27639502f010084bcef7a2036391dd637439901341ce1a530f36f6e51/certifi-2026.11.20.tar.gz"
+  },
+  "citeproc_py-0.13.2.tar.gz": {
+    "sha256": "9f0681c3b20e4ca3fc5902cd5c180109543e8fd54182e6c65677f51b0a71befb",
+    "url": "https://files.pythonhosted.org/packages/be/e3/bd557b812f54c1a47f7e334c68afb5074994aa812426294dc75f111713f1/citeproc_py-0.13.2.tar.gz"
+  },
+  "citeproc_py_styles-0.2.0.tar.gz": {
+    "sha256": "36d5ecc05647b026f0ec028dd206bb187f1c4189ded6b7f369fa4c9ddfa5148e",
+    "url": "https://files.pythonhosted.org/packages/b2/6d/34ecfc22eb39f7a240f1262ac1bd4788e45d62c86698f1c3814350cfa551/citeproc_py_styles-0.2.0.tar.gz"
+  },
+  "colored-3.1.1.crate": {
+    "sha256": "faf9468729b8cbcea668e36183cb69d317348c2e08e994829fb56ebfdfbaac34",
+    "url": "https://static.crates.io/crates/colored/colored-3.1.1.crate"
+  },
+  "edge_tts-7.4.3.tar.gz": {
+    "sha256": "38244dc8ef0acc5afdbe8486dd03b22024bfb63902dc56dfeb2af976109815fb",
+    "url": "https://files.pythonhosted.org/packages/19/39/3f9ba7e7adad0bf8020c1ca3c88b84cf543323e77cb5c578109bf5c04e40/edge_tts-7.4.3.tar.gz"
+  },
+  "eigen-pytorch-5.0.1.tar.gz": {
+    "sha256": "e9c326dc8c05cd1e044c71f30f1b2e34a6161a3b6ecf445d56b53ff1669e3dec",
+    "url": "https://codeload.github.com/eigen-mirror/eigen/tar.gz/refs/tags/5.0.1"
+  },
+  "espeak-ng.tar.gz": {
+    "sha256": "cd83f84c4e495f281ac14e919aecf2834306ec1ea1b498de8ef6000f3a0f90de",
+    "url": "https://codeload.github.com/espeak-ng/espeak-ng/tar.gz/4870adfa25b1a32b4361592f1be8a40337c58d6c"
+  },
+  "espeakng-loader.tar.gz": {
+    "sha256": "c52fde6a08f790dc9f150b68205a35d3ce0aa95dbd5fa8be7b22989b26d1ba09",
+    "url": "https://codeload.github.com/thewh1teagle/espeakng-loader/tar.gz/0ddc87adf77e5850d7eeb542ac8a87d421b64daa"
+  },
+  "faster-whisper.tar.gz": {
+    "sha256": "75dc8c11e525961e7f351edf4ef42ff72f6781999bcbb710cdfd46021c1542ee",
+    "url": "https://codeload.github.com/SYSTRAN/faster-whisper/tar.gz/65882eee9f5cdbeeb2d877f1131d48cf241b327d"
+  },
+  "kernels-0.19.3.tar.gz": {
+    "sha256": "44afa1845a95e9ecd4d85dc755a8b22a5d50fe14f329467686e76d6f64a6c3b5",
+    "url": "https://files.pythonhosted.org/packages/4c/c4/c9b67aa50f759ff892011f03b5fbf8f277b253fc206b79e212961783a57b/kernels-0.19.3.tar.gz"
+  },
+  "libiconv-1.19.tar.gz": {
+    "sha256": "88dd96a8c0464eca144fc791ae60cd31cd8ee78321e67397e25fc095c4a19aa6",
+    "url": "https://ftp.gnu.org/pub/gnu/libiconv/libiconv-1.19.tar.gz"
+  },
+  "lxml-6.2.1.tar.gz": {
+    "sha256": "6cb01e7459e7a99d0e446ef323ec4e2c50549407d606756d1ed5f3e0dc82b8c6",
+    "url": "https://files.pythonhosted.org/packages/7c/b6/bf9f4746ced527642368ca56a9afe7f8c640fbf672c0f3d64d90f3d4a11f/lxml-6.2.1.tar.gz"
+  },
+  "option-ext-0.2.0.crate": {
+    "sha256": "04744f49eae99ab78e0d5c0b603ab218f515ea8cfe5a456d7629ad883a3b6e7d",
+    "url": "https://static.crates.io/crates/option-ext/option-ext-0.2.0.crate"
+  },
+  "phonemizer-3.6.0.tar.gz": {
+    "sha256": "9808c897773a23def58d89e1a3ac3506f56e8d04ee806d3ee80214880e2c9261",
+    "url": "https://files.pythonhosted.org/packages/77/f8/6965b81854d1a5e4a0cb77a7b9df2ec97e2609e6c5d4e4c001232bc28635/phonemizer-3.6.0.tar.gz"
+  },
+  "python-build-standalone.tar.gz": {
+    "sha256": "05b0f102c23732e11ebeab2a65e5e16c378cd786eaf59c4337772ec15f023fb0",
+    "url": "https://codeload.github.com/astral-sh/python-build-standalone/tar.gz/20261215"
+  },
+  "setuptools-81.0.0.tar.gz": {
+    "sha256": "487b53915f52501f0a79ccfd0c02c165ffe06631443a886740b91af4b7a5845a",
+    "url": "https://files.pythonhosted.org/packages/0d/1c/73e719955c59b8e424d015ab450f51c0af856ae46ea2da83eba51cc88de1/setuptools-81.0.0.tar.gz"
+  },
+  "silero-v6.0.tar.gz": {
+    "sha256": "1fedbc3067e44c7f0f6c37dc9516873cb2034618c7ecb2a5ace14560418248de",
+    "url": "https://codeload.github.com/snakers4/silero-vad/tar.gz/refs/tags/v6.0"
+  },
+  "tokenizers-0.23.3.tar.gz": {
+    "sha256": "cded33237c77caeef62944d32aa9a7ef42bdce2b3497e18d137e072a8c4be438",
+    "url": "https://files.pythonhosted.org/packages/e0/7c/2cabb2174e772636683008f2c5621949b645da7d303c596589e84516a184/tokenizers-0.23.3.tar.gz"
+  },
+  "tqdm-4.70.2.tar.gz": {
+    "sha256": "ade66c02b42aad5b97ae4ac56d6a3811e1bba404be081ae325e95d510f39079c",
+    "url": "https://files.pythonhosted.org/packages/68/5d/76f17d96e65e5f163a14e16be5e52e6b86aab549c9fd36a016e731256081/tqdm-4.70.2.tar.gz"
+  }
+}

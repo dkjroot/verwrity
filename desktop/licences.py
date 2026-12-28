@@ -1,10 +1,16 @@
 """Build a readable notice index from the files actually installed."""
 from html import escape
 from importlib.metadata import distributions
+import json
 from pathlib import Path
 import shutil
 import xml.etree.ElementTree as ET
 from urllib.parse import quote
+
+if __package__:
+    from .audit import SUPPLEMENT
+else:
+    from audit import SUPPLEMENT
 
 
 def link(path, text):
@@ -16,7 +22,7 @@ def citations(site, folder):
     sources = [*sorted((site / "citeproc_styles/styles").rglob("*.csl")),
                *sorted((site / "citeproc/data/styles").rglob("*.csl")),
                *sorted((site / "citeproc/data/locales").rglob("*.xml"))]
-    if len(sources) != 10868 + 63:
+    if len(sources) != 10868 + 63 or sum(p.suffix == ".csl" for p in sources) != 10868:
         raise ValueError("Review the new citation data before updating the index.")
     with (folder / "Citations.html").open("w", encoding="utf-8") as out:
         out.write("""<!doctype html><meta charset="utf-8"><title>Citation credits</title>
@@ -28,11 +34,13 @@ Each link opens the original XML with the full credits and terms.</p>
 <p>Use Find in your browser to look up a name or title.</p><ul>""")
         for path in sources:
             info = ET.parse(path).find("{*}info")
-            if info is None or "by-sa/3.0" not in info.find("{*}rights").get("license", ""):
+            rights_node = info.find("{*}rights") if info is not None else None
+            if rights_node is None or rights_node.get("license", "").rstrip("/") not in {
+                    "http://creativecommons.org/licenses/by-sa/3.0", "https://creativecommons.org/licenses/by-sa/3.0"}:
                 raise ValueError(f"Check the rights in {path.name}")
             title = info.findtext("{*}title") or path.stem
             names = [item.text for item in info.findall("*/{*}name") if item.text]
-            rights = " ".join(info.find("{*}rights").itertext())
+            rights = " ".join(rights_node.itertext())
             detail = " · ".join(filter(None, [", ".join(names), rights, info.findtext("{*}id")]))
             target = Path("..") / path.relative_to(folder.parent)
             out.write(f"<li>{link(target, title)} — {escape(detail)}</li>\n")
@@ -65,6 +73,9 @@ See the <a href="downloads.json">download addresses and SHA-256 checksums</a>,
         out.write("</ul><h2>Python packages</h2><ul>")
         for dist in sorted(distributions(path=[str(site)]), key=lambda d: d.name.lower()):
             refs = []
+            extra = SUPPLEMENT.get(dist.name.lower().replace("_", "-"))
+            if extra:
+                refs.append(link(Path(extra), extra))
             for item in dist.files or ():
                 if not any(x in item.name.lower() for x in ("license", "licence", "copying", "notice")):
                     continue
@@ -72,4 +83,9 @@ See the <a href="downloads.json">download addresses and SHA-256 checksums</a>,
                 if path.is_file() and path.is_relative_to(root.resolve()):
                     refs.append(link(Path("..") / path.relative_to(root.resolve()), item.name))
             out.write(f"<li>{escape(dist.name)} {escape(dist.version)} {' '.join(refs)}</li>\n")
+        out.write("</ul><h2>Upstream source downloads</h2>"
+                  "<p>These links cover selected parts of the runtime, including the speech tools, "
+                  "citation files and Python itself. See the <a href='runtime-sources.json'>checksums</a>.</p><ul>")
+        for name, item in json.loads((folder / "runtime-sources.json").read_bytes()).items():
+            out.write(f'<li><a href="{escape(item["url"])}">{escape(name)}</a></li>\n')
         out.write("</ul></html>")

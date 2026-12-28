@@ -15,8 +15,10 @@ from build import HERE, ROOT, TARGET, PYTHON, python, run, read_lock
 
 def unix_files(work, destination, revision):
     destination.mkdir(parents=True, exist_ok=True)
-    source = read_lock(TARGET)["python"]
+    lock = read_lock(TARGET)
+    source = lock["python"]
     launcher = (HERE / "launch.sh").read_text(encoding="utf-8")
+    launcher = launcher.replace("@SIZE@", str(round(lock["download_bytes"] / 1_000_000)))
     launcher = launcher.replace("@REVISION@", revision).replace("@URL@", source["url"]).replace("@SHA256@", source["sha256"])
     executable = destination / "Verwrity"
     executable.write_text(launcher, encoding="utf-8")
@@ -97,8 +99,10 @@ def windows(work, revision):
     if not compiler.exists():
         compiler = shutil.which("iscc") or "iscc"
     folder = "runtime-" + revision[:12]
-    source = read_lock(TARGET)["python"]
+    lock = read_lock(TARGET)
+    source = lock["python"]
     run(compiler, "/Qp", "/O"+str(work), "/DPayload="+str(work / "setup.pyz"),
+        "/DTransfer="+str(round(lock["download_bytes"] / 1_000_000)),
         "/DPythonURL="+source["url"], "/DPythonHash="+source["sha256"], "/DBuild="+folder, HERE / "setup.iss")
     target = work / "Verwrity-Windows-x64-Setup.exe"
     # Never run a silent installation on the developer's desktop.
@@ -117,9 +121,11 @@ def windows(work, revision):
 
 def package(work):
     reports = work / "reports"
+    if digest(work / "setup.pyz") != (reports / "setup.sha256").read_text():
+        raise SystemExit("Setup archive changed after the build.")
     with ZipFile(work / "setup.pyz") as setup:
         revision = setup.read("REVISION").decode().strip()
-        if json.loads(setup.read("downloads.json")) != json.loads(json.dumps(read_lock(TARGET))):
+        if json.loads(setup.read("downloads.json")) != read_lock(TARGET):
             raise SystemExit("The dependency pins changed since building the installer.")
     if revision != subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip():
         raise SystemExit("Build the setup archive at the current revision.")
@@ -132,12 +138,11 @@ def package(work):
     (reports / "inventory.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
     if result["issues"] or (root / "REVISION").read_text().strip() != revision:
         raise SystemExit(f"Installed runtime audit failed: {result['issues'][:10]}")
-    source = work / f"Verwrity-{revision[:12]}-source.tar.gz"
-    run("git", "archive", "--format=tar.gz", "--prefix=verwrity/", "-o", source, revision, cwd=ROOT)
     evidence = {"revision": revision, "target": TARGET, "host": platform.platform(), "python": PYTHON,
                 "signing": "ad hoc only" if TARGET == "mac" else "unsigned",
                 "installed": result["bytes"], "download": installer.stat().st_size,
-                "hashes": {file.name: digest(file) for file in (installer, source)}}
+                "setup_transfer": read_lock(TARGET)["download_bytes"],
+                "hashes": {installer.name: digest(installer)}}
     print(evidence)
     (reports / "candidate.json").write_text(json.dumps(evidence, indent=2), encoding="utf-8")
     (work / "SHA256SUMS").write_text("".join(f"{sha}  {name}\n" for name, sha in evidence["hashes"].items()))

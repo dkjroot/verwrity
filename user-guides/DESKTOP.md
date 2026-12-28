@@ -2,7 +2,21 @@
 
 **The desktop installers are still being tested.** If there isn't a download for your computer on the [Verwrity releases page](https://github.com/dkjroot/verwrity/releases), you can [run Verwrity from source](../README.md#run-locally) in the meantime.
 
-The idea is that you can install Verwrity, open it and get on with writing. The desktop app comes with its own copy of Python. You can write a book, check your spelling, look up a word, use the wiki and manage your references without downloading a single AI model.
+You don't need to install Python or know anything about it. **You'll need an internet connection for setup.** On Windows this happens while you're installing Verwrity. On the Mac and Linux it happens the first time you open it. Verwrity gets its own copy of Python from Astral and the other bits and pieces from PyPI and PyTorch. It checks each download before using it.
+
+After that you can go offline and get on with writing. You can check your spelling, look up a word, use the wiki and manage your references without downloading a single AI model.
+
+## How much am I downloading?
+
+The first file is quite small. If you're using your phone as a hotspot you'll be more interested in the second figure! These are approximate sizes for a fresh installation.
+
+| Computer | First file | Further downloads during setup | Space used afterwards |
+| --- | ---: | ---: | ---: |
+| Windows x64 | 8.5 MB | 290 MB | 945 MB |
+| Mac with an Apple chip | 6.5 MB | 232 MB | 815 MB |
+| Linux x86-64 | 6.4 MB | 392 MB | 1.25 GB |
+
+I'd leave a few GB free while it's unpacking everything. Allow extra space for your writing and any models you choose to download. If setup gets interrupted, open the installer again on Windows or reopen Verwrity on the Mac or Linux. It'll need to download the files again.
 
 ## Which file do I want?
 
@@ -10,7 +24,7 @@ Look under **Assets** on the release you've chosen. GitHub adds a couple of sour
 
 * **For Windows x64**, open `Verwrity-Windows-x64-Setup.exe`, follow the instructions and start **Verwrity** from the Start menu.
 * **On a Mac with an Apple chip**, open `Verwrity-Mac-arm64.dmg`, drag **Verwrity** into **Applications**, eject the disk image and open Verwrity from Applications. If you're wondering which Mac you've got, look in **About This Mac**. You'll need an Apple chip and macOS 14 or later.
-* **On Linux x86-64**, save `Verwrity-Linux-x86_64.AppImage` somewhere you'll remember, allow it to run as a program in the file's properties and double-click it. If your file manager doesn't offer that option, open a terminal in the same folder and run `chmod +x Verwrity-Linux-x86_64.AppImage` followed by `./Verwrity-Linux-x86_64.AppImage`. If your distribution doesn't have FUSE set up, try `./Verwrity-Linux-x86_64.AppImage --appimage-extract-and-run`.
+* **On Linux x86-64**, extract `Verwrity-Linux-x86_64.tar.gz` somewhere you'll remember. Open the resulting folder and run **Verwrity**. Keep the two files together. If double-clicking opens a text editor or nothing seems to happen, open a terminal in that folder and run `./Verwrity`. You'll need a graphical desktop, `curl`, `tar` and `sha256sum`. If you haven't got Zenity or KDialog, answer the download question in the terminal.
 
 If your computer blocks a download or warns you about the publisher, stop and check the release notes. Please don't turn off your computer's security settings to get Verwrity running.
 
@@ -63,10 +77,12 @@ If the server stops while you're typing, **keep the tab open**. Restart Verwrity
 
 If you're offered a recovered draft, choose **Continue recovered draft** to see the newer writing. **Open named project instead** discards those changes. Verwrity keeps a current recovery copy and two earlier ones. [Here's how recovery works](REFERENCE.md#working-heads-named-saves-and-recovery).
 
-Before updating, save your project and take a private backup and a plain text copy. Quit Verwrity and copy the whole library somewhere safe as well. Run the new Windows installer, replace the app in Applications on the Mac or open the newer AppImage on Linux.
+Before updating, save your project and take a private backup and a plain text copy. Quit Verwrity and copy the whole library somewhere safe as well. Run the new Windows installer, replace the app in Applications on the Mac or extract the new Linux folder. Each new build downloads its own set of files, so wait until you're back online before updating.
 
 If Verwrity offers to upgrade older files, it'll show you how many there are and where it'll put the originals. **Yes** backs them up and upgrades them. **No** leaves them for another day. **Cancel** quits.
 
 If you need to go back, save any new work separately first. Quit, keep a copy of the newer library and reinstall the earlier program. Use the library you copied before updating with that version. The automatic upgrade backup contains only the files that needed converting. It isn't a copy of everything. An older version may be unable to read a newer ZIP, which is one reason I like to keep a plain text copy too.
 
-You can remove the app in Windows Settings, move the Mac app to the Bin or delete the AppImage. Leave your library and the data folder alone if you're planning to reinstall.
+You can remove the app in Windows Settings, move the Mac app to the Bin or delete the extracted Linux folder. On the Mac and Linux this leaves the downloaded programs in the `runtimes` folder alongside `library`. If you've quit and removed all copies of Verwrity you can delete just `runtimes` to get that space back. **Don't delete the whole Verwrity folder. That's where your books live.**
+
+If you'd like to see who made the software or look up a citation style, click **Licences and source** in the little Verwrity window. You can read the credits offline.

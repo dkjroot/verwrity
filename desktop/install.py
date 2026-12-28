@@ -2,6 +2,7 @@
 import argparse
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import hashlib
+from http.client import IncompleteRead
 import json
 import os
 from pathlib import Path
@@ -13,13 +14,20 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 from threading import Thread
+from time import sleep
+from urllib.error import HTTPError, URLError
 from urllib.parse import unquote, urlsplit
 from urllib.request import urlopen
 from zipfile import ZipFile
 
-from audit import inventory, trim_staging
-from licences import index
-from speech_wheel import rewrite
+if __package__:
+    from .audit import inventory, trim_staging
+    from .licences import index
+    from .speech_wheel import rewrite
+else:
+    from audit import inventory, trim_staging
+    from licences import index
+    from speech_wheel import rewrite
 
 
 def download(source, folder, context):
@@ -30,13 +38,26 @@ def download(source, folder, context):
             or not name.endswith((".whl", ".tar.gz")) or Path(name).name != name or "\\" in name):
         raise ValueError("Unexpected package location")
     path = folder / name
-    digest = hashlib.sha256()
-    with urlopen(url, context=context, timeout=90) as response, path.open("xb") as output:
-        if urlsplit(response.url).scheme != "https":
-            raise ValueError("Insecure download redirect")
-        while data := response.read(1024 * 1024):
-            digest.update(data)
-            output.write(data)
+    with path.open("xb") as output:
+        for attempt in range(3):
+            digest = hashlib.sha256()
+            try:
+                with urlopen(url, context=context, timeout=90) as response:
+                    final = urlsplit(response.url)
+                    if final.scheme != "https" or final.netloc != parts.netloc:
+                        raise ValueError("Unexpected download redirect")
+                    while data := response.read(1024 * 1024):
+                        digest.update(data)
+                        output.write(data)
+                    if response.length:
+                        raise IncompleteRead(b"", response.length)
+                break
+            except (URLError, TimeoutError, ConnectionError, IncompleteRead) as error:
+                if attempt == 2 or (isinstance(error, HTTPError) and error.code not in (408, 429, 500, 502, 503, 504)):
+                    raise RuntimeError(f"Could not download {name}. {error}") from error
+                output.seek(0)
+                output.truncate()
+                sleep(2 ** attempt)
     if digest.hexdigest() != source["sha256"]:
         path.unlink()
         raise ValueError(f"Checksum failed for {name}. Please retry with a fresh installer.")
@@ -127,6 +148,8 @@ def install(payload, destination, progress, report=None):
             progress("Preparing the citation credits and checking the installation…")
             index(root, site, revision)
             check = inventory(root, site)
+            if check["missing_notices"]:
+                raise RuntimeError(f"Missing licence information for {check['missing_notices']}")
             if check["issues"]:
                 raise RuntimeError(f"Runtime checks failed. {check['issues'][0]}")
             if report:

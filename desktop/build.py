@@ -1,5 +1,6 @@
 """Build a small setup archive. No interpreter or third-party wheel is bundled."""
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import platform
@@ -36,7 +37,12 @@ def read_lock(target):
     if pins.keys() != lock["packages"].keys() or any(
             item["sha256"] not in pins[key] for key, item in lock["packages"].items()):
         raise ValueError("The exact package downloads no longer match the resolved dependencies.")
-    lock["host"] = HOSTS[target]
+    runtime = lock["python"]
+    if (not runtime["url"].startswith("https://github.com/astral-sh/python-build-standalone/releases/download/")
+            or f"/cpython-{PYTHON}%" not in runtime["url"]
+            or not re.fullmatch("[0-9a-f]{64}", runtime["sha256"])):
+        raise ValueError("Check the pinned standalone Python archive.")
+    lock["host"] = list(HOSTS[target])
     return lock
 
 
@@ -55,13 +61,18 @@ def application(folder):
             shutil.copy2(ROOT / name, dest)
         run(sys.executable, "-m", "pip", "wheel", "--no-deps", "-w", folder, source)
     wheel, = folder.glob("verwrity-*.whl")
+    check_application(wheel)
+    return wheel
+
+
+def check_application(wheel):
     with ZipFile(wheel) as archive:
         for name in archive.namelist():
-            if not name.startswith(("verwrity/", "scripts/", wheel.name.split("-py3")[0] + ".dist-info/")):
+            if (".." in name.split("/") or "\\" in name or
+                    not name.startswith(("verwrity/", "scripts/", wheel.name.split("-py3")[0] + ".dist-info/"))):
                 raise ValueError(f"Unexpected application file {name}")
-            if name.endswith((".dll", ".dylib", ".so", ".pyd", ".onnx", ".exe", ".bin", ".whl")):
+            if re.search(r"\.(?:dll|dylib|so(?:\.\d+)*|pyd|onnx|exe|bin|whl|pt|gguf|safetensors)$", name, re.I):
                 raise ValueError(f"Unexpected binary in application {name}")
-    return wheel
 
 
 def build(work):
@@ -80,12 +91,15 @@ def build(work):
             archive.write(HERE / script, script)
         archive.writestr("REVISION", revision + "\n")
         archive.writestr("downloads.json", json.dumps(lock, indent=2) + "\n")
+        archive.write(HERE / "locks/runtime-sources.json", "licences/runtime-sources.json")
         for filename in ("license.txt", "THIRD_PARTY_NOTICES.txt", "LICENSING.md"):
             archive.write(ROOT / filename, "licences/Verwrity/" + filename)
-        for directory, prefix in ((HERE / "notices", "licences"), (ROOT / "third_party", "licences/Verwrity/third_party")):
-            for path in sorted(directory.rglob("*")):
-                if path.is_file() and not path.name.startswith("."):
-                    archive.write(path, prefix + "/" + path.relative_to(directory).as_posix())
+        for directory, prefix in (("desktop/notices", "licences"), ("third_party", "licences/Verwrity/third_party")):
+            names = subprocess.check_output(["git", "ls-files", "-z", directory], cwd=ROOT).decode()
+            for name in filter(None, names.split("\0")):
+                archive.write(ROOT / name, prefix + "/" + Path(name).relative_to(directory).as_posix())
+    (report / "downloads.json").write_text(json.dumps(lock, indent=2), encoding="utf-8")
+    (report / "setup.sha256").write_text(hashlib.sha256((work / "setup.pyz").read_bytes()).hexdigest())
     print("Setup payload", (work / "setup.pyz").stat().st_size, "bytes")
 
 

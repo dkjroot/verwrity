@@ -71,7 +71,7 @@ Please save often and keep backups. I try to keep old projects compatible, but w
 
 ## Run locally
 
-I'm working on [easy installers for Windows, Apple Silicon Macs and Linux](user-guides/DESKTOP.md). If you're looking at the GitHub downloads and all you see is “Source code”, you haven't missed anything! Follow the instructions below. This is also the way to install Verwrity if you want to use CUDA for speech or OCR.
+I'm working on [easy installers for Windows, Apple Silicon Macs and Linux](user-guides/DESKTOP.md). You'll need an internet connection while Verwrity fetches its own copy of Python and the other things it needs. After that you can write offline. If you're looking at the GitHub downloads and all you see is “Source code”, you haven't missed anything! Follow the instructions below. This is also the way to install Verwrity if you want to use CUDA for speech or OCR.
 
 ### Running from source
 

@@ -20,6 +20,9 @@ PRIVATE = {".git", ".venv", "user_files", "node_modules", "agent_docs", ".drafts
            "ai_models.json", "agents.md", "development.md", ".env", "id_rsa"}
 MODELS = (".safetensors", ".gguf", ".pt", ".onnx", ".ckpt", ".pth.tar", ".bin")
 VAD = "faster_whisper/assets/silero_vad_v6.onnx"
+SUPPLEMENT = {"ctranslate2": "CTranslate2.txt", "espeakng-loader": "espeakng-loader.txt",
+              "kernels": "kernels.txt", "tokenizers": "tokenizers.txt",
+              "faster-whisper": "silero-vad.txt", "citeproc-py": "CSL-schema.txt"}
 
 
 def digest(path):
@@ -69,6 +72,12 @@ def inventory(root, packages, measure=False):
                       "notices": [str(f) for f in dist.files or ()
                                   if re.search(r"(licen[sc]e|copying|notice)", str(f), re.I)
                                   and dist.locate_file(f).is_file()]}
+        if name in SUPPLEMENT:
+            extra = "licences/" + SUPPLEMENT[name]
+            if (root / extra).is_file():
+                deps[name]["supplement"] = extra
+            else:
+                issues.append("Missing notice " + extra)
     for path in sorted(root.rglob("*")):
         rel = path.relative_to(root).as_posix()
         name = path.name.lower()
@@ -77,7 +86,8 @@ def inventory(root, packages, measure=False):
                 issues.append("Unsafe link " + rel)
             files[rel] = {"link": str(path.readlink())}
             continue
-        if rel.lower().endswith("torchvision/python312.dll") or name.startswith("_dbm.") and rel.startswith("lib/") and ".so" in name and "linux" in name:
+        linux_dbm = name.startswith("_dbm.") and "linux" in name and name.endswith(".so")
+        if rel.lower().endswith("torchvision/python312.dll") or linux_dbm:
             issues.append("Unexpected runtime component " + rel)
         if name in PRIVATE or name.endswith((".verwrity.zip", ".pem.key", ".sqlite", ".sqlite3", ".key")):
             issues.append("Private file " + rel)
@@ -119,7 +129,8 @@ def inventory(root, packages, measure=False):
         issues.append("Speech detector changed")
     return {"issues": issues, "bytes": sum(sizes.values()), "sizes": dict(sizes.most_common()),
             "duplicates": [v for v in duplicates.values() if len(v)>1], "datasets": datasets,
-            "packages": deps, "missing_notices": sorted(k for k, v in deps.items() if not v["notices"]),
+            "packages": deps, "missing_notices": sorted(k for k, v in deps.items()
+                                                       if not v["notices"] and not v.get("supplement")),
             "native": natives, "notices": notices, "files": files}
 
 

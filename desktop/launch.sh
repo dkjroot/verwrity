@@ -32,7 +32,7 @@ error() {
     exit 1
 }
 if [ ! -f "$target/REVISION" ]; then
-    prompt="Verwrity needs to download Python and the CPU packages from their publishers. This can take several minutes. You can work offline afterwards. Download now?"
+    prompt="Verwrity needs to download Python and the CPU packages from their publishers (about @SIZE@ MB). Allow a few GB of free space for setup. You can work offline afterwards. Download now?"
     if [ "$check" = no ]; then
         if [ "$os" = Darwin ]; then
             /usr/bin/osascript -e 'on run argv' -e 'display dialog (item 1 of argv) with title "Verwrity" buttons {"Cancel", "Download"} default button "Download" cancel button "Cancel"' -e 'end run' "$prompt" >/dev/null || exit 0

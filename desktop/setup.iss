@@ -15,7 +15,7 @@ SolidCompression=yes
 CloseApplications=yes
 
 [Messages]
-ReadyLabel1=Verwrity will download Python and the CPU packages directly from their publishers during setup. You can work offline afterwards. AI models are separate downloads.
+ReadyLabel1=Verwrity will download Python and the CPU packages from their publishers (about {#Transfer} MB). Allow a few GB of free space for setup. You can work offline afterwards. AI models are separate downloads.
 
 [Files]
 Source: "{#Payload}"; Flags: dontcopy

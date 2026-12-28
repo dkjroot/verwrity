@@ -213,3 +213,26 @@ Additional notices
   https://github.com/snakers4/silero-vad/tree/v6.0
   https://github.com/SYSTRAN/faster-whisper/pull/1373
   The desktop installer places additional notices in the licences folder.
+
+Desktop setup
+  The Windows installer uses Inno Setup by Jordan Russell and Martijn Laan.
+  https://jrsoftware.org/
+  The installed Licences and source page includes the Python and package
+  notices, the original download locations and the changes made during setup.
+  Python is obtained from https://github.com/astral-sh/python-build-standalone
+  and the packages from PyPI and PyTorch. The CPU packages can contain
+  Intel maths libraries and Windows runtime files from Microsoft.
+
+  This software is based in part on the work of the Independent JPEG Group.
+  See licences/Images for the libjpeg-turbo, libpng, WebP and SharpYUV,
+  zlib and LLVM libc++ notices. The applicable libraries vary by platform.
+
+  Citation styles and locales retain their credits and CC BY-SA 3.0 terms.
+  See licences/Citations.html for the authors, translators and original XML.
+  https://creativecommons.org/licenses/by-sa/3.0/
+  The CSL schema has its own MIT licence in licences/CSL-schema.txt.
+  https://github.com/citation-style-language
+
+  For the eSpeak NG engine and data see licences/eSpeak-NG, separately
+  from the MIT-licensed Python loader. See licences/runtime-sources.json
+  for upstream source links and checksums.

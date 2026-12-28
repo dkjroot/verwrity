@@ -1,0 +1,46 @@
+# Building the desktop version
+
+If you just want to run Verwrity or try a change to it, the [source instructions](../README.md#run-locally) are much quicker. These instructions are for making the little installer and the matching source download.
+
+## What's in the download?
+
+The installer carries Verwrity and its browser files, the setup program, credits and a list of the files to get. You can open `setup.pyz` as a ZIP to see exactly what's there. The three lists in [locks](locks) give the addresses and SHA-256 checksums of Python and the packages for each computer.
+
+The first setup gets Python from Astral's python-build-standalone releases, checks it, then uses that temporary copy to get the packages from PyPI and PyTorch. It verifies the downloads before running pip with the index switched off. The copy of Faster Whisper is adapted here on the user's computer. [Changes.txt](notices/Changes.txt) explains what else changes. There's no need to install a system copy of Python or to leave pip in the finished installation.
+
+On Windows this happens in the installer's temporary folder. On the Mac and Linux each build has its own directory under `Verwrity/runtimes` in the [application data folder](../user-guides/DESKTOP.md). A second launch checks the build number and goes straight to that copy. Keep old builds and your writing separate when testing.
+
+## Make a test installer
+
+Use a clean Git checkout, Python 3.12 with pip and the computer you're building for. On an Apple Silicon Mac you'll need the Xcode command line tools. For Linux the tests use Ubuntu 22.04 x86-64 with Xvfb and xauth. The Windows build uses [Inno Setup 6](https://jrsoftware.org/isinfo.php) by Jordan Russell and Martijn Laan on a disposable x64 GitHub runner. The check installs and uninstalls Verwrity, which is why it won't do that on your usual Windows computer.
+
+From the top of the checkout, choose a new output folder for each build.
+
+```sh
+python desktop/build.py dist/test
+python desktop/package.py dist/test
+```
+
+The second command needs internet access. It installs into a test directory, checks the editor, documents, image and speech libraries, starts the launcher and checks that it shuts down. The [desktop workflow](../.github/workflows/desktop.yml) also exercises downloaded models. The JSON reports describe the files and sizes. The workflow keeps the installers themselves off the public downloads page.
+
+## Make the source download
+
+Use the very same commit. With Node.js 22 and npm installed, check that rebuilding both browser files gives you the same result. Then make the source archive once for all three computers.
+
+```sh
+npm ci
+npm run build:editor
+npm run build:gym
+git diff --exit-code
+python desktop/sources.py dist/source
+```
+
+Put the resulting `Verwrity-…-source.tar.gz` and its checksum alongside the installers for that revision. The archive contains the project in `verwrity`, including the build scripts, and the browser packages in `browser-source`. The manifest records the revision and checksums. There are extra source trees for packages where the npm download alone doesn't give you all the editable files. GitHub's automatic source ZIP leaves out those extras.
+
+You can build the editor from the unpacked project with the npm commands above. To try a change to a library, unpack its sources, rebuild it if necessary and replace the copy in `node_modules` after running `npm ci`. Rebuild the browser files. For Python libraries you can install your own build in the virtual environment described in the source instructions. The installed desktop libraries are ordinary files in `Lib/site-packages` on Windows or `lib/python3.12/site-packages` on the Mac and Linux. You can work on a copy of the runtime and start it with its own Python using `-I -B -X utf8 -m verwrity.desktop`. Back up your library and quit Verwrity first.
+
+## Changing a download
+
+[resolve.py](resolve.py) uses uv to refresh the CPU requirements and allowed hashes in the text files. Refresh the exact JSON entries on the relevant platform too. Use the original package URLs and archive hashes reported by `python -m pip install --dry-run --ignore-installed --no-deps --require-hashes --report report.json -r desktop/locks/linux.txt`, changing the filename as appropriate. Check the interpreter and its component notices separately, and update the total download size in bytes including Python. [build.py](build.py) checks each package hash against the resolved set. Review the licence texts, the installation changes and the actual files again before publishing.
+
+To get a separate working copy of selected upstream sources, run `python desktop/sources.py --runtime-sources dist/upstream`. This checks the archives against [runtime-sources.json](locks/runtime-sources.json). These include the speech engine and loader, Python build scripts, and several libraries under the GPL, LGPL and MPL. They don't cover every native file in every wheel. Please don't turn that cache or an installed runtime into a download without checking what would be distributed and what source or replacement rights go with it.
