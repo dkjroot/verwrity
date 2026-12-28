@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 import tempfile
 import tkinter
+from tkinter import ttk
 from unittest.mock import Mock, patch
 from urllib.request import build_opener, ProxyHandler
 from verwrity import desktop
@@ -20,7 +21,21 @@ def run():
     with tempfile.TemporaryDirectory() as tmp, patch("webbrowser.open") as opened:
         home = Path(tmp) / "New library β"
         dialogs = Mock()
-        dialogs.askyesnocancel.return_value = False
+        def press(label):
+            def find_button(widget):
+                if isinstance(widget, ttk.Button) and widget.cget("text") == label:
+                    return widget
+                for child in widget.winfo_children():
+                    if found := find_button(child):
+                        return found
+            control = find_button(root)
+            if control is None:
+                errors.append(AssertionError(f"Missing first-run control {label}"))
+                for child in root.winfo_children():
+                    if isinstance(child, tkinter.Toplevel):
+                        child.destroy()
+                return
+            control.invoke()
         previous = Path.cwd()
         os.chdir(tmp)
         errors = []
@@ -40,8 +55,31 @@ def run():
                 if errors or opened.call_count:
                     root.quit()
         try:
+            # Exercise the actual first-run controls without opening a native picker.
+            old = Path(tmp) / "Old Verwrity"
+            source = old / "user_files/local-user"
+            source.mkdir(parents=True)
+            (source / "Example.verwrity.zip").write_bytes(b"fixture")
+            target = Path(tmp) / "Copied/library/local-user"
+            def copy_existing():
+                press("Copy an existing library…")
+                press("Choose folder…")
+                press("Copy this library")
+            root.after(100, copy_existing)
+            assert desktop.welcome(root, target, dialogs, Mock(return_value=str(old)))
+            assert (target / "Example.verwrity.zip").read_bytes() == b"fixture"
+            assert (source / "Example.verwrity.zip").read_bytes() == b"fixture"
+            choose = Mock(return_value="")
+            def cancel_import():
+                press("Copy an existing library…")
+                press("Choose folder…")
+                press("Back")
+                press("Start writing")
+            root.after(100, cancel_import)
             root.after(1200, exercise)
-            desktop.launch(root, home, dialogs, None)
+            desktop.launch(root, home, dialogs, choose)
+            choose.assert_called_once()
+            dialogs.askyesnocancel.assert_not_called()
             if errors:
                 raise errors[0]
             assert not (home / "instance.key").exists()

@@ -29,15 +29,36 @@ def _digest(file):
         return hashlib.file_digest(stream, "sha256").digest()
 
 
+def _library_entry(name):
+    return name.endswith(".verwrity.zip") or name in {
+        "drafts", "writing-history", ".study-files", "fingal_voices",
+        "spelling_dictionary.json", "text_analyses.json"}
+
+
+def find_library(selected):
+    """Look only in the chosen folder and known Verwrity subfolders."""
+    selected = Path(selected).resolve(strict=True)
+    for parts in (("user_files", "local-user"), ("library", "local-user"), ("local-user",), ()):
+        folder = selected
+        for name in parts:
+            folder /= name
+            if not folder.is_dir() or is_link_or_junction(folder.lstat()):
+                break
+        else:
+            # A folder called "drafts" in Documents may have nothing to do with Verwrity.
+            if any(path.name.endswith(".verwrity.zip") or
+                   (folder.name == "local-user" and _library_entry(path.name)) for path in folder.iterdir()):
+                return folder
+    raise ValueError("I couldn't find a Verwrity library there. Choose the folder you used to "
+                     "run Verwrity from, or the folder where it saved your projects.")
+
+
 def _manifest(folder):
     result = {}
     def visit(directory):
         for path in directory.iterdir():
             name = path.relative_to(folder)
-            if directory == folder and not (
-                    path.name.endswith(".verwrity.zip") or path.name in {
-                        "drafts", "writing-history", ".study-files", "fingal_voices",
-                        "spelling_dictionary.json", "text_analyses.json"}):
+            if directory == folder and not _library_entry(path.name):
                 continue
             info = path.lstat()
             if is_link_or_junction(info):
@@ -61,7 +82,7 @@ def copy_library(source, destination):
         raise ValueError("Choose a library outside the desktop data folder.")
     original = _manifest(source)
     if not original:
-        raise ValueError("No writing found. Choose the local-user folder inside user_files.")
+        raise ValueError("This library is empty. Choose another folder or start a new library.")
     destination.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     if shutil.disk_usage(destination.parent).free < sum(size for size, _ in original.values()):
         raise OSError("There isn't enough room to copy this library.")
@@ -72,13 +93,13 @@ def copy_library(source, destination):
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(source / name, target)
         if _manifest(staging) != original or _manifest(source) != original:
-            raise ValueError("The library changed during copying. Stop the old server and try again.")
+            raise ValueError("The library changed during copying. Close the other copy of Verwrity and try again.")
         if destination.exists():
             raise FileExistsError("A library appeared during copying. Nothing was replaced.")
         staging.rename(destination)
 
 
-def prepare(home, dialogs, choose):
+def prepare(home, dialogs, first_run):
     library = home / "library" / "local-user"
     marker = home / "library-created"
     if library.is_symlink() or library.parent.is_symlink():
@@ -86,20 +107,8 @@ def prepare(home, dialogs, choose):
     if not library.is_dir():
         if marker.exists():
             raise ValueError(f"Your library is unavailable. Restore it before restarting.\n{library}")
-        answer = dialogs.askyesnocancel("Your first library",
-            f"Copy an existing Verwrity library to\n{library}?\n\n"
-            "Stop your old server first. Choose Yes and select user_files/local-user. "
-            "Your originals will stay where they are. AI settings, keys and model files stay behind too.\n\n"
-            "Choose No to start with a new library.")
-        if answer is None:
+        if not first_run(library):
             return False
-        if answer:
-            folder = choose(title="Choose your existing local-user folder", mustexist=True)
-            if not folder:
-                return False
-            copy_library(Path(folder), library)
-        else:
-            library.mkdir(mode=0o700, parents=True)
     if not marker.exists():
         atomic_write(marker, b"1\n")
     pending, skipped = scan_library(library)

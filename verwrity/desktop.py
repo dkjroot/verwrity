@@ -13,7 +13,7 @@ from threading import Thread
 import webbrowser
 
 from verwrity.ai.media import FFMPEG_ENV, MediaError, executable
-from verwrity.desktop_library import data_home, prepare
+from verwrity.desktop_library import copy_library, data_home, find_library, prepare
 from verwrity.project.files import atomic_write
 
 HOST = "127.0.0.1"
@@ -102,7 +102,10 @@ def server():
     try:
         httpd = make_server(HOST, PORT, dispatch, threaded=True, request_handler=Quiet)
     except (OSError, SystemExit) as error:
-        raise RuntimeError(f"{URL} is in use. Stop the other program and reopen Verwrity.") from error
+        raise RuntimeError(
+            "Verwrity couldn't open its local address. If you already have Verwrity open, "
+            "save your work and quit that copy first. If you don't, please include this "
+            f"address when asking for help\n\n{URL}") from error
     # ThreadingMixIn waits for outstanding writes on server_close.
     httpd.daemon_threads = False
     with httpd:
@@ -170,6 +173,88 @@ def media_controls(panel, home, dialogs):
     refresh()
 
 
+def welcome(parent, destination, dialogs, choose):
+    """Only offer a folder picker to someone bringing over an old library."""
+    from tkinter import Toplevel, ttk
+    window = Toplevel(parent)
+    window.title("Welcome to Verwrity")
+    window.resizable(False, False)
+    panel = ttk.Frame(window, padding=24)
+    panel.pack(fill="both")
+    ready = False
+    last = Path.home()
+
+    def clear():
+        for child in panel.winfo_children():
+            child.destroy()
+
+    def explain(text):
+        ttk.Label(panel, text=text, wraplength=390, justify="left").pack(anchor="w", pady=(0, 12))
+
+    def button(label, action):
+        control = ttk.Button(panel, text=label, command=action)
+        control.pack(fill="x", pady=4)
+        control.bind("<Return>", lambda event: control.invoke())
+        return control
+
+    def finish(source=None):
+        nonlocal ready
+        try:
+            if source is None:
+                destination.mkdir(mode=0o700, parents=True)
+            else:
+                copy_library(source, destination)
+        except (OSError, ValueError) as error:
+            dialogs.showerror("Couldn't set up your library", str(error), parent=window)
+            return
+        ready = True
+        window.destroy()
+
+    def browse():
+        nonlocal last
+        selected = choose(parent=window, title="Choose your old Verwrity folder",
+                          initialdir=str(last), mustexist=True)
+        if not selected:
+            return
+        last = Path(selected)
+        try:
+            source = find_library(last)
+        except (OSError, ValueError) as error:
+            dialogs.showerror("Couldn't find a library", str(error), parent=window)
+            return
+        clear()
+        explain(f"Verwrity found your library here\n\n{source}")
+        explain("Your writing will be copied into a new library on this computer. "
+                "Your originals will stay where they are. AI settings, keys and models stay behind.")
+        button("Copy this library", lambda: finish(source))
+        button("Choose another folder…", browse)
+        button("Back", start)
+
+    def bring_over():
+        clear()
+        launcher = "run.cmd" if sys.platform == "win32" else "run.command"
+        explain(f"Choose the old Verwrity folder, the one containing {launcher}. "
+                "It'll be wherever you saved or unpacked Verwrity. "
+                "If you have a backup, you can choose the folder containing your project files instead.")
+        explain("You'll see the library Verwrity found before anything is copied.")
+        button("Choose folder…", browse).focus_set()
+        button("Back", start)
+
+    def start():
+        clear()
+        explain("New to Verwrity? We'll make a library on this computer for your writing. "
+                "You can open an existing project ZIP in Verwrity later.")
+        button("Start writing", finish).focus_set()
+        ttk.Separator(panel).pack(fill="x", pady=16)
+        explain("Already used Verwrity on another computer or run it from source?")
+        button("Copy an existing library…", bring_over)
+
+    start()
+    window.bind("<Escape>", lambda event: window.destroy())
+    window.wait_window()
+    return ready
+
+
 def launch(window, home, dialogs, choose):
     from tkinter import ttk
     identity = home / "instance.key"
@@ -185,7 +270,7 @@ def launch(window, home, dialogs, choose):
                 dialogs.showinfo("Verwrity is starting", "Check the other Verwrity window and try again.")
             return
         with server() as httpd:
-            if not prepare(home, dialogs, choose):
+            if not prepare(home, dialogs, lambda folder: welcome(window, folder, dialogs, choose)):
                 return
             load_ffmpeg(home)
             token = secrets.token_bytes(32)
@@ -200,7 +285,7 @@ def launch(window, home, dialogs, choose):
                 panel.pack()
                 ttk.Label(panel, text=f"Verwrity is running at {URL}.\nClosing a browser tab leaves it running.").pack(pady=8)
                 def quit_app():
-                    if dialogs.askokcancel("Quit Verwrity", "Save your writing and close the browser tab first. Quit the local server now?"):
+                    if dialogs.askokcancel("Quit Verwrity", "Save your writing and close the browser tab first. Quit Verwrity now?"):
                         window.quit()
                 for label, action in (("Open Verwrity", lambda: webbrowser.open(URL)),
                                       ("Open my library", lambda: open_folder(home / "library/local-user"))):

@@ -11,7 +11,7 @@ from werkzeug.serving import make_server
 
 from tests.test_convert_project import older
 from verwrity.desktop import create_desktop_app, instance_lock, verify, server
-from verwrity.desktop_library import copy_library, prepare
+from verwrity.desktop_library import copy_library, find_library, prepare
 from verwrity.domain.story import StoryProject
 from verwrity.project.archive import export_project, import_project
 from verwrity.project.drafts import DraftRepository
@@ -40,8 +40,12 @@ class DesktopTest(TestCase):
         (self.source / "ai_models.json").write_text("private")
         (self.source / self.file).write_bytes(older(self.book))
         dialogs = Mock()
-        dialogs.askyesnocancel.side_effect = [True, True]
-        self.assertTrue(prepare(self.home, dialogs, lambda **_: self.source))
+        dialogs.askyesnocancel.return_value = True
+        def bring_over(destination):
+            copy_library(self.source, destination)
+            return True
+        self.assertTrue(prepare(self.home, dialogs, bring_over))
+        dialogs.askyesnocancel.assert_called_once()
         self.assertEqual(import_project(self.destination / self.file).project_id, self.book.project_id)
         self.assertTrue(WritingHistory(self.destination, self.book.project_id).project_recording())
         self.assertFalse((self.destination / "ai_models.json").exists())
@@ -54,6 +58,24 @@ class DesktopTest(TestCase):
         with self.assertRaises(ValueError):
             prepare(self.home, dialogs, None)
         self.assertFalse(self.destination.exists())
+
+    def test_first_run_cancel_and_selecting_the_old_program_folder(self):
+        dialogs = Mock()
+        self.assertFalse(prepare(self.home, dialogs, lambda _: False))
+        self.assertFalse((self.home / "library-created").exists())
+        self.assertFalse(self.destination.exists())
+        (self.home / "drafts").mkdir(parents=True)
+        with self.assertRaises(ValueError):
+            find_library(self.home)
+        for prefix in ("user_files", "library"):
+            old = self.home / prefix / "local-user"
+            old.parent.mkdir()
+            self.source.rename(old)
+            for selected in (old, old.parent, self.home):
+                self.assertEqual(find_library(selected), old.resolve())
+            old.rename(self.source)
+        self.assertEqual(find_library(self.source), self.source.resolve())
+        dialogs.askyesnocancel.assert_not_called()
 
     def test_no_partial_or_overwritten_destination(self):
         for target in ("shutil.copyfile", "shutil.disk_usage"):

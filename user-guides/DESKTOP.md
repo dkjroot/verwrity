@@ -30,7 +30,7 @@ If your computer blocks a download or warns you about the publisher, stop and ch
 
 ## Your first project
 
-1. Open Verwrity. The first time, it'll ask if you want to copy an existing library. If you're just starting out, choose **No**.
+1. Open Verwrity and click **Start writing**. It'll make a library for you. You don't need to find a folder or create one yourself. If you're moving a whole library across from another copy of Verwrity, [see below](#bringing-your-books-with-you) first.
 2. Verwrity opens [your writing space](http://127.0.0.1:8000) in your usual browser. That rather odd looking address is on your own computer. There's no need to sign up for anything.
 3. Choose **New project**, give it a name and click **Create and save**. Write a line or two and use **File → Save project**. You can also press Ctrl+S or Cmd+S.
 4. Try **File → Export project** and check your Downloads folder for your project ZIP. If you've turned on Writing history and want to keep that too, use **File → Private backup**. It can include things you've deleted, so think twice before sending that one to somebody!
@@ -49,7 +49,13 @@ Click **Open my library** in the Verwrity window. Your named projects, recovery 
 | Mac | `~/Library/Application Support/Verwrity/library/local-user` |
 | Linux | `~/.local/share/Verwrity/library/local-user`, or under `$XDG_DATA_HOME` if you've set it |
 
-If you're moving across from the source version, stop it first. Choose **Yes** when the desktop app offers to copy your library and point it at the `local-user` folder inside `user_files`. You'll need room for another copy. Verwrity checks the copies before opening the new library. Your original files stay where they are. The two libraries are independent, so changes you make in one won't turn up in the other.
+## Bringing your books with you
+
+If you've already got a whole library you'd like to bring across, save your work and close the old copy of Verwrity first. On the welcome screen choose **Copy an existing library…**, then **Choose folder…**.
+
+If you used to start Verwrity by double-clicking `run.cmd` on Windows or `run.command` on the Mac, choose the folder containing that file. It's wherever you unpacked or cloned Verwrity. For example, if you used to double-click `Downloads\verwrity-main\run.cmd`, choose `verwrity-main` in Downloads. Verwrity will look inside it for you. You can also choose the folder containing your saved project ZIPs.
+
+Check the folder Verwrity found and click **Copy this library**. If you opened the picker by mistake, cancel it, click **Back** and choose **Start writing**. You'll need room for another copy. Verwrity checks the copies before opening the new library. Your original files stay where they are. The two libraries are independent, so changes you make in one won't turn up in the other.
 
 You can also bring across one book at a time. Use **Open a project ZIP from elsewhere** and click **Import**. If you're offered a separate copy because that project already exists, check which copy you want to work on before you start editing.
 
