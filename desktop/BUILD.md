@@ -54,3 +54,9 @@ Run `python desktop/review.py` before building and `python desktop/review.py --r
 Run `python desktop/advisories.py dist/advisories.json` to check the pinned Python and npm packages, including the browser build tools. This sends package names and versions to OSV. New and changed advisory records need reviewing. High and critical findings stop the release even if somebody adds a reason. Lower severity findings and aliases have a written assessment in [advisories.json](reviewed/advisories.json). The scan can't see every library compiled into a wheel, the operating system, optional external programs or an author's own model files.
 
 Use `python desktop/review.py --source PATH_TO_SOURCE_ARCHIVE` to check the Git contents, revision and the hashes of the browser sources. The workflow runs these checks on the beta branch.
+
+## What's in the bill of materials?
+
+Run `python desktop/sbom.py dist/test/reports` after the package checks. You'll get a CycloneDX 1.6 JSON file tied to that installer and revision. Look at the `verwrity:delivery` property to see which components are in the installer, which come from the publishers during setup and which are optional. The Python package checksums refer to the original downloads. The native file checksums refer to the files after installation. The model entries include the hashes of the individual assets. An optional copy of FFmpeg belongs to the user, so Verwrity can't give you its version or licence in advance.
+
+This inventory describes the desktop build. It's worth reading the original notices too. A package's principal licence doesn't describe every component linked into a binary.

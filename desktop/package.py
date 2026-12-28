@@ -101,6 +101,13 @@ def windows(work, revision):
     compiler = Path(os.environ["ProgramFiles(x86)"]) / "Inno Setup 6/ISCC.exe"
     if not compiler.exists():
         compiler = shutil.which("iscc") or "iscc"
+    version = subprocess.check_output([
+        "powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
+        "(Get-Item -LiteralPath $env:VERWRITY_ISCC).VersionInfo.ProductVersion"],
+        env=dict(os.environ, VERWRITY_ISCC=str(compiler)), text=True).strip()
+    if not version.startswith("6."):
+        raise RuntimeError(f"Review this Inno Setup version: {version}")
+    (work / "inno.json").write_text(json.dumps({"version": version, "compiler_sha256": digest(Path(compiler))}))
     folder = "runtime-" + revision[:12]
     lock = read_lock(TARGET)
     source = lock["python"]
@@ -157,6 +164,11 @@ def package(work):
                 "installed": result["bytes"], "download": installer.stat().st_size,
                 "setup_transfer": downloads["download_bytes"],
                 "hashes": {installer.name: digest(installer)}}
+    if TARGET == "windows":
+        inno = json.loads((work / "inno.json").read_text())
+        evidence.update(installer_tool=inno["version"], compiler_sha256=inno["compiler_sha256"])
+    evidence.update(setup_sha256=digest(work / "setup.pyz"), build_python=platform.python_version(),
+                    workflow_run=os.environ.get("GITHUB_RUN_ID"), repository=os.environ.get("GITHUB_REPOSITORY"))
     print(evidence)
     (reports / "candidate.json").write_text(json.dumps(evidence, indent=2), encoding="utf-8")
     (work / "SHA256SUMS").write_text("".join(f"{sha}  {name}\n" for name, sha in evidence["hashes"].items()))

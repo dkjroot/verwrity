@@ -59,6 +59,8 @@ jobs:
         run: python desktop/package.py "${{ runner.temp }}/Verwrity β"
       - name: Check native files, notices and licences against the approved inventory
         run: python desktop/review.py --reports "${{ runner.temp }}/Verwrity β/reports"
+      - name: Generate the per-platform CycloneDX inventory
+        run: python desktop/sbom.py "${{ runner.temp }}/Verwrity β/reports"
       - name: Check the installed editor in Chromium
         if: runner.os == 'Linux'
         run: |
