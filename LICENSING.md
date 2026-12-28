@@ -24,7 +24,7 @@ The browser editor uses MIT-licensed Tiptap, ProseMirror, pagination, and their 
 
 The desktop build leaves out FFmpeg, PyAV, SoundFile, libsndfile and Pillow’s optional AVIF extension. It adapts the MIT-licensed Faster Whisper package to accept decoded audio arrays and keeps the upstream licence. [FFmpeg is a separate, optional installation](user-guides/FFMPEG.md). The standard Faster Whisper package installed from source with the local speech extra can still pull in PyAV and its own FFmpeg libraries.
 
-Optional speech packages can include LGPL edge-tts or other native components. They are not relicensed as Verwrity code. If packaging those runtimes, retain their notices and provide corresponding source/relinking rights where required; audit the exact wheel, codecs, libraries, and model assets shipped. FFmpeg's license depends on how it was built. A source checkout with optional dependencies installed separately is not a clearance for every bundled installer.
+The experimental Edge TTS client is available only when running from source. Its LGPL licence covers the client. Microsoft's terms for using its service are a separate matter. They are not relicensed as Verwrity code. If packaging those runtimes, retain their notices and provide corresponding source/relinking rights where required; audit the exact wheel, codecs, libraries, and model assets shipped. FFmpeg's license depends on how it was built. A source checkout with optional dependencies installed separately is not a clearance for every bundled installer.
 
 ## Desktop downloads
 

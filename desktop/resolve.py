@@ -17,7 +17,7 @@ def resolve(name):
     platform, tag = TARGETS[name]
     project = tomllib.loads((HERE.parent / "pyproject.toml").read_text())["project"]
     requirements = list(project["dependencies"])
-    for feature in ("local-tts", "remote-tts", "local-stt", "audio-import", "local-ocr"):
+    for feature in ("local-tts", "local-stt", "audio-import", "local-ocr"):
         requirements.extend(project["optional-dependencies"][feature])
     requirements.append("faster-whisper==1.2.1")  # See speech_wheel.py
     for package, version in (("torch", "2.12.1"), ("torchvision", "0.27.1")):

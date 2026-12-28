@@ -31,10 +31,6 @@
     "sha256": "faf9468729b8cbcea668e36183cb69d317348c2e08e994829fb56ebfdfbaac34",
     "url": "https://static.crates.io/crates/colored/colored-3.1.1.crate"
   },
-  "edge_tts-7.4.3.tar.gz": {
-    "sha256": "38244dc8ef0acc5afdbe8486dd03b22024bfb63902dc56dfeb2af976109815fb",
-    "url": "https://files.pythonhosted.org/packages/19/39/3f9ba7e7adad0bf8020c1ca3c88b84cf543323e77cb5c578109bf5c04e40/edge_tts-7.4.3.tar.gz"
-  },
   "eigen-pytorch-5.0.1.tar.gz": {
     "sha256": "e9c326dc8c05cd1e044c71f30f1b2e34a6161a3b6ecf445d56b53ff1669e3dec",
     "url": "https://codeload.github.com/eigen-mirror/eigen/tar.gz/refs/tags/5.0.1"

@@ -429,7 +429,7 @@
     </section>
     <section data-ai-panel="tts">
       <form data-ai-tts-form>
-        <label>Provider<select name="provider" data-ai-provider><option value="kokoro_local">Kokoro (local, CPU{% if not config.CPU_ONLY %} or CUDA{% endif %})</option><option value="google_cloud_tts" data-remote="true">Google Cloud TTS (remote, API key)</option><option value="edge_tts" data-remote="true">Microsoft Edge TTS (remote, no API key)</option></select></label>
+        <label>Provider<select name="provider" data-ai-provider><option value="kokoro_local">Kokoro (local, CPU{% if not config.CPU_ONLY %} or CUDA{% endif %})</option><option value="google_cloud_tts" data-remote="true">Google Cloud TTS (remote, API key)</option>{% if not config.CPU_ONLY %}<option value="edge_tts" data-remote="true">Microsoft Edge TTS (remote, no API key)</option>{% endif %}</select></label>
         <p class="ai-remote-disclosure" data-provider-disclosure></p>
         <div data-ai-local-fields>
           <aside class="ai-model-download" data-kokoro-download-offer hidden>
@@ -448,7 +448,7 @@
             <label class="ai-consent"><input name="forget_google_api_key" type="checkbox"> Remove the saved Google API key</label>
           </div>
           <div data-google-voice-fields hidden><label>Google voice<input name="google_voice" value="en-US-Standard-C" autocomplete="off"></label></div>
-          <div data-edge-fields hidden><label>Edge voice<input name="edge_voice" value="en-US-AriaNeural" autocomplete="off"></label></div>
+          {% if not config.CPU_ONLY %}<div data-edge-fields hidden><label>Edge voice<input name="edge_voice" value="en-US-AriaNeural" autocomplete="off"></label></div>{% endif %}
           <label class="ai-consent"><input name="remote_consent" type="checkbox"> <span data-provider-consent-label>I understand that selecting and saving this remote model sends manuscript text over the internet when I use it. This choice is saved in AI Models.</span></label>
         </div>
         <label>Speaking speed <span data-ai-speed-value>1.0</span><input name="speed" type="range" min="0.5" max="2" step="0.1" value="1"></label>

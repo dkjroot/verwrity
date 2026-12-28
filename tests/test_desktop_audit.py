@@ -10,7 +10,7 @@ class DesktopAuditTest(TestCase):
         for system in ("mac", "linux", "windows"):
             lock = (Path(__file__).resolve().parents[1] / "desktop/locks" / (system + ".txt")).read_text()
             lines = lock.replace("\\\n", "").splitlines()
-            self.assertGreater(len(lines), 70)
+            self.assertEqual(len(lines), 70 if system == "windows" else 69)
             for line in lines:
                 self.assertIn("--hash=sha256:", line)
                 self.assertNotIn(line.split("==")[0], {"av", "soundfile", "imageio-ffmpeg"})

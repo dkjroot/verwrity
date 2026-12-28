@@ -63,6 +63,8 @@ def inventory(root, packages, measure=False):
     groups = defaultdict(list)
     for dist in distributions(path=[str(packages)]):
         name = dist.name.lower().replace("_", "-")
+        if name == "edge-tts":
+            issues.append("Unexpected Edge client")
         if name in {"av", "soundfile", "imageio-ffmpeg"}:
             issues.append("Unexpected media package " + name)
         if GPU.match(name) or "+cu" in dist.version:

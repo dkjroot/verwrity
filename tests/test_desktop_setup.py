@@ -74,7 +74,7 @@ class SetupTests(TestCase):
         for target in ("mac", "windows", "linux"):
             lock = read_lock(target)
             self.assertIn("torch", lock["packages"])
-            self.assertFalse({"av", "soundfile", "imageio-ffmpeg"} & lock["packages"].keys())
+            self.assertFalse({"edge-tts", "av", "soundfile", "imageio-ffmpeg"} & lock["packages"].keys())
             for item in lock["packages"].values():
                 url = urlsplit(item["url"])
                 self.assertEqual(url.scheme, "https")

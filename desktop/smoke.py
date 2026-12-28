@@ -78,7 +78,7 @@ def check():
         worker.stop()
     print("Editor, PDF, DOCX, dependent citation, v11 upgrade, worker cancellation and restart passed.", flush=True)
     from importlib.util import find_spec
-    assert all(find_spec(name) is None for name in ("av", "soundfile", "PIL._avif"))
+    assert all(find_spec(name) is None for name in ("edge_tts", "edge_playback", "av", "soundfile", "PIL._avif"))
     from verwrity.ai.pcm import decode, speech_wav
     assert b"".join(decode(BytesIO(speech_wav([-1., 0., 1.], 16000)))) == bytes.fromhex("0080 0000 ff7f")
     from verwrity.ai.ocr_capture import read_image
@@ -86,7 +86,7 @@ def check():
         photo = BytesIO()
         Image.new("RGB", (96, 64), "white").save(photo, format=fmt)
         assert read_image(photo.getvalue()).size == (96, 64)
-    import edge_tts, onnxruntime, torch, torchvision, accelerate
+    import onnxruntime, torch, torchvision, accelerate
     from torchvision.io import decode_png
     png = BytesIO()
     Image.new("RGB", (17, 23), "blue").save(png, format="PNG")

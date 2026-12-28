@@ -235,8 +235,10 @@ class EdgeTTSProvider:
 class TTSRegistry:
     """Small extension point: register one provider implementation per stable ID."""
 
-    def __init__(self, providers: list[TTSProvider] | None = None) -> None:
-        defaults = [KokoroLocalProvider(), GoogleCloudTTSProvider(), EdgeTTSProvider()]
+    def __init__(self, providers: list[TTSProvider] | None = None, *, include_edge=True) -> None:
+        defaults = [KokoroLocalProvider(), GoogleCloudTTSProvider()]
+        if include_edge:
+            defaults.append(EdgeTTSProvider())
         self._providers = {provider.provider_id: provider for provider in (providers or defaults)}
 
     def get(self, provider_id: str) -> TTSProvider:

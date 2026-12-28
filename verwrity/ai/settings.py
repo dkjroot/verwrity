@@ -105,6 +105,8 @@ class UserAISettings:
             for capability in ("ocr", "tts", "stt"):
                 result[capability]["device"] = "cpu"
             result["stt"]["compute_type"] = "int8"
+            if result["tts"]["provider"] == "edge_tts":
+                result["tts"].update(provider="kokoro_local", remote_consent=False, remote_consent_provider="")
         if result["ocr"]["provider"] not in REMOTE_OCR and not result["ocr"]["model_path"]:
             result["ocr"]["model_path"] = discovered_directory(self.root, user_id, result["ocr"]["provider"])
         if isinstance(saved, dict) and isinstance(saved.get("ocr_test"), dict):

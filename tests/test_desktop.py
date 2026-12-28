@@ -90,6 +90,21 @@ class DesktopTest(TestCase):
         with self.assertRaises(FileExistsError):
             copy_library(self.source, self.destination)
 
+    def test_edge_client_is_source_only_even_after_upgrading(self):
+        app = create_desktop_app(self.home, b"fixture")
+        settings = app.extensions["ai_settings"]
+        path = settings._path("local-user")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({"tts": {"provider": "edge_tts", "remote_consent_provider": "edge_tts"}}))
+        voice = settings.load("local-user")["tts"]
+        self.assertEqual(voice["provider"], "kokoro_local")
+        self.assertFalse(voice["remote_consent"])
+        self.assertNotIn(b"edge_tts", app.test_client().get("/", base_url="http://127.0.0.1:8000").data)
+        with self.assertRaises(ValueError):
+            settings.update_tts("local-user", {"provider": "edge_tts"}, app.extensions["tts_registry"])
+        from verwrity.ai.tts import TTSRegistry
+        self.assertEqual(TTSRegistry().get("edge_tts").provider_id, "edge_tts")
+
     def test_second_launch_and_verified_health(self):
         with instance_lock(self.home) as first, instance_lock(self.home) as second:
             self.assertTrue(first)

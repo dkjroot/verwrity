@@ -71,7 +71,7 @@ def create_app(project_store: ProjectStore | None = None, *, library_root=Path("
     app.extensions["user_preferences"] = UserPreferences(app.config["PROJECT_LIBRARY"].root)
     app.extensions["text_analyses"] = UserTextAnalyses(app.config["PROJECT_LIBRARY"].root)
     app.extensions["ai_settings"] = UserAISettings(private_root or app.config["PROJECT_LIBRARY"].root, cpu_only=cpu_only)
-    app.extensions["tts_registry"] = TTSRegistry()
+    app.extensions["tts_registry"] = TTSRegistry(include_edge=not cpu_only)
     app.extensions["llm_registry"] = LLMRegistry()
     app.extensions["stt_registry"] = STTRegistry()
     app.extensions["ocr_registry"] = OCRRegistry()

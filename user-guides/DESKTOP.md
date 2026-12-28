@@ -14,9 +14,9 @@ The first file is quite small. If you're using your phone as a hotspot you'll be
 
 | Computer | First file | Further downloads during setup | Space used afterwards |
 | --- | ---: | ---: | ---: |
-| Windows x64 | 8.5 MB | 290 MB | 945 MB |
-| Mac with an Apple chip | 6.5 MB | 232 MB | 815 MB |
-| Linux x86-64 | 6.4 MB | 392 MB | 1.25 GB |
+| Windows x64 | 8.5 MB | 289 MB | 945 MB |
+| Mac with an Apple chip | 6.5 MB | 231 MB | 815 MB |
+| Linux x86-64 | 6.4 MB | 389 MB | 1.25 GB |
 
 I'd leave a few GB free while it's unpacking everything. Allow extra space for your writing and any models you choose to download. If setup gets interrupted, open the installer again on Windows or reopen Verwrity on the Mac or Linux. It'll need to download the files again.
 
@@ -65,7 +65,7 @@ Your AI settings, API keys and permission to use online services stay behind. Se
 
 ## Dictation, reading aloud and OCR
 
-Open **Settings → AI Models**. For local reading aloud, choose Kokoro and download its model and voices. For dictation, choose Faster Whisper and download a suitable model. I'd try `base.en` first if you're dictating in English. You'll need an internet connection for the downloads. After that you can use them offline.
+Open **Settings → AI Models**. For local reading aloud, choose Kokoro and download its model and voices. If you prefer an online voice, Google Cloud TTS needs your own API key. Edge TTS is experimental and available only when running from source. For dictation, choose Faster Whisper and download a suitable model. I'd try `base.en` first if you're dictating in English. You'll need an internet connection for the downloads. After that you can use them offline.
 
 You can use the microphone, import uncompressed PCM WAV files and bring in JPEG, PNG or WebP photos without installing anything else. If you want to import a phone recording such as an M4A, an MP3 or a video of your manuscript, [get FFmpeg separately](FFMPEG.md) and click **Choose FFmpeg…** in the little Verwrity window.
 

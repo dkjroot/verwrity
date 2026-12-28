@@ -118,7 +118,7 @@ function setProviderFields() {
   remoteFields.hidden = local;
   googleKeyFields.hidden = !google;
   googleVoiceFields.hidden = !google;
-  edgeFields.hidden = provider !== "edge_tts";
+  if (edgeFields) edgeFields.hidden = provider !== "edge_tts";
   providerDisclosure.dataset.processingLocation = local ? "local" : "remote";
   providerDisclosure.textContent = local ? "This model runs on your computer, so text-to-speech stays local."
     : `Your current settings send text over the internet to ${google ? "Google" : "Microsoft"} when you use text-to-speech. This includes LLM answers when Read completed answers aloud is enabled.`;
@@ -187,7 +187,7 @@ function settingsValues() {
   const values = {
     provider: data.get("provider"), voice: data.get("voice"), device: data.get("device"),
     model_path: data.get("model_path"), voices_path: data.get("voices_path"),
-    google_voice: data.get("google_voice"), edge_voice: data.get("edge_voice"), speed: Number(data.get("speed")),
+    google_voice: data.get("google_voice"), edge_voice: data.get("edge_voice") ?? undefined, speed: Number(data.get("speed")),
   };
   if (providerSelect.selectedOptions[0].dataset.remote === "true") values.remote_consent = data.get("remote_consent") === "on";
   const key = String(data.get("google_api_key") || "").trim();
