@@ -60,3 +60,29 @@ Use `python desktop/review.py --source PATH_TO_SOURCE_ARCHIVE` to check the Git 
 Run `python desktop/sbom.py dist/test/reports` after the package checks. You'll get a CycloneDX 1.6 JSON file tied to that installer and revision. Look at the `verwrity:delivery` property to see which components are in the installer, which come from the publishers during setup and which are optional. The Python package checksums refer to the original downloads. The native file checksums refer to the files after installation. The model entries include the hashes of the individual assets. An optional copy of FFmpeg belongs to the user, so Verwrity can't give you its version or licence in advance.
 
 This inventory describes the desktop build. It's worth reading the original notices too. A package's principal licence doesn't describe every component linked into a binary.
+
+## Keeping a private copy of a release
+
+GitHub deletes our test reports after a week. Before you put anything up for download, keep a copy of exactly what was tested. Building the same revision again can give you a different installer.
+
+After the package and bill of materials checks on each computer, run `python desktop/archive.py prepare dist/test dist/private-candidate` with a fresh output folder. This copies the installer, its reports and the actual licence documents from the test installation. It leaves the Python installation, models and wheels behind.
+
+The desktop workflow does this check on each runner too. Public runs discard the installers. If you're running the workflow manually in a private copy of the repository, tick the option to retain the candidates. Wait for all four jobs to pass. Download and unpack the four `private-*` artifacts within seven days. Use the folders `mac`, `windows`, `linux` and `source` in the example below. Each platform folder should have an installer and a `reports` folder in it. Check the installer hashes against the build logs from that run.
+
+From a clean checkout of the same commit, choose a backed-up private folder outside the checkout. The last check needs internet access for OSV.
+
+```sh
+python desktop/archive.py collect "$HOME/Verwrity-archive" \
+  --source dist/source/Verwrity-*-source.tar.gz \
+  --windows dist/windows --mac dist/mac --linux dist/linux
+```
+
+This checks the source against Git, the installers against their build records, and each bill of materials and set of notices against the installed file inventory. You'll get a folder under `candidates` named after the full Git revision. You can't overwrite an existing copy. For a practice run you can add `--rehearsal` and leave out one or two computers. Those copies go under `rehearsals`.
+
+Keep the SHA-256 printed at the end separately, along with the review decision and the link to the successful run. Make a second copy on separate storage. To check either copy later, even offline, run the following command with the folder and that original checksum.
+
+```sh
+python desktop/archive.py verify PATH_TO_REVISION_FOLDER ORIGINAL_INDEX_SHA256
+```
+
+The `downloads` folder groups the installers, source, bills of materials, project notices and checksums for review before publication. Keep the whole archive private. The `evidence` folder also contains the installed notices, dependency lists, review decisions and advisory results. The build records in `provenance.json` are unsigned. The checksums let you detect changes if you keep the original checksum safe. You'll still need to check where the build came from and review the terms before releasing it. Nothing here publishes a release.
