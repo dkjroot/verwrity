@@ -16,6 +16,7 @@ from urllib.parse import urlparse
 from urllib.request import Request, build_opener
 from uuid import uuid4
 
+from verwrity.ai.snapshots import SnapshotError, snapshot
 from verwrity.ai.llm import _is_loopback, _NoRedirect, normalize_endpoint
 
 # Set before any optional runtime can import the Hub's cached configuration.
@@ -249,12 +250,12 @@ def download_whisper_model(model: str, root: Path) -> str:
         raise STTConfigurationError("Choose a supported Whisper download.")
     os.environ["HF_HUB_DISABLE_TELEMETRY"] = "1"
     try:
-        from huggingface_hub import snapshot_download
+        logger.info("Whisper download: verifying model files for %s", model)
+        path = snapshot("Systran/faster-whisper-" + model, root / model)
     except ImportError as error:
         raise STTConfigurationError("Install local recognition with pip install -e '.[local-stt]' before downloading.") from error
-    try:
-        logger.info("Whisper download: fetching %s model files", model)
-        path = snapshot_download("Systran/faster-whisper-" + model, cache_dir=str(root), allow_patterns=["model.bin", "config.json", "tokenizer.json", "preprocessor_config.json", "vocabulary.*"], local_files_only=False, token=False)
+    except SnapshotError as error:
+        raise STTRequestError(str(error)) from error
     except Exception as error:
         raise STTRequestError("The Whisper model download failed. Check the connection and retry.") from error
     if not all((Path(path) / name).is_file() for name in ("model.bin", "config.json", "tokenizer.json")):

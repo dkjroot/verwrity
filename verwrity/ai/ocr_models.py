@@ -6,6 +6,8 @@ import json
 import os
 import re
 
+from verwrity.ai.model_terms import MANIFEST
+from verwrity.ai.snapshots import SnapshotError, snapshot
 from verwrity.ai.ocr import OCRError, REMOTE_OCR
 
 MODEL_RELEASES = {"olmocr": ("allenai/olmOCR-2-7B-1025", "olmocr2", "qwen2_5_vl"),
@@ -37,13 +39,15 @@ def model_issue(path, provider):
 
 
 def managed_directory(root, user, provider):
-    return Path(root).resolve() / user / "models" / MODEL_RELEASES[provider][1]
+    release, folder, _ = MODEL_RELEASES[provider]
+    return Path(root).resolve() / user / "models" / folder / MANIFEST[release]["revision"]
 
 
 def discovered_directory(root, user, provider):
     release, folder, _ = MODEL_RELEASES[provider]
     # Include the README's original download location. Never scan the disk.
-    candidates = [managed_directory(root, user, provider), Path(root).resolve() / "models" / folder]
+    managed = managed_directory(root, user, provider)
+    candidates = [managed, managed.parent, Path(root).resolve() / "models" / folder]
     cache = Path(os.environ.get("HF_HUB_CACHE", Path.home() / ".cache/huggingface/hub")) / ("models--" + release.replace("/", "--"))
     try:
         revision = (cache / "refs/main").read_text().strip()
@@ -88,18 +92,13 @@ def install(root, user, provider):
         raise OCRError("Choose a supported OCR engine.")
     os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
     try:
-        from huggingface_hub import snapshot_download
+        target = snapshot(MODEL_RELEASES[provider][0], managed_directory(root, user, provider).parent)
     except ImportError:
         raise OCRError("Install the local-ocr extra before downloading OCR weights.") from None
-    target = managed_directory(root, user, provider)
-    target.mkdir(parents=True, exist_ok=True)
-    try:
-        # Fixed public release, safetensors only; no downloaded Python is run.
-        snapshot_download(MODEL_RELEASES[provider][0], local_dir=str(target), token=False,
-            allow_patterns=["*.json", "*.safetensors", "*.txt", "*.jinja", "*.model", "LICENSE*", "NOTICE*"],
-            local_files_only=False)
+    except SnapshotError as error:
+        raise OCRError(str(error)) from error
     except Exception:
-        raise OCRError("OCR model download did not finish. Check the connection/disk space and retry; downloaded files can be reused.") from None
+        raise OCRError("OCR model download did not finish. Check the connection and disk space and retry.") from None
     issue = model_issue(target, provider)
     if issue:
         raise OCRError(issue)
