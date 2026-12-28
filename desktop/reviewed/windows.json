@@ -1,0 +1,704 @@
+{
+  "native/DLLs/_asyncio.pyd": "825c4583f748996281180d79f5541e4f3baed6c5d5738860ef148f3ad7512c66",
+  "native/DLLs/_bz2.pyd": "441b1fd786b5052e2cf038c93c4b0016037696b82817e601d39555729b8da9cf",
+  "native/DLLs/_ctypes.pyd": "fc7e9d8c93c918510c7fc01650845ed32c51999e5f39c7bfe4f729dba42308fc",
+  "native/DLLs/_ctypes_test.pyd": "cf885e9fb47ce331dc56b7293dcc390fef73626c882f765e4a9f7baa7496e5a1",
+  "native/DLLs/_decimal.pyd": "535c57ac236999aa6d0e8e1921bfc283e7c4330fb8c4084887a78cde88c94ffe",
+  "native/DLLs/_elementtree.pyd": "5d9adc71c658fc617655103a4bd475d66f046c0ed73acaa366c7f363d5e1cda0",
+  "native/DLLs/_hashlib.pyd": "45e53594723187ad52b16c8f4fa39d5124c1536516c2417be68258ea7077e374",
+  "native/DLLs/_lzma.pyd": "cb429f68ea0f1cdbc67547c5ec286e6e10f22a4f270b0ff39b7f945c24fca0ad",
+  "native/DLLs/_msi.pyd": "53ac5f3797b23a7e53351049382d75884ad6cad8ca3db6d1cef511bf328a8ea2",
+  "native/DLLs/_multiprocessing.pyd": "24e7626e872bce19c8b428f7dc66fe356ef0f4cd2bcbf2a5b0389285899a8f79",
+  "native/DLLs/_overlapped.pyd": "0ee05783255708930a58bcc0b7bf7e2a1d38374b752e6180afa90466475b8dd6",
+  "native/DLLs/_queue.pyd": "cc5b22b1cf66e10393c84eb861e601993bb7963d8de06745c2ef11db52282ea9",
+  "native/DLLs/_socket.pyd": "19a9f8fec3dc08d6fdec3a5b012cbc21b49d05b329ec6f6a285ce2a45b00c384",
+  "native/DLLs/_sqlite3.pyd": "6cf7e9fde89b466cabe7394ac4dfeb59a8fad8f80d7ae16891f308f4aaf62060",
+  "native/DLLs/_ssl.pyd": "5925448a8496c8e942c3acaa23eaed3f5e03401362cbb2e2f32c7da813448b70",
+  "native/DLLs/_testbuffer.pyd": "92618af6de499ecad2b3d69a1991d089bfec8cd3fcf4eed14a27f95e18a7ef2f",
+  "native/DLLs/_testcapi.pyd": "01435193e6f49165a2da8a1b4fc95b5e49fe9265d601f23f68c1c595568b09d9",
+  "native/DLLs/_testclinic.pyd": "b1d62644dc1621a72501017b707778661dc47b3ae298a72a22825a67146b41d1",
+  "native/DLLs/_testconsole.pyd": "40797bf011d1e655c8adb091212d00c88379dc4ee5fec49ea25ebf428ad51400",
+  "native/DLLs/_testimportmultiple.pyd": "2c5f4979cfe0f15ff1c1e917f04fc256b97dddaaa4d92da1fbbb995d259c3c3b",
+  "native/DLLs/_testinternalcapi.pyd": "354e88c1abd5ecef969661feccd28cea711347a1a168a49c873661329c7df184",
+  "native/DLLs/_testmultiphase.pyd": "fd9e19008cedd72f794781e990221d8d2ffb3db12c183c99a8f9985224542e32",
+  "native/DLLs/_testsinglephase.pyd": "2e3cddf985f1a9ca30ae00ced933de57e0f2a0660758bb0a8ed6db5b5f86f66b",
+  "native/DLLs/_tkinter.pyd": "0a6a8274a0648ae9b83d0047b75b19c5c1d89f150885d08c47daa4127761c9aa",
+  "native/DLLs/_uuid.pyd": "b14bed0cc5bba95d4d62d6ad9ca71f53e18630ba28da7c116bd8ab3a11dedca7",
+  "native/DLLs/_wmi.pyd": "c03acd657efdf2195dc0660cc5645313a4e0f83d14fefce430eadf7b67931f62",
+  "native/DLLs/_zoneinfo.pyd": "daba74650988aed199143ee3d2376ea76f335274865416a4a63e58e7329ea3c3",
+  "native/DLLs/libcrypto-3-x64.dll": "aa014f54e255c7f69dc9154ff6516dc8677f33156199d71c4e1382d29f0b4406",
+  "native/DLLs/libffi-8.dll": "9327410d33675a214f4730dd89a4c1b19f58cbfa74ef2a78aa540a40212e2056",
+  "native/DLLs/libssl-3-x64.dll": "564a9353f013cdf82fad67f9c6fbc06d11f641c808f1431df0eb541ba70f56e4",
+  "native/DLLs/pyexpat.pyd": "6bccf4a961e7433bd97fac278ad528a0dbd801c3a77cfbc6ec6e57c4140b2b47",
+  "native/DLLs/select.pyd": "5463a0130a55d87a0c4c8734b50430370295699eb472771a410f8f495b37c376",
+  "native/DLLs/sqlite3.dll": "1e152594fa15b2d8fc731574708b4606059ded20f97603732efbc3166d79b77a",
+  "native/DLLs/tcl86t.dll": "a308beae8555cff5ac2aff7eaf0aef40b5fe173f047e246dc49da9a4d3ef62f9",
+  "native/DLLs/tk86t.dll": "20f4876506bce7f89e53570e64fd1dce30a64548326b45f372871c7019560df4",
+  "native/DLLs/unicodedata.pyd": "bab8f122c11eed7660c2c64cc1e86d71939391ab38e1d85a14f81c6032877518",
+  "native/DLLs/winsound.pyd": "631ad1f30025ed828c5f36a2869311fbcbf30a80363d90ce55d36461c62c7401",
+  "native/DLLs/zlib1.dll": "1dd27f0411ebb31bd148a61589cee254410915f1e6c37aa3ffa52fac71a5426c",
+  "native/Lib/site-packages/PIL/_imaging.cp312-win_amd64.pyd": "7140f56d38dd6cd51512f8122386bcb914c5df2a82eb5f719c973527d9213cee",
+  "native/Lib/site-packages/PIL/_imagingcms.cp312-win_amd64.pyd": "2640857cace64d69735bdcaa3987e9ad70f85168abc1a8662079c77ac44b5301",
+  "native/Lib/site-packages/PIL/_imagingft.cp312-win_amd64.pyd": "985228f6086171978abb5d04f2f625c489fdc9d7f0a92f2077a621ff184a599e",
+  "native/Lib/site-packages/PIL/_imagingmath.cp312-win_amd64.pyd": "01c6f9de6f0d6ed46d1df1d4a9cdf47e399306870453f26a5326368f7db0b3ad",
+  "native/Lib/site-packages/PIL/_imagingmorph.cp312-win_amd64.pyd": "e74547cf128ee13d81d7c4ef6d5be079f230062b5a8e9ec648afdc9ce228af39",
+  "native/Lib/site-packages/PIL/_imagingtk.cp312-win_amd64.pyd": "e1c87f73e96d2269395624d03b3808300f4b0f795f5fad1ecc3d1492e5dcc7c2",
+  "native/Lib/site-packages/PIL/_webp.cp312-win_amd64.pyd": "bb9c64d38a6e4857bd3358e14dbe6cf3a4593b1efcd1185fdba1ef8931550896",
+  "native/Lib/site-packages/ctranslate2/_ext.cp312-win_amd64.pyd": "dfce5296f72ee648d13523cb5b5748bac07f6e3ab38ce6b40f29cec92a47dac7",
+  "native/Lib/site-packages/ctranslate2/ctranslate2.dll": "c0292b83be37bb9a4897ecc09df3cd71841f7b9b74184b13fecc0b054cdaa3f3",
+  "native/Lib/site-packages/ctranslate2/libiomp5md.dll": "982233366b0afcda1e0f55a0b134097e35b779613f54ddb69e685e6cd06b755f",
+  "native/Lib/site-packages/espeakng_loader/espeak-ng.dll": "646d387acbc7ac2aa45e3625aa00a6835ae5d446ff8b0748298c3900b4dde258",
+  "native/Lib/site-packages/google/_upb/_message.pyd": "40b094b16af039a3870180aae1bc2eb08129d4c9ae02c80dc2e6504260548e86",
+  "native/Lib/site-packages/hf_xet/hf_xet.pyd": "de621a7d43f5d027ae6d1872a7f44df62f03565ba2b187cf9ea5e129fd523593",
+  "native/Lib/site-packages/kernels/_rust.pyd": "dfe5d669803365cdf4135c65ea3d91e46ab985365b436f5d3f541562cc4b1954",
+  "native/Lib/site-packages/lxml/_elementpath.cp312-win_amd64.pyd": "838a60c8e699b3a8b2b3ea78617a117df323926893622bd2a4725da2a26f585f",
+  "native/Lib/site-packages/lxml/builder.cp312-win_amd64.pyd": "1abcf30cd5da0c69b1528e5bd940f573bb446e04ac780ec2ef21ebcb3f958110",
+  "native/Lib/site-packages/lxml/etree.cp312-win_amd64.pyd": "f56767fbe4a7325a7675d460eabe76b47bda000ff5aecfbcf4fa1ca329bc59db",
+  "native/Lib/site-packages/lxml/html/_difflib.cp312-win_amd64.pyd": "a33d53a6bacb64adc106825143bda49cda89e907a6ff8f83658ece5f4caf0f40",
+  "native/Lib/site-packages/lxml/html/diff.cp312-win_amd64.pyd": "8aef6051a1a3051835786fda63980e1400a7934afe4cff3bae77803c5005a6aa",
+  "native/Lib/site-packages/lxml/objectify.cp312-win_amd64.pyd": "ea8c352dee372ee047cd05779702d1039d188f64c22570bf81fd0f6b4c94f943",
+  "native/Lib/site-packages/lxml/sax.cp312-win_amd64.pyd": "835f417190df266864fc9fc2264fe7f07a102a8c85a6a08f9fe90277c7dfa5ac",
+  "native/Lib/site-packages/markupsafe/_speedups.cp312-win_amd64.pyd": "a1bf1fb566f920b5670dca3b31acb0148636cfff8aa8108d938f91550358b231",
+  "native/Lib/site-packages/numpy.libs/libscipy_openblas64_-4e39871015dc1470c682dc512497ee22.dll": "4e39871015dc1470c682dc512497ee22cc0dd189fc35aac1d6767605843f2a7a",
+  "native/Lib/site-packages/numpy.libs/msvcp140-a4c2229bdc2a2a630acdc095b4d86008.dll": "a4c2229bdc2a2a630acdc095b4d86008e5c3e3bc7773174354f3da4f5beb9cde",
+  "native/Lib/site-packages/numpy/_core/_multiarray_tests.cp312-win_amd64.pyd": "0493a4809f9c427ad266d3b9a2bc1208247757395329fc38baafeff6a2dc3352",
+  "native/Lib/site-packages/numpy/_core/_multiarray_umath.cp312-win_amd64.pyd": "50fee2706de28b9bc1d10f8bdbd198668f5a0ddfa8830a4074e7638db8fcccd2",
+  "native/Lib/site-packages/numpy/_core/_operand_flag_tests.cp312-win_amd64.pyd": "2b50aa9e3e49bfac5479e92ba5db5d0b134d51eb47d33ff129d344d6af191d4b",
+  "native/Lib/site-packages/numpy/_core/_rational_tests.cp312-win_amd64.pyd": "e2cf00925ed69ce4c187b13a2cc7fdbb334ef76a8abaec662e1513d14f34f6aa",
+  "native/Lib/site-packages/numpy/_core/_simd.cp312-win_amd64.pyd": "2c99235d5fe0872f288cc56b5c544572a94d8ad47b774bfdd692b75992db70ef",
+  "native/Lib/site-packages/numpy/_core/_struct_ufunc_tests.cp312-win_amd64.pyd": "191b2ad6f8aef1cd2f9cce0710c47f0bf2197ed8e9b0d1e79e3e75a4b0f753e8",
+  "native/Lib/site-packages/numpy/_core/_umath_tests.cp312-win_amd64.pyd": "e6bb4883249f1187eaee3211a7c18b6e21d76d08b94130633d8920e960ed1dc5",
+  "native/Lib/site-packages/numpy/fft/_pocketfft_umath.cp312-win_amd64.pyd": "940cdb765d44d03e2c6d590381cf74a9eb48fa30afb4474e09ea436d36268fae",
+  "native/Lib/site-packages/numpy/linalg/_umath_linalg.cp312-win_amd64.pyd": "cae021d0778d9dfc900002916ed1284b252552b4139788098522a0abf4a15b82",
+  "native/Lib/site-packages/numpy/linalg/lapack_lite.cp312-win_amd64.pyd": "60ab60ba0eabae9ceb2a24b05b7a797cecc7627f780c3e36828f380a3b8d3000",
+  "native/Lib/site-packages/numpy/random/_bounded_integers.cp312-win_amd64.pyd": "9dc80bbfba29388cac97134a15dac0511cc75b7c30a53ba802bd780cde3d20d6",
+  "native/Lib/site-packages/numpy/random/_common.cp312-win_amd64.pyd": "8872db9eb8eb82368465293020d1467d1a345a4d963ecdb72262f1c3a4dea10a",
+  "native/Lib/site-packages/numpy/random/_generator.cp312-win_amd64.pyd": "8513c2d0b08481365e4980f3dcb9cd8bbe8e8a153026d5f50eaae46476e9f35c",
+  "native/Lib/site-packages/numpy/random/_mt19937.cp312-win_amd64.pyd": "fa73341778575309bd9634f96872ee4e266cd134ae7e241b42c82184f68739cb",
+  "native/Lib/site-packages/numpy/random/_pcg64.cp312-win_amd64.pyd": "03c2c316438742c28d01897a186a8ecfeb939de40836c6392b58a2b16440eb08",
+  "native/Lib/site-packages/numpy/random/_philox.cp312-win_amd64.pyd": "2c39a1ff19d02c696ac487f1d69d3aa690edaf071405d034a11d96ad2e63fe30",
+  "native/Lib/site-packages/numpy/random/_sfc64.cp312-win_amd64.pyd": "b7ebb2f54e0b6f5aac932a047a8250d29d591bc313169c3a97afdfa726bec7d6",
+  "native/Lib/site-packages/numpy/random/bit_generator.cp312-win_amd64.pyd": "79cad5a9390b7d946e70f67670abf302a1e9f2183f783fa92c8c90b8ec8b43cf",
+  "native/Lib/site-packages/numpy/random/mtrand.cp312-win_amd64.pyd": "c19336d2cd2c57fc3a046f3e3dcbf3f30b5fbed9db5d725019f16dac15397b6a",
+  "native/Lib/site-packages/onnxruntime/capi/onnxruntime.dll": "443c0065fcdba17618ddef05050308f4b471893c5c7da0337d6957c9073ad8a7",
+  "native/Lib/site-packages/onnxruntime/capi/onnxruntime_providers_shared.dll": "b7ce00a1246473401b9b7fed2816852c1f9ecd70f2e68a136761c40d6523b712",
+  "native/Lib/site-packages/onnxruntime/capi/onnxruntime_pybind11_state.pyd": "d4d9df764064dee9216dfa9a3933beaefc480b9c421a62d3f681168cec90c23c",
+  "native/Lib/site-packages/psutil/_psutil_windows.pyd": "0035450801bd7d938e9e146c5ec28e619cb5a5f4a18cdc53ac7e9734c7f94f78",
+  "native/Lib/site-packages/pydantic_core/_pydantic_core.cp312-win_amd64.pyd": "4e5d4f530f6b453112b1d27186c94710c275d19cf765c1f212d9285d032ed2a4",
+  "native/Lib/site-packages/pypdfium2_raw/pdfium.dll": "8ce04d95762c702e1ca4ad22dc32cb3fbc196db80d77dfc9b5682059cb127eaa",
+  "native/Lib/site-packages/regex/_regex.cp312-win_amd64.pyd": "441e29e69be74c7b1b48d1f55423a8ac64c5cf1fe97833a3b10257a4e13b2de6",
+  "native/Lib/site-packages/safetensors/_safetensors_rust.pyd": "80a2b3f7658854ade855c5fb6192ee38fe2c7fbfd38d1c7c1f4d2c44f67125e4",
+  "native/Lib/site-packages/setuptools/cli-32.exe": "32acc1bc543116cbe2cff10cb867772df2f254ff2634c870aef0b46c4b696fdb",
+  "native/Lib/site-packages/setuptools/cli-64.exe": "bbb3de5707629e6a60a0c238cd477b28f07f0066982fda953fa6fcec39073a4a",
+  "native/Lib/site-packages/setuptools/cli-arm64.exe": "b9a7d08da880dfac8bcf548eba4b06fb59b6f09b17d33148a0f6618328926c61",
+  "native/Lib/site-packages/setuptools/cli.exe": "32acc1bc543116cbe2cff10cb867772df2f254ff2634c870aef0b46c4b696fdb",
+  "native/Lib/site-packages/setuptools/gui-32.exe": "85dae1e95d77845f2cb59bcac3d4afe74bbe4c91a9bcc5bf4a71cd43104dbe7c",
+  "native/Lib/site-packages/setuptools/gui-64.exe": "3471b6140eadc6412277dbbefe3fef8c345a0f1a59776086b80a3618c3a83e3b",
+  "native/Lib/site-packages/setuptools/gui-arm64.exe": "e694f4743405c8b5926ff457db6fe7f1a12dec7c16a9c3864784d3f4e07ae097",
+  "native/Lib/site-packages/setuptools/gui.exe": "85dae1e95d77845f2cb59bcac3d4afe74bbe4c91a9bcc5bf4a71cd43104dbe7c",
+  "native/Lib/site-packages/tokenizers/tokenizers.pyd": "cef9accc734aed0f2095ba7c073a48f90cb2f6dfd50e02b22f9f7d75727aadd9",
+  "native/Lib/site-packages/torch/_C.cp312-win_amd64.pyd": "5ab32f14af3f4ffeb1b7e88a3208808cc9fa7bef041507905e461df567343828",
+  "native/Lib/site-packages/torch/lib/c10.dll": "7883e19ce9bfbc1ab0ab2222f443e4ab53690b5101e059aa6a8c91dd88e7c82f",
+  "native/Lib/site-packages/torch/lib/libiomp5md.dll": "2299b0460e8118e8187fd57a8d17df836c2a3d59f2639c3681582070da66b7be",
+  "native/Lib/site-packages/torch/lib/libiompstubs5md.dll": "9b2412b5efc9274f3ebc6acbf8364cb5aeeb87788fa7897db20b9597bbf8b780",
+  "native/Lib/site-packages/torch/lib/shm.dll": "3316933290b35043162110cd60e1cc378404069a53cade85dc68526eb803dc6d",
+  "native/Lib/site-packages/torch/lib/torch.dll": "573b5ae86eacd7aa6dce17aff3146853ca195b82c69d4edb7ce52ca40d2f5312",
+  "native/Lib/site-packages/torch/lib/torch_cpu.dll": "7e3e056f8892d54ee281cf9e4a83f9a2abed46d993cd6476dcad5eef29850c76",
+  "native/Lib/site-packages/torch/lib/torch_global_deps.dll": "cd232c730db06d3a7167cdb5557ed3e3ccccbfde0a0e27e952e6b8e12b6f0a9d",
+  "native/Lib/site-packages/torch/lib/torch_python.dll": "67384c0671253cb2ede64a15e557c3d734dbf3de016b2e4ce768836718deb6c4",
+  "native/Lib/site-packages/torch/lib/uv.dll": "fa569e682fc5fb7a8eb94c6829af9f30a569748dbbc6bce39735d48bc960bcf8",
+  "native/Lib/site-packages/torchvision/_C.pyd": "189c6e0172346e47314626ee098105a1dc10dd75692a5d123e3a7480f92dc940",
+  "native/Lib/site-packages/torchvision/image.pyd": "c398798a5813faeeba61d62e9c2486bc8452a02568a3155dff14063fe3840369",
+  "native/Lib/site-packages/torchvision/jpeg8.dll": "e7c16e1e0330d747aec1cd161f6d54816f71e4172c14f41f76d5a2b2191c93a3",
+  "native/Lib/site-packages/torchvision/libpng16.dll": "5befe1f2a614da8049da94ef252a9300d1bc75a9b2468750cdbe817f9c60d237",
+  "native/Lib/site-packages/torchvision/libsharpyuv.dll": "5b9781467bae1b30a5df0707ab745730c98ad96a1db2a825b8f135f3cd6cf946",
+  "native/Lib/site-packages/torchvision/libwebp.dll": "e9ebf8ca707ad2e964f8cdd9892c9e536517856696547c4671f62a7cd4d394f6",
+  "native/Lib/site-packages/torchvision/zlib.dll": "a2e123cc624634d08200b4e5ee6a2828d2df88fd9573b5b5fdd9da336f5738a6",
+  "native/Lib/site-packages/yaml/_yaml.cp312-win_amd64.pyd": "6d77b68020d9af2c4643e9fada99d46fa1ad8da4228805db182b19837e1d8fc7",
+  "native/Lib/venv/scripts/nt/python.exe": "23fcbe5ea6cdbb1ffbc75740f25036ab6613664aab4ba1aa05a012e21ca837f8",
+  "native/Lib/venv/scripts/nt/pythonw.exe": "f73deaeaf84bf559c6b1a083e42cafdd94f94f2dc0724d63a531ddb3416a740d",
+  "native/python.exe": "480a41649fc676142204482e0d688ddda9bd68048d7e86b43b9ed7e55127dd54",
+  "native/python3.dll": "288007d088aee6c3566c47163052089954a6bdf54fde615ee119371b49563050",
+  "native/python312.dll": "afdb4c3fe15a2b6327abd67c22c853ff9422b57281158e9db8ef2b4ad995db87",
+  "native/pythonw.exe": "7ffb329efed1ccc16de6424a1088b5c98c54c020bc47d383fda4c7770eeb18e0",
+  "native/tcl/dde1.4/tcldde14.dll": "95454d21be84b4bef1f90b7aff56484b0111b30384d7c6d1a05463871c8036d3",
+  "native/tcl/reg1.3/tclreg13.dll": "0250f59bf28cb7b65ed46a3befab5cff58785628502c5bd982e4c890580b85ad",
+  "native/tcl/tix8.4.3/tix84.dll": "5b98953e5e36f4a3c889131a852d92e35070c708033f470319317fd7cd4a7b1d",
+  "native/vcruntime140.dll": "d5e4d9a3e835fa679450145d6a7d94e36573a509317111904d9b3712c30d9066",
+  "native/vcruntime140_1.dll": "1f2d41c4aa5db0bc33ebf7b66d72943a817d7ce6cbe880502a9403823633093f",
+  "notice/LICENSE.txt": "886a0ead2d89030ee62dbff52b04e47ab91998341295bb9c56fb952b4e081c7a",
+  "notice/Lib/site-packages/accelerate-1.16.0.dist-info/licenses/LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+  "notice/Lib/site-packages/annotated_doc-0.0.7.dist-info/licenses/LICENSE": "fff170779a6acbf65abdb405c087f1cee1786691e4a96a4034517e4a504a0cdf",
+  "notice/Lib/site-packages/annotated_types-0.8.0.dist-info/licenses/LICENSE": "fe1049884b1a0d9342901e88e07f32925d24b3121d9972b6a6805fb9824b095d",
+  "notice/Lib/site-packages/anyio-4.16.0.dist-info/licenses/LICENSE": "5361ac9dc58f2ef5fd2e9b09c68297c17f04950909bbc8023bdb82eacf22c2b0",
+  "notice/Lib/site-packages/attrs-26.1.0.dist-info/licenses/LICENSE": "882115c95dfc2af1eeb6714f8ec6d5cbcabf667caff8729f42420da63f714e9f",
+  "notice/Lib/site-packages/bibtexparser-1.4.4.dist-info/licenses/COPYING": "c02f8a4a92559c753d7f774ff0b00b2d9fa90fe516cf0942e28c5c4153b321ca",
+  "notice/Lib/site-packages/blinker-1.9.0.dist-info/LICENSE.txt": "9eb73a1f38597a4aa17025d2ae1be3839624c795e985d4f0e9769ce29faca467",
+  "notice/Lib/site-packages/certifi-2026.11.20.dist-info/licenses/LICENSE": "e93716da6b9c0d5a4a1df60fe695b370f0695603d21f6f83f053e42cfc10caf7",
+  "notice/Lib/site-packages/citeproc_py-0.13.2.dist-info/licenses/LICENSE": "956fdec6d0246ebde8afb1b084047d614d05f752f7b3d968e09ef51e538f46d0",
+  "notice/Lib/site-packages/citeproc_py_styles-0.2.0.dist-info/licenses/LICENSE": "750a8bce79bc19c8ac9fcf02f13495ad1dd922efaf23f3d967c2d5181a6bfacf",
+  "notice/Lib/site-packages/click-8.5.1.dist-info/licenses/LICENSE.txt": "9a8ad106a394e853bfe21f42f4e72d592819a22805d991b5f3275029292b658d",
+  "notice/Lib/site-packages/cloudpickle-3.1.3.dist-info/licenses/LICENSE": "3029ea34173e9fdc233ad315dc6b100bd1ea71f529b1c1af97664a272fdc55f5",
+  "notice/Lib/site-packages/colorama-0.4.6.dist-info/licenses/LICENSE.txt": "cac35c02686e5d04a5a7140bfb3b36e73aed496656e891102e428886d7930318",
+  "notice/Lib/site-packages/dlinfo-2.0.0.dist-info/LICENSE": "1fd86a529dead7ed5730b366080bbd10665d588913fd2d9ce50eb3a161095fb9",
+  "notice/Lib/site-packages/faster_whisper-1.2.1.dist-info/LICENSE": "af6798135e729f8aa6c853936d037dfdea449734d26b8ea6a89805fca758c0d5",
+  "notice/Lib/site-packages/filelock-4.7.0.dist-info/licenses/LICENSE": "608c89d5060ae9921adccf3236695bc654a9946e12323ef6c021dfa04e294d48",
+  "notice/Lib/site-packages/flask-3.1.3.dist-info/licenses/LICENSE.txt": "489a8e1108509ed98a37bb983e11e0f7e1d31f0bd8f99a79c8448e7ff37d07ea",
+  "notice/Lib/site-packages/flatbuffers-26.12.11.dist-info/licenses/LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+  "notice/Lib/site-packages/fsspec-2026.9.0.dist-info/licenses/LICENSE": "2dc35496ce53a7307915c008a844aad53e772b49b34cdd00445067691407ec94",
+  "notice/Lib/site-packages/h11-0.16.0.dist-info/licenses/LICENSE.txt": "37db5bb85926db28a427a25867f10b1232003aea1be69ccb851138adb8e6f361",
+  "notice/Lib/site-packages/hf_xet-1.8.2.dist-info/licenses/LICENSE": "1eb85fc97224598dad1852b5d6483bbcf0aa8608790dcc657a5a2a761ae9c8c6",
+  "notice/Lib/site-packages/httpcore2-2.18.2.dist-info/licenses/LICENSE.md": "c4df125c807b0613501e943a5c92496dd11d2c16604ce396097a8dde396304d9",
+  "notice/Lib/site-packages/httpx2-2.18.2.dist-info/licenses/LICENSE.md": "7e7d6dbaf7fe160d39fd6e84fd02c33cab96bcbea34d36998d545bceb4a19c30",
+  "notice/Lib/site-packages/huggingface_hub-2.8.0.dist-info/licenses/LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+  "notice/Lib/site-packages/idna-3.22.dist-info/licenses/LICENSE.md": "1a9a4f0e3d479a27240ddd59a9137a66ab4a0f9dfdc8ca6188cc0bfd85187f04",
+  "notice/Lib/site-packages/itsdangerous-2.2.0.dist-info/LICENSE.txt": "63af09891b6be8ad1a4252ed43af0f4efba7fc948e228367bed7f3c5ae0b09d7",
+  "notice/Lib/site-packages/jinja2-3.1.6.dist-info/licenses/LICENSE.txt": "3b49dcee4105eb37bac10faf1be260408fe85d252b8e9df2e0979fc1e094437b",
+  "notice/Lib/site-packages/joblib-1.6.0.dist-info/licenses/LICENSE.txt": "42612911c1872c5e4b43f6ae0e8ee59467cd350332241cf72ce90640264fae6a",
+  "notice/Lib/site-packages/kokoro_onnx-0.7.0.dist-info/licenses/LICENSE": "f61fdd0217de9ece8fa699912848d91187d84879fc2e689f0906d0c1299e955e",
+  "notice/Lib/site-packages/lxml-6.2.1.dist-info/licenses/LICENSE.txt": "e7c3ce8d76331b0101cc46790ab43958ea90a364bcf962ed8763d5a818340e69",
+  "notice/Lib/site-packages/lxml-6.2.1.dist-info/licenses/LICENSES.txt": "df682c668de65321677b5e4861dca4128a8bad8067f230956e9da3f985b3d398",
+  "notice/Lib/site-packages/markdown_it_py-4.4.0.dist-info/licenses/LICENSE": "4a2260d6e2cd0f5a151a1e86dbfe7d3ed552b1e2beabf9941c1ba5c49cbce484",
+  "notice/Lib/site-packages/markdown_it_py-4.4.0.dist-info/licenses/LICENSE.markdown-it": "792c48c5a849a15fdf9e37e8bcf9e6d1dd13b32b46c642a748a0a46a9919d473",
+  "notice/Lib/site-packages/markupsafe-3.0.4.dist-info/licenses/LICENSE.txt": "4631ec0db5fd90a547e336817264c6798214338146f8ac94b4a57f96ee8c9ec4",
+  "notice/Lib/site-packages/mdurl-0.1.2.dist-info/LICENSE": "7c605df6e28667a9603118e98274f64a49ce3eed0d26fccce9534a345e0ef955",
+  "notice/Lib/site-packages/mpmath-1.3.0.dist-info/LICENSE": "c26cae81da4508e5e249985777a33821f183223ebb74d7f8cfbf90fe7eef2fb7",
+  "notice/Lib/site-packages/networkx-3.7.dist-info/licenses/LICENSE.txt": "6025f323ea29dc2f0ee0abd9523bf910186f55b0e148e6ebf646c55566278e2e",
+  "notice/Lib/site-packages/numpy-2.5.5.dist-info/licenses/LICENSE.txt": "a804dff0ead9fadc5293456410bcbfc32bf024be9c4513459663fb7b442d2341",
+  "notice/Lib/site-packages/numpy-2.5.5.dist-info/licenses/numpy/_core/include/numpy/libdivide/LICENSE.txt": "d544761558b510866c21f7e8a2d5716fca76e0b98117e3b6b86314db7244d150",
+  "notice/Lib/site-packages/numpy-2.5.5.dist-info/licenses/numpy/_core/src/common/pythoncapi-compat/COPYING": "aea41976c720f91bd19725c16916a1ace40eb1ea42620d340e587a5de4bbcea0",
+  "notice/Lib/site-packages/numpy-2.5.5.dist-info/licenses/numpy/_core/src/highway/LICENSE": "d208152e2777ffd0126eacc1bd21c0320d69e4e6b622d21a2a12a47e8ef73763",
+  "notice/Lib/site-packages/numpy-2.5.5.dist-info/licenses/numpy/_core/src/multiarray/dragon4_LICENSE.txt": "b0fd592d4ead563148e3977e7b589169d46a5ef2ff133c755a81af880a3fc919",
+  "notice/Lib/site-packages/numpy-2.5.5.dist-info/licenses/numpy/_core/src/npysort/x86-simd-sort/LICENSE.md": "a732977853530066790c42817087f4829b518dd98d340c916acbfd227e39d3cb",
+  "notice/Lib/site-packages/numpy-2.5.5.dist-info/licenses/numpy/_core/src/umath/svml/LICENSE": "585483905b13d4b42f800c55ba99e89d6e2e33ccd5f503e201c07531d148ff41",
+  "notice/Lib/site-packages/numpy-2.5.5.dist-info/licenses/numpy/fft/pocketfft/LICENSE.md": "8db000e158c162e7249787852d8c69764706502ccee725c06641b31c1e95c8af",
+  "notice/Lib/site-packages/numpy-2.5.5.dist-info/licenses/numpy/linalg/lapack_lite/LICENSE.txt": "19060ef465e1797d682ee0fc3081bd25ab1395e995e43d25c9d13c95d9a3cd6b",
+  "notice/Lib/site-packages/numpy-2.5.5.dist-info/licenses/numpy/ma/LICENSE": "d78dbb208b80d92b4d333e41a4baae50d12444f46e53199fa7726a91de6e2da7",
+  "notice/Lib/site-packages/numpy-2.5.5.dist-info/licenses/numpy/random/LICENSE.md": "b4bc2f4fa1c95778f1ed3dd8f14706bece399475b978f9f34b5d3cd72521b48a",
+  "notice/Lib/site-packages/numpy-2.5.5.dist-info/licenses/numpy/random/src/distributions/LICENSE.md": "cf5619f25b112d5ce7c896efffc8e610bcb345dfadcc19f2c1460aa48fff2c9e",
+  "notice/Lib/site-packages/numpy-2.5.5.dist-info/licenses/numpy/random/src/mt19937/LICENSE.md": "92c10699884321f1c2947fe2a70ab23b0fbf1507f756d89dd08f38c61fc3d4fa",
+  "notice/Lib/site-packages/numpy-2.5.5.dist-info/licenses/numpy/random/src/pcg64/LICENSE.md": "41190663b77bee5302386495a07b7eabfbfa571aa0ae2f11da6764162062fc4f",
+  "notice/Lib/site-packages/numpy-2.5.5.dist-info/licenses/numpy/random/src/philox/LICENSE.md": "322ac46d870c8aeead6c53adcccc839296fb3c8e456eae155081297daf7f8013",
+  "notice/Lib/site-packages/numpy-2.5.5.dist-info/licenses/numpy/random/src/sfc64/LICENSE.md": "28cad82ce1379dc529df30da78ec012d7d0d1d576b03ddcb93388aee53659f59",
+  "notice/Lib/site-packages/numpy-2.5.5.dist-info/licenses/numpy/random/src/splitmix64/LICENSE.md": "454ec7350e478e037061850b67395753b425b1cb0a34bbc26290b020bf89d763",
+  "notice/Lib/site-packages/numpy/_core/include/numpy/random/LICENSE.txt": "d544761558b510866c21f7e8a2d5716fca76e0b98117e3b6b86314db7244d150",
+  "notice/Lib/site-packages/numpy/ma/LICENSE": "d78dbb208b80d92b4d333e41a4baae50d12444f46e53199fa7726a91de6e2da7",
+  "notice/Lib/site-packages/numpy/random/LICENSE.md": "b4bc2f4fa1c95778f1ed3dd8f14706bece399475b978f9f34b5d3cd72521b48a",
+  "notice/Lib/site-packages/onnxruntime/LICENSE": "c250d6278f0b47a6439fb7592b08b58a55eb9f535aa49a1db63211c3f982b674",
+  "notice/Lib/site-packages/packaging-26.4.dist-info/licenses/LICENSE": "cad1ef5bd340d73e074ba614d26f7deaca5c7940c3d8c34852e65c4909686c48",
+  "notice/Lib/site-packages/packaging-26.4.dist-info/licenses/LICENSE.APACHE": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+  "notice/Lib/site-packages/packaging-26.4.dist-info/licenses/LICENSE.BSD": "b70e7e9b742f1cc6f948b34c16aa39ffece94196364bc88ff0d2180f0028fac5",
+  "notice/Lib/site-packages/packaging/licenses/__init__.py": "e0184dcd384af0043325511a6871eabf6d49ce92d74fa90da678e28456373cb0",
+  "notice/Lib/site-packages/packaging/licenses/_spdx.py": "3535b48e8ea739daed1fed42f5a1814f5e6537516f749fb04846c75766a32c68",
+  "notice/Lib/site-packages/phonemizer-3.6.0.dist-info/licenses/LICENSE": "d62f065830aa3739cc031156b9690805c7b2e811b4a178c8b4acd8725d561c94",
+  "notice/Lib/site-packages/pillow-13.0.0.dist-info/licenses/LICENSE": "988ffe8ab3480b0f4e9a0ab2702bffd73d9fb6b47198043fb3ba101a62fac236",
+  "notice/Lib/site-packages/protobuf-7.37.1.dist-info/LICENSE": "6e5e117324afd944dcf67f36cf329843bc1a92229a8cd9bb573d7a83130fea7d",
+  "notice/Lib/site-packages/psutil-7.2.2.dist-info/LICENSE": "c7adc4d5d1337a548b967421f1fbe258b93033a0417708fd6f4e38f8ecbceb80",
+  "notice/Lib/site-packages/pydantic-2.14.4.dist-info/licenses/LICENSE": "a9e186f3ca16b5eef84318e7a701721351a00cb7b8ae3a4394b67b49e3529ef3",
+  "notice/Lib/site-packages/pydantic_core-2.50.5.dist-info/licenses/LICENSE": "fbe7f615f18d135c07000e5a86325db27f42c7729699ef166ac1f7a3f4586bf4",
+  "notice/Lib/site-packages/pygments-2.21.1.dist-info/licenses/AUTHORS": "71a83872ad82f57be692cf827e048e2cd51d45169cfa1ea3f28706d97a872c0f",
+  "notice/Lib/site-packages/pygments-2.21.1.dist-info/licenses/LICENSE": "a9d66f1d526df02e29dce73436d34e56e8632f46c275bbdffc70569e882f9f17",
+  "notice/Lib/site-packages/pyparsing-3.3.4.dist-info/licenses/LICENSE": "a5425f9dc14ac74d4c5f0b679e941f2442e32cca7452a4418d5b1a49893ebe4e",
+  "notice/Lib/site-packages/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/SHARED/Apache-2.0.txt": "e8de1a7393457e9c88768b78e6ba790622fbefb040ce48194c2cb0f1b6d4e9ff",
+  "notice/Lib/site-packages/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/abseil.txt": "2b6958687fd4b5127aaa0398910ea51a33ec501e99b1043884ae2422b48f5120",
+  "notice/Lib/site-packages/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/agg23.txt": "000aa4a787d3f3e5e02ebb02e55560bb1f04fa383a4ea262eed60c7e2bcc1d11",
+  "notice/Lib/site-packages/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/all_except_musl/llvm-libc.txt": "6016472d2a5cada75c572758af89b2d0acbb8ca50f54471ede2304e2150e9911",
+  "notice/Lib/site-packages/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/android/catapult.txt": "eb09f5a3f8ad0e302f5a9212f77b2360bce8b56ad7539294fd38ad16d6ff4101",
+  "notice/Lib/site-packages/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/android/cpu_features.txt": "7d14bd360e234545369b9cf0df2043642dfacf22f29913e54d3c1c53aee259d8",
+  "notice/Lib/site-packages/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/android/libunwind.txt": "6f26e5314b2437de6860ef81700271ee4d58acc560ef940206f5b65bc20a216b",
+  "notice/Lib/site-packages/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/cibw_musl/libgcc_and_libstdc++.txt": "46a0436acebcd76e074f6a4a518ece8262ec1e23a4f986ccc97f07ebe727955b",
+  "notice/Lib/site-packages/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/dragonbox-Apache2-LLVM.txt": "2be7ca5745e68fd3534f124b44970fbb5d506053f0a2e81fb490d6e0d360e62f",
+  "notice/Lib/site-packages/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/dragonbox-Boost.txt": "beb8e42e9d6b4284e03304d05a81a0755200a965fc8d0a5e0aea1e84cf805d6e",
+  "notice/Lib/site-packages/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/fast_float.txt": "bf1b57355feca8fce77ee95f48002f8d4789fb71b30ec7599c06cda4901fbb2b",
+  "notice/Lib/site-packages/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/freetype.txt": "93db264e083fa85b7494b3dd47a214a4043b37170d7079cd4b16eb05842f5eac",
+  "notice/Lib/site-packages/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/harfbuzz.txt": "bd836c0ddca8ea0bab54a03cd32b6ff7256cbb3840fca2edc1249a4ed92c5b02",
+  "notice/Lib/site-packages/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/highway.txt": "a4e3fb11044d78e2a9464e6dd9357834fe35a6ded21157f73a8c370207629630",
+  "notice/Lib/site-packages/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/icu.txt": "fcd7d69d457ebec8024269777c5d9cf3afc554592484d3dc7d9e619872f89c9c",
+  "notice/Lib/site-packages/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/lcms.txt": "295009507fa4dae3cf8e30b4487a5b16d69714a8e4176eef6c42a9143f490751",
+  "notice/Lib/site-packages/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/libjpeg_turbo.ijg": "db16a04128171879c60708d171b88d97345a2dd20f9bfc173680a4497c73f704",
+  "notice/Lib/site-packages/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/libjpeg_turbo.md": "be2b2b5ab168bce87bc3e31f2a5c5adba4b7f6e9e51d618e958d1d46972ebd95",
+  "notice/Lib/site-packages/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/libopenjpeg.txt": "f24f5b3d732a99ae41f2307626289ceffdf4f8a28e4d0cd4c07d58d7a8005d4a",
+  "notice/Lib/site-packages/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/libpng.txt": "0ad3bfee8be10e5519949e7af492e36bc349376b75fbeb412229a5967e3e9434",
+  "notice/Lib/site-packages/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/libtiff.txt": "8eeab3915f97f6f7b62a8008bf77e7ac3bfbb034b04d93cd63aafa10b2dd6614",
+  "notice/Lib/site-packages/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/libyuv.txt": "91b2be0a4696a7f98e38ec95d53fb3c1e8a476ce7246f54390276f94d9508ec2",
+  "notice/Lib/site-packages/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/pbin_and_sbuild/brotli.txt": "60ae0f13e76cc2eaaa108677eefa4ce16b647f6bbe8cf0a1ac9429d82eca7248",
+  "notice/Lib/site-packages/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/pbin_musl/musl.txt": "78b7299d4ca6d7cb8927e957b83e4bc85fd3a86f2c2c97f8b802a34ac512d775",
+  "notice/Lib/site-packages/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/pdfium-binaries.txt": "ae10144a9b76a631144bb743737e63ef4c9521572affbad4f26cb5cb98b03ff7",
+  "notice/Lib/site-packages/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/pdfium.txt": "d8a7290709944ec857b508f663d983cc051464e48cec11040240bcc14c566765",
+  "notice/Lib/site-packages/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/simdutf.txt": "c172a0ba936ff31230febb5dad869e25cb7c1a07480c7a381be8cf011bb52719",
+  "notice/Lib/site-packages/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/v8_xfa/bigint.txt": "e6c59961fac76abbcdfba5868e85f7fe7eb4f710de816bae63302e4315951121",
+  "notice/Lib/site-packages/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/v8_xfa/fdlibm.txt": "9117ecd79d00160524d0c923aa41c10cd3cab3753bc985e3069eaa9f1481cc17",
+  "notice/Lib/site-packages/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/v8_xfa/fp16.txt": "379a933d79d62910b33cc9f17f63a3430c16a8ee216a82e824e9e0169c0e1702",
+  "notice/Lib/site-packages/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/v8_xfa/inspector_protocol.txt": "947e007730399c016f392ecbfcfa9e2c1bfa227924fd2823e74ec1e10964e47d",
+  "notice/Lib/site-packages/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/v8_xfa/strongtalk.txt": "45d1dff3ad3ed6aec8947f7ce6a4781c535f1d73450b703c594d8bc6285c7736",
+  "notice/Lib/site-packages/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/v8_xfa/v8.txt": "befd10530f302b2108022be94d74eed4943880fc0626ab762ca7b53521813eeb",
+  "notice/Lib/site-packages/pypdfium2-5.16.1.dist-info/licenses/BUILD_LICENSES/zlib.txt": "254398acc7ecebe67b2cab0582f82dac00557b959f75cdff19c00885758fc141",
+  "notice/Lib/site-packages/pypdfium2-5.16.1.dist-info/licenses/LICENSES/Apache-2.0.txt": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5",
+  "notice/Lib/site-packages/pypdfium2-5.16.1.dist-info/licenses/LICENSES/BSD-3-Clause.txt": "ad9a9e823df025f42389c1812eae28019f657d1ed7b3a4ebfd5010b0736a0da4",
+  "notice/Lib/site-packages/pypdfium2-5.16.1.dist-info/licenses/LICENSES/CC-BY-4.0.txt": "f1b1748301cd4274f46733c218d510929661b4990855de5fc645dacd69c4371c",
+  "notice/Lib/site-packages/python_docx-1.2.0.dist-info/licenses/LICENSE": "7652f271e46d0d533e9dc463f3b5fcbdcacf4d6a9c8d6b554d15efd0f37f6132",
+  "notice/Lib/site-packages/pyyaml-6.0.5.dist-info/licenses/LICENSE": "8d3928f9dc4490fd635707cb88eb26bd764102a7282954307d3e5167a577e8a4",
+  "notice/Lib/site-packages/regex-2026.12.28.dist-info/licenses/LICENSE.txt": "3d220c06594b826bbabf110312f60f385f99e57e529fa4b9e536f79091f8b4c7",
+  "notice/Lib/site-packages/rich-15.0.0.dist-info/licenses/LICENSE": "deed7c17a4318158190a3ea239cc879a5a50271cebb98ae7025f48fbe58dca15",
+  "notice/Lib/site-packages/rispy-0.10.0.dist-info/licenses/LICENSE": "e22704b888033bf3ae2c740003266f879066e421c55795d6c693735c6216afc0",
+  "notice/Lib/site-packages/safetensors-0.8.0.dist-info/licenses/LICENSE": "1eb85fc97224598dad1852b5d6483bbcf0aa8608790dcc657a5a2a761ae9c8c6",
+  "notice/Lib/site-packages/setuptools-81.0.0.dist-info/licenses/LICENSE": "86da0f01aeae46348a3c3d465195dc1ceccde79f79e87769a64b8da04b2a4741",
+  "notice/Lib/site-packages/setuptools/_vendor/autocommand-2.2.2.dist-info/LICENSE": "ade78d04982d69972d444a8e14a94f87a2334dd3855cc80348ea8e240aa0df2d",
+  "notice/Lib/site-packages/setuptools/_vendor/backports.tarfile-1.2.0.dist-info/LICENSE": "86da0f01aeae46348a3c3d465195dc1ceccde79f79e87769a64b8da04b2a4741",
+  "notice/Lib/site-packages/setuptools/_vendor/importlib_metadata-8.7.1.dist-info/licenses/LICENSE": "458502e12d97bbf64438606a20044aa85eb05fb0a8a807bb35dbec253fd1fc04",
+  "notice/Lib/site-packages/setuptools/_vendor/jaraco.text-4.0.0.dist-info/LICENSE": "86da0f01aeae46348a3c3d465195dc1ceccde79f79e87769a64b8da04b2a4741",
+  "notice/Lib/site-packages/setuptools/_vendor/jaraco_context-6.1.0.dist-info/licenses/LICENSE": "9755a18519666e5f0f4cae3daad3d7012bcae48a600b31237d75e9fe134e6683",
+  "notice/Lib/site-packages/setuptools/_vendor/jaraco_functools-4.4.0.dist-info/licenses/LICENSE": "5a57cb4db85e2a2dd88c290628908add57e3451449e0a9a71fdfb38776fd759d",
+  "notice/Lib/site-packages/setuptools/_vendor/more_itertools-10.8.0.dist-info/licenses/LICENSE": "09f1c8c9e941af3e584d59641ea9b87d83c0cb0fd007eb5ef391a7e2643c1a46",
+  "notice/Lib/site-packages/setuptools/_vendor/packaging-26.0.dist-info/licenses/LICENSE": "cad1ef5bd340d73e074ba614d26f7deaca5c7940c3d8c34852e65c4909686c48",
+  "notice/Lib/site-packages/setuptools/_vendor/packaging-26.0.dist-info/licenses/LICENSE.APACHE": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+  "notice/Lib/site-packages/setuptools/_vendor/packaging-26.0.dist-info/licenses/LICENSE.BSD": "b70e7e9b742f1cc6f948b34c16aa39ffece94196364bc88ff0d2180f0028fac5",
+  "notice/Lib/site-packages/setuptools/_vendor/packaging/licenses/__init__.py": "4f05cb1d9097c1281d17044b3f15bad364fa99289eba74851cce9fa7ca605bbf",
+  "notice/Lib/site-packages/setuptools/_vendor/packaging/licenses/_spdx.py": "596ec35e2ca0ebcba9fd8343ff0a51625af548786257815f24b41f7e08613314",
+  "notice/Lib/site-packages/setuptools/_vendor/platformdirs-4.4.0.dist-info/licenses/LICENSE": "29e0fd62e929850e86eb28c3fdccf0cefdf4fa94879011cffb3d0d4bed6d4db6",
+  "notice/Lib/site-packages/setuptools/_vendor/tomli-2.4.0.dist-info/licenses/LICENSE": "b80816b0d530b8accb4c2211783790984a6e3b61922c2b5ee92f3372ab2742fe",
+  "notice/Lib/site-packages/setuptools/_vendor/wheel-0.46.3.dist-info/licenses/LICENSE.txt": "30c23618679108f3e8ea1d2a658c7ca417bdfc891c98ef1a89fa4ff0c9828654",
+  "notice/Lib/site-packages/setuptools/_vendor/zipp-3.23.0.dist-info/licenses/LICENSE": "5a57cb4db85e2a2dd88c290628908add57e3451449e0a9a71fdfb38776fd759d",
+  "notice/Lib/site-packages/setuptools/config/NOTICE": "2dddf08818297a3b89d43d95ff659d8da85741108c9136dfa3a4d856c0623bd8",
+  "notice/Lib/site-packages/setuptools/config/_validate_pyproject/NOTICE": "5d300dbfa643138b013b75ac9caeee591f951b8b0ee24288c34ccd926c4780c8",
+  "notice/Lib/site-packages/shellingham-1.5.4.dist-info/LICENSE": "f388fd38cad13112c1dc0f669bbe80e7f84541edbafb72f3030d2ca7642c3c9d",
+  "notice/Lib/site-packages/sympy-1.14.0.dist-info/licenses/AUTHORS": "82b1038521b0696c63c90b31ed4a0a2c9c4c16871c648b157b07ca44b6f18f8d",
+  "notice/Lib/site-packages/sympy-1.14.0.dist-info/licenses/LICENSE": "07a5e9819f727b4986ad2829c7a29a6320d42575f720eb24d71b7fef573a0286",
+  "notice/Lib/site-packages/sympy/parsing/latex/LICENSE.txt": "007bc30a58fa40a996e772047120de4eaf31f5110e4f9c3b5f93fcdfbe2eaca1",
+  "notice/Lib/site-packages/tomlkit-0.15.3.dist-info/licenses/LICENSE": "f2f9b460ba719da6626add264d3782f275a4ff7aab677beda08b330911e23adb",
+  "notice/Lib/site-packages/torch-2.12.1+cpu.dist-info/LICENSE": "f3543a3b25628d79af7d4d9f3a4114ec4bdfaa589f412c10987f89f3732745fd",
+  "notice/Lib/site-packages/torch-2.12.1+cpu.dist-info/NOTICE": "1c3dec6c0342c7ed9e12af59b296c7bb1d394af5cf881db74191cc8299efce5c",
+  "notice/Lib/site-packages/torchvision-0.27.1+cpu.dist-info/LICENSE": "c06363f9d33627dc5173b13522444cc85fbb4739f63e16d4587d5c0a165b5b1e",
+  "notice/Lib/site-packages/tqdm-4.70.2.dist-info/licenses/LICENCE": "fcff87c3a47ce8028a8512aa182d4fcf0ad1c90544ee75cf9b343684cac194de",
+  "notice/Lib/site-packages/transformers-5.27.1.dist-info/licenses/LICENSE": "77fd4710def9ec3c0f6225800e0235f15a425abd4a8b03559127fcd782612049",
+  "notice/Lib/site-packages/truststore-0.10.5.dist-info/licenses/LICENSE": "33be7b7e8fa4fd19b1760e1a8ed8a668bdab852c91b692dd41424bcb725a9fca",
+  "notice/Lib/site-packages/typer-0.30.1.dist-info/licenses/LICENSE": "58992cebcf8dfb6e40c4e2112ed12126c243666dca3912a3d78b7ecac4859d49",
+  "notice/Lib/site-packages/typer/_click/LICENSE.txt": "9a8ad106a394e853bfe21f42f4e72d592819a22805d991b5f3275029292b658d",
+  "notice/Lib/site-packages/typing_extensions-4.16.0.dist-info/licenses/LICENSE": "3b2f81fe21d181c499c59a256c8e1968455d6689d269aa85373bfb6af41da3bf",
+  "notice/Lib/site-packages/typing_inspection-0.4.5.dist-info/licenses/LICENSE": "804b59b25f2c31bd278f9202a19ae49a3945aa2664387e2d0a128c7cacc61ec3",
+  "notice/Lib/site-packages/verwrity-0.1.0.dist-info/licenses/THIRD_PARTY_NOTICES.txt": "6cad41e79753a4f7668ef8e5b7d93d2a4f254f6884861a81712c8afd9e45c6da",
+  "notice/Lib/site-packages/verwrity-0.1.0.dist-info/licenses/license.txt": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+  "notice/Lib/site-packages/verwrity-0.1.0.dist-info/licenses/third_party/bibtexparser.txt": "c02f8a4a92559c753d7f774ff0b00b2d9fa90fe516cf0942e28c5c4153b321ca",
+  "notice/Lib/site-packages/verwrity-0.1.0.dist-info/licenses/third_party/browser-editor-licenses.txt": "50b4b4d26333346e067fba525ce3ecda8d7b8b673a5c41c9ffabef94fee05694",
+  "notice/Lib/site-packages/verwrity-0.1.0.dist-info/licenses/third_party/three-LICENSE.txt": "8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc",
+  "notice/Lib/site-packages/verwrity-0.1.0.dist-info/licenses/third_party/tiptap-pm.txt": "eabc218716e37c2439772ed9133ac7ac1e593b6a5c60370dc1295282c93c9b09",
+  "notice/Lib/site-packages/werkzeug-3.1.9.dist-info/licenses/LICENSE.txt": "3b49dcee4105eb37bac10faf1be260408fe85d252b8e9df2e0979fc1e094437b",
+  "notice/licences/CSL-schema.txt": "6363517620b94504f07cacf21a10694cb0382bc77eaa5e59f55dfa3e0a3167e0",
+  "notice/licences/CTranslate2.txt": "54aa79d9fe3c09e67a16dcd95b9e88676405a6ec174efda31036983cf7672ecb",
+  "notice/licences/Changes.txt": "68d3e13ddd6d3ded77fc33b9f4ae81b6db04f24e00fd9931c2532428cc3506a2",
+  "notice/licences/Images/IJG.txt": "75815e3bf6484201a3c3d17a1bbf10f2e8e3237f84df10a2357ea896db2a81d6",
+  "notice/licences/Images/WebP-patents.txt": "cc3273e0694ea5896145e0677699b53471b03ea43021ddc50e7923fbb9f5023c",
+  "notice/licences/Images/libcxx.txt": "539dd7aed86e8a4f12cbdd0e6c50c189c7d74847e4fecc64ce2c6ee3a01da38b",
+  "notice/licences/Images/libjpeg-turbo.txt": "2189dc45a8fe96204069f8124caa53a148dfdc193f50f584c6ca7849a6072872",
+  "notice/licences/Images/libpng.txt": "bdb0a645ea18c60507d0368379b1ac5474b92255fcc2d115e07486a7672ba526",
+  "notice/licences/Images/libwebp.txt": "5aec868f669e384a22372a4e8a1a6cd7d44c64cd451f960ca69cc170d1e13acf",
+  "notice/licences/Images/zlib.txt": "e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2",
+  "notice/licences/Python/LICENSE.bdb.txt": "3bdff06e69991c94664f2ef5c5f8096f60b7dbec071756ea6cc26b445e06ec5b",
+  "notice/licences/Python/LICENSE.bzip2.txt": "1f38bbc7caacafd65169276d759c0d88c991b753b643ce35d0e45ea1971dd441",
+  "notice/licences/Python/LICENSE.cpython.txt": "86e61415828a8b5b06ec8d024e6f086ce155a8b85fd0c419c0ba4dc004e74fdd",
+  "notice/licences/Python/LICENSE.expat.txt": "122f2c27000472a201d337b9b31f7eb2b52d091b02857061a8880371612d9534",
+  "notice/licences/Python/LICENSE.fontconfig.txt": "51a51aa9823704fd90bccc616cdd17ebabb5b2b3e9cbde886ca02c7002288067",
+  "notice/licences/Python/LICENSE.freetype.txt": "5a5ee54c5001bbad1cdc1a57cc3dd4c42199b2da09d39c7ee41fab002d02967f",
+  "notice/licences/Python/LICENSE.libX11.txt": "2daec087a88e7c9b8082557cdeebad5bbb8155a4137472f0b22e269cd99d0c1e",
+  "notice/licences/Python/LICENSE.libXau.txt": "56abe29bb1d9806a9e04fa9f80fed2c0f18027594df3f098148d814aef6bddfa",
+  "notice/licences/Python/LICENSE.libXft.txt": "7cda22286b1379b9b73df695f72cbad36595e65b039a5fbc5c89b69ecc44438c",
+  "notice/licences/Python/LICENSE.libXrender.txt": "bbe1db89c48816c48248796adac91defd8fbde1141b145f01511781ab87f29a1",
+  "notice/licences/Python/LICENSE.libedit.txt": "29cea33c32bbc9785142386377915612a2fa786482c46843383384aded2e09b1",
+  "notice/licences/Python/LICENSE.libffi.txt": "deaf3a42effb551a5b140fa9afefed183a27f1341c6d1bf430d106a5e6931fc0",
+  "notice/licences/Python/LICENSE.liblzma.txt": "9a4062de0a2c388a98cf35a35d348b62fa97c838a71c3c28ee1a2d7d0a565b02",
+  "notice/licences/Python/LICENSE.libuuid.txt": "122ee1f7e258f2c3c0e538a75c037684f420454bf3850ddc74ce750bbf5fe86b",
+  "notice/licences/Python/LICENSE.libxcb.txt": "c5ffbfeaa501071ceeb97b7de2c0d703fdaa35de01c0fb6cbac1c28453a3e9fd",
+  "notice/licences/Python/LICENSE.mpdecimal.txt": "669512af7219f58be03a398766d7c9da11a3b3df9d3f05cb74c5ceca25c8da3b",
+  "notice/licences/Python/LICENSE.ncurses.txt": "87a4c4442337b8968ef956031c406b74f9cb7149b7ba87311bdaba534816201c",
+  "notice/licences/Python/LICENSE.openssl-3.txt": "7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a",
+  "notice/licences/Python/LICENSE.sqlite.txt": "38bef3d28b24f145ea293bd3b6eb4b20396982abc8303128fb493986ea5bc719",
+  "notice/licences/Python/LICENSE.tcl.txt": "c0a69a2bfd757361ec7e6143973b103c90409316b49e9c88db26ad6388e79f16",
+  "notice/licences/Python/LICENSE.tix.txt": "3ac5cdd0bef6c43ce34c6a7ced452081d9e5a0bf94082b9f9147d23ec9e214f5",
+  "notice/licences/Python/LICENSE.zlib-ng.txt": "6c9f0d975b41afaa34d22f55bb8986ce69e5cb7ad327cb2b28820cd425edf5ee",
+  "notice/licences/Python/LICENSE.zlib.txt": "e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2",
+  "notice/licences/Python/LICENSE.zstd.txt": "7055266497633c9025b777c78eb7235af13922117480ed5c674677adc381c9d8",
+  "notice/licences/Verwrity/LICENSING.md": "1ce658ba493dbbcd43e614d7cec214aa31a5ce34a20a7ffaccef34fb32998ab1",
+  "notice/licences/Verwrity/SCOWL_LICENSE.txt": "090575a131b4260926c7a6b30a90aca0f5db5fbb5c46778e0c5855227bf6ebc3",
+  "notice/licences/Verwrity/SPELLING_SOURCE.txt": "997fe9108d4726908fbbcb9ef6b2d0a58e3fbb4bb03c30f489810846a04fa2d7",
+  "notice/licences/Verwrity/THESAURUS_SOURCE.txt": "71f95e9f812207ae84361c0a3a2f38bcc56dfb9aa6a182b01b64a5471279276d",
+  "notice/licences/Verwrity/THIRD_PARTY_NOTICES.txt": "6cad41e79753a4f7668ef8e5b7d93d2a4f254f6884861a81712c8afd9e45c6da",
+  "notice/licences/Verwrity/WordNet_license.txt": "23dbc4f3ea771304e5ab3e5709843813d2619f3c0cfc81229b53fcdb9985f29a",
+  "notice/licences/Verwrity/license.txt": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+  "notice/licences/Verwrity/third_party/bibtexparser.txt": "c02f8a4a92559c753d7f774ff0b00b2d9fa90fe516cf0942e28c5c4153b321ca",
+  "notice/licences/Verwrity/third_party/browser-editor-licenses.txt": "50b4b4d26333346e067fba525ce3ecda8d7b8b673a5c41c9ffabef94fee05694",
+  "notice/licences/Verwrity/third_party/three-LICENSE.txt": "8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc",
+  "notice/licences/Verwrity/third_party/tiptap-pm.txt": "eabc218716e37c2439772ed9133ac7ac1e593b6a5c60370dc1295282c93c9b09",
+  "notice/licences/downloads.json": "f46f9381714925a939592e255b60ff0c1b4cc6e7365b32f3acdab2280f54b625",
+  "notice/licences/eSpeak-NG/COPYING": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+  "notice/licences/eSpeak-NG/COPYING.APACHE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+  "notice/licences/eSpeak-NG/COPYING.BSD2": "a8b0c1c7d7af6c0415c068be8cf373799d1a42b0707b79dc4ccfcaf593cd902d",
+  "notice/licences/eSpeak-NG/COPYING.UCD": "be029c50df83105a810e391778b6edcb522d6cb4b4e142332aca54437a499bf7",
+  "notice/licences/espeakng-loader.txt": "b05c73bb1335b4320ec97edff106b3991c12d0acdc6e899c96f061a15039119f",
+  "notice/licences/kernels.txt": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+  "notice/licences/runtime-sources.json": "cc7d5fd9f217eddcc00a78bf34057e9b5257c9118c7dc5aa0acfb3c0e7d98ac4",
+  "notice/licences/silero-vad.txt": "2e63e9a38b6e8fc0c7bc37ce174caca1862870856c6daf5697cfb785e925520b",
+  "notice/licences/terms/GCC-exception-3.1.txt": "7103d4f7f7e2f8ce10d282a05e0689637f8d6d9ef7b399d808d1da313e69b960",
+  "notice/licences/terms/GPL-3.0-only.txt": "fb981668c18a279e285fc4d83fba1e836cc84dd4daa73c9697d3cfd2d8aca6e0",
+  "notice/licences/terms/InnoSetup.txt": "2e5346868c2a18434489824e11d65c3031620f792fefc415d05f19cd441abf5c",
+  "notice/licences/terms/LGPL-2.1-only.txt": "5749785c8bdefafcb5d798270ed0a967036fe2ca63dcedade1627565dfef81d2",
+  "notice/licences/terms/LGPL-3.0-only.txt": "996af0513df21f7496288951c41428a03c174e9e4a9d63665c57d670f845ccb1",
+  "notice/licences/terms/MPL-2.0.txt": "fab3dd6bdab226f1c08630b1dd917e11fcb4ec5e1e020e2c16f83a0a13863e85",
+  "notice/licences/tokenizers.txt": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+  "notice/tcl/tk8.6/demos/license.terms": "0d1e4405f6273f091732764ed89b57066be63ce64869be6c71ea337dc4f2f9b5",
+  "notice/tcl/tk8.6/license.terms": "0d1e4405f6273f091732764ed89b57066be63ce64869be6c71ea337dc4f2f9b5",
+  "package/accelerate": [
+    "1.16.0",
+    "Apache",
+    "4e6b31de4218f4ac89733f7ef4827addd89eb23143520c1f53883a3dfa0f23b3"
+  ],
+  "package/annotated-doc": [
+    "0.0.7",
+    "MIT",
+    "bce466496294a75242dfe099bdc0c7fd85b9a6aae18c7241ca19965449389233"
+  ],
+  "package/annotated-types": [
+    "0.8.0",
+    "MIT",
+    "15e0416b6a7c5ba01c51dece99fcd88dc782bc99274f041eeb51121401d4e98b"
+  ],
+  "package/anyio": [
+    "4.16.0",
+    "MIT",
+    "7d389e3a7addcbdaf3e403ba36e10da6b0f356f1f7c43fed78992eb863e28d59"
+  ],
+  "package/attrs": [
+    "26.1.0",
+    "MIT",
+    "63d9a9535da8b7e8cd38f66134ffc1e9ad7463de6f59f015507399551b3c275b"
+  ],
+  "package/bibtexparser": [
+    "1.4.4",
+    "LGPLv3 or BSD",
+    "bfad2790f32aa6c25b6a5e846ec1655652d144c8ea862ed86dd58332176dad88"
+  ],
+  "package/blinker": [
+    "1.9.0",
+    "",
+    "eeda7995717e4ae428cd49343a61584a4d028acfb640d80f0f355a9a09a7d372"
+  ],
+  "package/certifi": [
+    "2026.11.20",
+    "MPL-2.0",
+    "c45833dab60c7b629873ed9d18c75d8106261d1dae066dbcf351ac78bae6d012"
+  ],
+  "package/citeproc-py": [
+    "0.13.2",
+    "BSD-2-Clause-Views",
+    "82a28a5c11572eb5c091297828da6cf251467da397dd779f0b9dd3053e879f43"
+  ],
+  "package/citeproc-py-styles": [
+    "0.2.0",
+    "MIT",
+    "ee1c55d42637887ee5d9229e3438d09d10228c2a134fd033990b2c9bde4dbbe2"
+  ],
+  "package/click": [
+    "8.5.1",
+    "BSD-3-Clause",
+    "1f8a77bd98a1e4042e6eed2e7b600d259721b800f1c19b33e91919e40f75e440"
+  ],
+  "package/cloudpickle": [
+    "3.1.3",
+    "BSD-3-Clause",
+    "a95ad85a676bbe75549c241dd7db80d63a064594487c37caec051d750e6be088"
+  ],
+  "package/colorama": [
+    "0.4.6",
+    "",
+    "dea270b8e4603c6ddb3ab80eea33e10f323ce54f50482e10e9e9c71564ba060d"
+  ],
+  "package/ctranslate2": [
+    "4.9.5",
+    "MIT",
+    "b6f994e9fc4c35f69a9567b4a13f3f399bbb9718038c84867a75f254f9abe564"
+  ],
+  "package/dlinfo": [
+    "2.0.0",
+    "MIT",
+    "df3a2b72d3215394fc825943d8dcbf585242c6f1ed001a5930af14586f881b66"
+  ],
+  "package/espeakng-loader": [
+    "0.2.4",
+    "",
+    "1c3d835c594fc3cbda850111d3211a22322d745a05fe1bd510db065882e25b73"
+  ],
+  "package/faster-whisper": [
+    "1.2.1",
+    "MIT",
+    "921276b65358a79f1fc3304d665c5667b462ad460ed9f2d4c9b9a51e99872a2c"
+  ],
+  "package/filelock": [
+    "4.7.0",
+    "MIT",
+    "438303b058a984504ba39002323a24fdaf8f56d218eea584e253ead38a0e268c"
+  ],
+  "package/flask": [
+    "3.1.3",
+    "BSD-3-Clause",
+    "0487b6c2a94d0368d7bc01ceeb02149ec02e4050a23c2a7da4c8e7cbd923f2d1"
+  ],
+  "package/flatbuffers": [
+    "26.12.11",
+    "Apache 2.0",
+    "0b95c2dcadde89d6503d40b2014c71a2517b3b2a2daac8fe5cc3a662a6f78738"
+  ],
+  "package/fsspec": [
+    "2026.9.0",
+    "BSD-3-Clause",
+    "bdf165ad116b1c1e62135686f0a9b2e0d1d528b873f9f15091bfd56094626eaa"
+  ],
+  "package/h11": [
+    "0.16.0",
+    "MIT",
+    "87157aae22e9e6226ff96bdd8d47c6db2b1a4f9439f438c797086433c080ffeb"
+  ],
+  "package/hf-xet": [
+    "1.8.2",
+    "Apache-2.0",
+    "f582f24e0eabf5a351638ef996f73b836c7da787c4343fae53f6d636ef04dc0d"
+  ],
+  "package/httpcore2": [
+    "2.18.2",
+    "BSD-3-Clause",
+    "0e42ee71fcbdcc210ae267a4148c5f857a64d0a1894ad0eca8d7d7bbe208bbd8"
+  ],
+  "package/httpx2": [
+    "2.18.2",
+    "BSD-3-Clause",
+    "5ecf6c67da3d633d0e526977f18f869efacb372e79b36cd35e357de77d533254"
+  ],
+  "package/huggingface-hub": [
+    "2.8.0",
+    "Apache-2.0",
+    "cf49e071b5540d05dbf0e61dbddff7b409343bee99ff2981474ad9bd7f91551a"
+  ],
+  "package/idna": [
+    "3.22",
+    "BSD-3-Clause",
+    "3e29ef09b441532741aabb8aa34696a734443bd8d142be18acf3c3e0a043f271"
+  ],
+  "package/itsdangerous": [
+    "2.2.0",
+    "",
+    "58fd4b818cd3284267b0703e699ea203a54210b9741ddffb9dee8d6c5584e785"
+  ],
+  "package/jinja2": [
+    "3.1.6",
+    "",
+    "387cc9749b8c3e343e8ed1c57d2b7e6c00550a01521350d5b22c10c86bd93318"
+  ],
+  "package/joblib": [
+    "1.6.0",
+    "BSD-3-Clause",
+    "541f4cd1ae93e3b86cdb5fa8a8354e637dcbf7a6077e9718c72379548eb2afd3"
+  ],
+  "package/kernels": [
+    "0.19.3",
+    "Apache-2.0",
+    "c4df494f2173732545b9dfba37ff57c996710cd47853a35964287eb98d9833de"
+  ],
+  "package/kokoro-onnx": [
+    "0.7.0",
+    "",
+    "81fd3cda42d915d18e88e1d108ac06e7b72d8f394899610683e4d9a0489a07ba"
+  ],
+  "package/lxml": [
+    "6.2.1",
+    "BSD-3-Clause",
+    "15b06af7c4b8e910363bd06fd453b00fbe5cef6e38eac727f1fb04daf2ba4191"
+  ],
+  "package/markdown-it-py": [
+    "4.4.0",
+    "",
+    "178a8f528543824c1b99191a237b1d2a8b148c81be2446dae67311fda393e7db"
+  ],
+  "package/markupsafe": [
+    "3.0.4",
+    "BSD-3-Clause",
+    "43b9910726da7c0e4be0cf299e8f174d61ab9409fc491bc35bd6fb5cac73da0c"
+  ],
+  "package/mdurl": [
+    "0.1.2",
+    "",
+    "6315ebc1490096508a798560ff0995b2d06d943fc7ce9131e38a2412154f9114"
+  ],
+  "package/mpmath": [
+    "1.3.0",
+    "BSD",
+    "7ce85f5e7869d9998fb69b67b99514a9dd0be60559aada1e53a4bf91517ce4f8"
+  ],
+  "package/networkx": [
+    "3.7",
+    "BSD-3-Clause",
+    "3e484d611ec6670090998f7cefa86884a8899d480a4a1e4c9d76c0bef91c1331"
+  ],
+  "package/numpy": [
+    "2.5.5",
+    "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0",
+    "fef05a2bb5c48e94a1af9ab5191f0028a14e6101d66c95635ad439b5726512c6"
+  ],
+  "package/onnxruntime": [
+    "1.32.0",
+    "MIT License",
+    "26697b8d632af7069ef27be1dbc950300aff64bf965b5c796018ad0bfe99158e"
+  ],
+  "package/packaging": [
+    "26.4",
+    "Apache-2.0 OR BSD-2-Clause",
+    "6cb0e581c938659a057f5e2245e9574115318a971df9332ebf209e9ee41e12b4"
+  ],
+  "package/phonemizer": [
+    "3.6.0",
+    "GNU GENERAL PUBLIC LICENSE",
+    "e60511e32097b46dec65fe5765f7180aa30a47378a260caee5a04197e3b21ffb"
+  ],
+  "package/pillow": [
+    "13.0.0",
+    "MIT-CMU",
+    "c0614d30fb1b8c7c6eb2b779e4927cdd85c7cdbbc5d730e1a37723b7e5b355eb"
+  ],
+  "package/protobuf": [
+    "7.37.1",
+    "BSD-3-Clause",
+    "095b4e19c55f5ad9c74efbd696f07f666797d0a0f6fe790ba889801f1baebc4a"
+  ],
+  "package/psutil": [
+    "7.2.2",
+    "BSD-3-Clause",
+    "179145b271d957aea3d6a5bbad22a9c3da6dacd3394ccee8f0c295353369bca5"
+  ],
+  "package/pydantic": [
+    "2.14.4",
+    "MIT",
+    "f431681f27384c19d4655cd2aa494996906e87547a2bf28d52287b3cb950ab70"
+  ],
+  "package/pydantic-core": [
+    "2.50.5",
+    "MIT",
+    "c5ef294fb117ef5ae0c0ab6dc89ec6be9909e3009b7b57cb58179083294ec5dd"
+  ],
+  "package/pygments": [
+    "2.21.1",
+    "BSD-2-Clause",
+    "cdba37d87520cdd8ac1b392833023915188d298e8f388caa2601e3adaf5c11a7"
+  ],
+  "package/pyparsing": [
+    "3.3.4",
+    "MIT",
+    "79b3dfb216481ea9c6794a94ab893c9c729e349060364fa4ed942fa21cd0e6af"
+  ],
+  "package/pypdfium2": [
+    "5.16.1",
+    "BSD-3-Clause, Apache-2.0, dependency licenses",
+    "a667007f1a3790dda578c919a5e5ca645adef6bf7de91fed0d733d79bc07e342"
+  ],
+  "package/python-docx": [
+    "1.2.0",
+    "MIT",
+    "26e5de94d652cdbf82468c410d94aaa18d7f32cd07c0f4097c9ea32391a498fc"
+  ],
+  "package/pyyaml": [
+    "6.0.5",
+    "MIT",
+    "a32b901bd7d6de65e92a97afd97ae38c79b865f721116c84dc841db5da07eff2"
+  ],
+  "package/regex": [
+    "2026.12.28",
+    "Apache-2.0 AND CNRI-Python",
+    "580de202628951e10df1ddfe140ee3e1b1462b0708e308815dfffb12e4ea2acd"
+  ],
+  "package/rich": [
+    "15.0.0",
+    "MIT",
+    "50f19b8c46d08f560bf679c363595ea32e93a4c701afd00ab0e76a438c0fd6bd"
+  ],
+  "package/rispy": [
+    "0.10.0",
+    "",
+    "78d34c427e09bebdf4ae67d53d3d7050eaa3059ba56e3952c97609ea600b5925"
+  ],
+  "package/safetensors": [
+    "0.8.0",
+    "",
+    "a7878fe60e74070b6855fa8ffb2b90491a56d9aa9f62909217671520b5b22116"
+  ],
+  "package/setuptools": [
+    "81.0.0",
+    "MIT",
+    "923c07fc911c27decbacc138abc2003f5ebc2d8d71309f26bc4daae607002b19"
+  ],
+  "package/shellingham": [
+    "1.5.4",
+    "ISC License",
+    "06d8c5befa188b8b9110d672e725673739425495af1d7b7671f61d234928259f"
+  ],
+  "package/sympy": [
+    "1.14.0",
+    "BSD",
+    "8e50615f92065d0456549ad771be5b140b2fe1c399a586b7c53e5b62bfff60b6"
+  ],
+  "package/tokenizers": [
+    "0.23.3",
+    "",
+    "cd842e4833d2ba6f7ff70cde7ad1cc82f39d0590f9561870fc0f64f994136b7c"
+  ],
+  "package/tomlkit": [
+    "0.15.3",
+    "MIT",
+    "f43951262d9476712c3d0bc5ef68e6accc3b8265d3cca6a944dd7d7540176c3a"
+  ],
+  "package/torch": [
+    "2.12.1+cpu",
+    "BSD-3-Clause",
+    "d89ff2dbfc94d4f5c8dc8d14e5cf66d04e5b89b53dcd23c8e80d2bde9cd67f66"
+  ],
+  "package/torchvision": [
+    "0.27.1+cpu",
+    "BSD",
+    "21da0e1d459a61be8eeb0929455f88720b8565412d13a6952971b8e85cae2804"
+  ],
+  "package/tqdm": [
+    "4.70.2",
+    "MPL-2.0 AND MIT",
+    "fe0e76bc755e23f2253ab8f1cf5e8e5dd116212cbcaa6f744b3e879da284ac01"
+  ],
+  "package/transformers": [
+    "5.27.1",
+    "Apache 2.0 License",
+    "3a95a7693411aa600e94eeab14ff58560dc62fe4d46e974ac8487073d8def61c"
+  ],
+  "package/truststore": [
+    "0.10.5",
+    "MIT",
+    "675640f6fcd98923019c77c1e67454f7f2b10d17bb9f7b15bf0367d43f2dcd44"
+  ],
+  "package/typer": [
+    "0.30.1",
+    "MIT",
+    "cf0ad1927cac64fe81f2ee6e3dfc6c8983c851ce11efc12ce99eb03248839e56"
+  ],
+  "package/typing-extensions": [
+    "4.16.0",
+    "PSF-2.0",
+    "0886837d22d21c9799e39e053094d7ab4cd71ee94b4a1866bd100a27a969f035"
+  ],
+  "package/typing-inspection": [
+    "0.4.5",
+    "MIT",
+    "f138cc74976873bc38bc128b642cc2df44573e246a6be515d068577a32b23fff"
+  ],
+  "package/verwrity": [
+    "0.1.0",
+    "GPL-3.0-only",
+    "3b4407d0157a4d0e9bd70381860b25111f1979fa030f26b90924a7fe3a85de11"
+  ],
+  "package/werkzeug": [
+    "3.1.9",
+    "BSD-3-Clause",
+    "719b9024cb53961beda3b2f5ff82824c1f9d7267879a21fc8f7e398c76e5844f"
+  ]
+}

@@ -24,8 +24,13 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
+      - run: python desktop/review.py
       - run: npm ci && npm run build:editor && npm run build:gym && git diff --exit-code
       - run: python desktop/sources.py "$RUNNER_TEMP/sources"
+      - name: Check the complete source download and scan pinned versions
+        run: |
+          python desktop/review.py --source "$RUNNER_TEMP/sources/"*.tar.gz
+          python desktop/advisories.py "$RUNNER_TEMP/advisories.json"
       - run: node tests/pcm.mjs
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - run: python -m pip install -e ".[audio-import,media-tests]"
@@ -46,11 +51,14 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.12'
+      - run: python desktop/review.py
       - name: Build a small setup archive without bundled dependencies
         run: python desktop/build.py "${{ runner.temp }}/Verwrity β"
       - name: Package, download and verify the installed runtime
         id: standalone
         run: python desktop/package.py "${{ runner.temp }}/Verwrity β"
+      - name: Check native files, notices and licences against the approved inventory
+        run: python desktop/review.py --reports "${{ runner.temp }}/Verwrity β/reports"
       - name: Check the installed editor in Chromium
         if: runner.os == 'Linux'
         run: |

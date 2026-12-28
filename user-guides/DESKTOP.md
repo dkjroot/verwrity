@@ -16,7 +16,7 @@ The first file is quite small. If you're using your phone as a hotspot you'll be
 | --- | ---: | ---: | ---: |
 | Windows x64 | 8.5 MB | 289 MB | 945 MB |
 | Mac with an Apple chip | 6.5 MB | 231 MB | 815 MB |
-| Linux x86-64 | 6.4 MB | 389 MB | 1.25 GB |
+| Linux x86-64 | 6.4 MB | 389 MB | 1.16 GB |
 
 I'd leave a few GB free while it's unpacking everything. Allow extra space for your writing and any models you choose to download. If setup gets interrupted, open the installer again on Windows or reopen Verwrity on the Mac or Linux. It'll need to download the files again.
 

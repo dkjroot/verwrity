@@ -1,0 +1,32 @@
+{
+  "PyPI/pillow/13.0.0/GHSA-rr9w-vmjp-9cg9": {
+    "modified": "2026-12-22T00:45:13.627279936Z",
+    "reason": "Verwrity does not use ImageMath. Recheck before using that module or changing image processing.",
+    "severity": "MODERATE"
+  },
+  "PyPI/setuptools/81.0.0/GHSA-h35f-9h28-mq5c": {
+    "modified": "2026-09-10T03:50:52.323347787Z",
+    "reason": "Torch requires setuptools below 82. Setup installs verified wheels via pip, builds the pinned bibtexparser archive offline and does not use legacy installers or build user-supplied source archives.",
+    "severity": "MODERATE"
+  },
+  "PyPI/setuptools/81.0.0/GHSA-xmj3-9gf7-h52w": {
+    "modified": "2026-10-23T22:00:03.739009766Z",
+    "reason": "Torch requires setuptools below 82. Setup installs verified wheels via pip, builds the pinned bibtexparser archive offline and does not use legacy installers or build user-supplied source archives.",
+    "severity": "LOW"
+  },
+  "PyPI/setuptools/81.0.0/PYSEC-2026-3447": {
+    "modified": "2026-07-14T10:56:37.948360943Z",
+    "reason": "Alias of the reviewed moderate GHSA-h35f-9h28-mq5c. Torch requires setuptools below 82. Setup installs verified wheels via pip, builds the pinned bibtexparser archive offline and does not use legacy installers or build user-supplied source archives.",
+    "severity": "UNKNOWN"
+  },
+  "PyPI/torch/2.12.1/GHSA-rrmf-rvhw-rf47": {
+    "modified": "2026-09-10T03:49:48.419046410Z",
+    "reason": "No untrusted TorchScript inputs. Managed OCR uses pinned safetensors. Keep the matched CPU build with torchvision until an upgrade is tested.",
+    "severity": "LOW"
+  },
+  "npm/esbuild/0.19.12/GHSA-67mh-4wv8-2f99": {
+    "modified": "2026-09-10T03:50:22.418128505Z",
+    "reason": "Build tool only. Verwrity bundles static files with the CLI and does not use the development server.",
+    "severity": "MODERATE"
+  }
+}

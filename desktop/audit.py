@@ -47,7 +47,7 @@ def solid_size(files):
 
 def trim_staging(packages):
     """Only for a fresh, disposable pip --target directory."""
-    for folder in ("bin", "torch/include", "torch/share/cmake", "numpy/tests",
+    for folder in ("bin", "torch/test", "torch/include", "torch/share/cmake", "numpy/tests",
                    "sympy/benchmarks", "networkx/tests"):
         path = packages / folder
         if path.is_dir():

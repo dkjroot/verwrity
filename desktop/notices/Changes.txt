@@ -7,7 +7,8 @@ Some cover features that this build doesn't use.
 
 Setup relocates the interpreter and leaves out pip, development files,
 tests, IDLE and the optional Linux Berkeley DB extension. It installs the
-locked packages locally and trims development tools, example data, unused
+locked packages locally and trims development tools, PyTorch tests,
+example data, unused
 AVIF support and the extra Windows Python DLL in torchvision. It adapts
 Faster Whisper 1.2.1 to accept decoded arrays and removes its PyAV
 dependency. See desktop/speech_wheel.py in the Verwrity source.

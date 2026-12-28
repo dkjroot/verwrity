@@ -26,7 +26,7 @@ class DesktopAuditTest(TestCase):
             root = Path(folder)
             for name in ("libavcodec.so.60", "libx265.dylib", "avformat-61.dll", "ffmpeg", "PIL/_avif.pyd",
                          "user_files", "test.safetensors", "libtorch_cuda.so", "torch/bin/protoc",
-                         "torch/bin/test_interpreter_async.pt", "torch/bin/torch_shm_manager", "onnxruntime/datasets/example.onnx"):
+                         "torch/bin/test_interpreter_async.pt", "torch/bin/torch_shm_manager", "torch/test/KernelFunction_test", "onnxruntime/datasets/example.onnx"):
                 path = root / name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.touch()
@@ -34,6 +34,7 @@ class DesktopAuditTest(TestCase):
             trim_staging(root)
             result = inventory(root, root)
             self.assertIn("tool", result["native"])
+            self.assertNotIn("torch/test/KernelFunction_test", result["files"])
             for name in ("libavcodec.so.60", "libx265.dylib", "avformat-61.dll", "ffmpeg"):
                 self.assertIn("Unexpected media binary " + name, result["issues"])
             self.assertNotIn("PIL/_avif.pyd", result["files"])
