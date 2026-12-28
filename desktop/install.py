@@ -106,6 +106,7 @@ def install(payload, destination, progress, report=None):
             copy_python(Path(sys.prefix), root)
             site = root / ("Lib/site-packages" if os.name == "nt" else "lib/python3.12/site-packages")
             package.extract("REVISION", root)
+            package.extract("SOURCE.json", root)
             for name in package.namelist():
                 if name.startswith("licences/"):
                     package.extract(name, root)
@@ -146,7 +147,7 @@ def install(payload, destination, progress, report=None):
                     raise RuntimeError(f"Package installation failed. See {saved}") from None
             trim_staging(site)
             progress("Preparing the citation credits and checking the installation…")
-            check = index(root, site, revision)
+            check = index(root, site, json.loads(package.read("SOURCE.json")))
             if check["missing_notices"]:
                 raise RuntimeError(f"Missing licence information for {check['missing_notices']}")
             if check["issues"]:

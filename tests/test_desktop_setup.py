@@ -12,7 +12,7 @@ from urllib.parse import urlsplit
 from zipfile import ZipFile
 
 from desktop.audit import inventory
-from desktop.build import ACKNOWLEDGEMENT, HERE, PYTHON, check_application, download_notice, read_lock
+from desktop.build import ACKNOWLEDGEMENT, HERE, PYTHON, check_application, download_notice, read_lock, source_info
 from desktop.install import download
 from desktop.sources import collect, inputs
 
@@ -21,7 +21,7 @@ class SetupTests(TestCase):
     def test_download_list_covers_the_exact_platform(self):
         for target in ("mac", "windows", "linux"):
             lock = read_lock(target)
-            notice = download_notice(lock)
+            notice = download_notice(lock, source_info("a"*40))
             self.assertIn(f"Python {PYTHON} from Astral", notice)
             self.assertIn(f"{round(lock['download_bytes']/1_000_000)} MB", notice)
             rows = notice.split("Libraries and their project pages\n")[1].splitlines()
@@ -38,7 +38,7 @@ class SetupTests(TestCase):
             folder = Path(tmp)
             launcher = folder / "Verwrity"
             launcher.write_text((HERE / "launch.sh").read_text().replace("@ACKNOWLEDGEMENT@", ACKNOWLEDGEMENT))
-            notice = download_notice(read_lock("linux"))
+            notice = download_notice(read_lock("linux"), source_info("a"*40))
             (folder / "Downloads.txt").write_text(notice)
             for command in ("dirname", "cat", "mktemp", "rm"):
                 (folder / command).symlink_to(shutil.which(command))

@@ -3,6 +3,7 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 
 from desktop.audit import inventory
+from desktop.build import source_info, download_notice, read_lock
 from desktop.licences import write_index, validate_links
 
 
@@ -29,12 +30,28 @@ class LicenceIndexTests(TestCase):
                 (info / path).write_text("test")
             (info / "RECORD").write_text("".join(f"{info.name}/{path},,\n" for path in paths))
         self.report = inventory(self.root, self.site)
-        write_index(self.folder, self.report, "site/", "a"*40)
+        write_index(self.folder, self.report, "site/", source_info("a"*40))
         self.html = (self.folder / "index.html").read_text(encoding="utf-8")
 
     def check(self, html):
         validate_links(self.report, "site/", lambda path: html.encode() if path.endswith("index.html")
                        else (self.root / path).read_bytes())
+
+    def test_matching_source_for_private_and_public_builds(self):
+        self.assertIn("Verwrity-aaaaaaaaaaaa-source.tar.gz", self.html)
+        self.assertIn("private test", self.html)
+        self.assertIn("Copyright Dave", self.html)
+        self.assertNotIn("/releases/download/", self.html)
+        source = source_info("a"*40, "v1-beta")
+        self.assertTrue(source["url"].endswith("/releases/download/v1-beta/Verwrity-aaaaaaaaaaaa-source.tar.gz"))
+        write_index(self.folder, self.report, "site/", source)
+        for text in ((self.folder / "index.html").read_text(encoding="utf-8"),
+                     download_notice(read_lock("linux"), source)):
+            self.assertIn(source["url"], text)
+            self.assertIn("without warranty", text)
+            self.assertNotIn("private test", text)
+        with self.assertRaises(ValueError):
+            source_info("a"*40, "../wrong")
 
     def test_full_notice_trees_and_sboms(self):
         self.check(self.html)
@@ -56,7 +73,7 @@ class LicenceIndexTests(TestCase):
     def test_a_bill_of_materials_alone_is_not_a_licence(self):
         self.report["packages"]["example"]["notices"] = []
         with self.assertRaisesRegex(ValueError, "No licence"):
-            write_index(self.folder, self.report, "site/", "a"*40)
+            write_index(self.folder, self.report, "site/", source_info("a"*40))
 
     def test_missing_style_or_broken_citation_link_stops_the_build(self):
         file = "site/citeproc_styles/styles/test.csl"

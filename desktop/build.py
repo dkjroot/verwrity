@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import platform
 import re
@@ -20,16 +21,33 @@ TARGET = next((name for name, host in HOSTS.items() if host == (sys.platform, pl
 ACKNOWLEDGEMENT = "I understand that these downloads have their own licence terms."
 
 
-def download_notice(lock):
+def source_info(revision, tag=""):
+    if not re.fullmatch("[0-9a-f]{40}", revision):
+        raise ValueError("Expected a full Git revision.")
+    if tag and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", tag):
+        raise ValueError("Use a simple GitHub release tag, for example v0.1.0-beta.1")
+    project = "https://github.com/dkjroot/verwrity"
+    name = f"Verwrity-{revision[:12]}-source.tar.gz"
+    return {"revision": revision, "tag": tag, "filename": name,
+            "tree": f"{project}/tree/{revision}",
+            "url": f"{project}/releases/download/{tag}/{name}" if tag else f"{project}/releases"}
+
+
+def download_notice(lock, source):
     """Plain text for the native setup dialogs, available before Python is downloaded."""
     size = round(lock["download_bytes"] / 1_000_000)
     lines = [
         f"Verwrity will download and install Python and the libraries below (about {size} MB).",
-        "The publishers' own licence terms apply. You can review the notices in "
-        "Licences and source after setup.", "",
-        "Allow a few GB of free space for setup. You can work offline afterwards. "
-        "AI models are separate downloads.", "",
+        "The publishers' own licence terms apply.", "",
+        "Verwrity is free software under the GNU GPL version 3 only. It comes without warranty.",
+        "Copyright Dave (dkjroot) and contributors. You can copy, change and share it under the GPL.",
+        "The source including the browser libraries is in " + source["filename"],
+        source["url"],
     ]
+    if not source["tag"]:
+        lines.append("For a private test, look for the source and reports alongside the installer in GitHub Actions.")
+    lines.extend(["", "Allow a few GB of free space for setup. You can work offline afterwards. "
+                  "AI models are separate downloads.", ""])
     system = lock["host"][0]
     if system in ("win32", "linux"):
         extra = " and Microsoft Visual C++ runtime files" if system == "win32" else ""
@@ -118,6 +136,7 @@ def build(work):
     report.mkdir()
     lock = read_lock(TARGET)
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    source = source_info(revision, os.environ.get("VERWRITY_RELEASE_TAG", ""))
     wheel = application(report)
     with ZipFile(work / "setup.pyz", "w", compression=ZIP_DEFLATED) as archive:
         archive.write(wheel, wheel.name)
@@ -125,6 +144,7 @@ def build(work):
         for script in ("audit.py", "speech_wheel.py", "licences.py"):
             archive.write(HERE / script, script)
         archive.writestr("REVISION", revision + "\n")
+        archive.writestr("SOURCE.json", json.dumps(source, sort_keys=True) + "\n")
         archive.writestr("downloads.json", json.dumps(lock, indent=2) + "\n")
         archive.write(HERE / "locks/runtime-sources.json", "licences/runtime-sources.json")
         for filename in ("license.txt", "THIRD_PARTY_NOTICES.txt", "LICENSING.md"):

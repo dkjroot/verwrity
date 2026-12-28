@@ -10,11 +10,11 @@ from zipfile import ZipFile, ZIP_DEFLATED
 
 if __package__:
     from . import advisories, licences, review, sbom
-    from .build import ROOT, HOSTS, download_notice, read_lock
+    from .build import ROOT, HOSTS, download_notice, read_lock, source_info
     from .audit import digest
 else:
     import advisories, licences, review, sbom
-    from build import ROOT, HOSTS, download_notice, read_lock
+    from build import ROOT, HOSTS, download_notice, read_lock, source_info
     from audit import digest
 
 INSTALLERS = {"mac": "Verwrity-Mac-arm64.dmg", "linux": "Verwrity-Linux-x86_64.tar.gz",
@@ -137,7 +137,10 @@ def collect(store, source, candidates, rehearsal=False):
             builds[target] = check_candidate(evidence / target, target, commit)
             (evidence / target / name).rename(downloads / name)
             (reports / bom).rename(downloads / bom)
-            (reports / "Downloads.txt").write_text(download_notice(read_lock(target)), encoding="utf-8")
+            source_details = source_info(commit, builds[target]["release_tag"])
+            (reports / "Downloads.txt").write_text(download_notice(read_lock(target), source_details), encoding="utf-8")
+        if len({build["release_tag"] for build in builds.values()}) != 1:
+            raise ValueError("The installers refer to different releases.")
         for sub in ("reviewed", "locks"):
             out = evidence / sub
             out.mkdir()

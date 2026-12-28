@@ -8,11 +8,11 @@ import tarfile
 
 if __package__:
     from .audit import digest, references
-    from .build import ROOT, HERE, HOSTS, read_lock
+    from .build import ROOT, HERE, HOSTS, read_lock, source_info
     from .sources import inputs
 else:
     from audit import digest, references
-    from build import ROOT, HERE, HOSTS, read_lock
+    from build import ROOT, HERE, HOSTS, read_lock, source_info
     from sources import inputs
 
 REVIEWED = HERE / "reviewed"
@@ -93,6 +93,10 @@ def check_reports(reports, target, revision):
     compare(read(REVIEWED / f"{target}.json"), snapshot(target, inventory), target + " components")
     if inventory["files"]["REVISION"]["sha256"] != hashlib.sha256((revision + "\n").encode()).hexdigest():
         raise ValueError("Installed revision mismatch.")
+    source = source_info(revision, candidate["release_tag"])
+    expected = (json.dumps(source, sort_keys=True) + "\n").encode()
+    if inventory["files"]["SOURCE.json"]["sha256"] != hashlib.sha256(expected).hexdigest():
+        raise ValueError("Source download information does not match the installer.")
     return candidate, inventory
 
 

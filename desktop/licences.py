@@ -48,7 +48,7 @@ Each link opens the original XML with the full credits and terms.</p>
         out.write("</ul>")
 
 
-def index(root, site, revision):
+def index(root, site, source):
     folder = root / "licences"
     app = folder / "Verwrity"
     data = site / "verwrity/analysis/data"
@@ -57,7 +57,7 @@ def index(root, site, revision):
     citations(site, folder)
     report = inventory(root, site)
     site_prefix = site.relative_to(root).as_posix() + "/"
-    write_index(folder, report, site_prefix, revision)
+    write_index(folder, report, site_prefix, source)
     path = folder / "index.html"
     size = path.stat().st_size
     key = "licences/index.html"
@@ -69,15 +69,27 @@ def index(root, site, revision):
     return report
 
 
-def write_index(folder, report, site_prefix, revision):
+def link_to_source(source):
+    name, url = escape(source["filename"]), escape(source["url"])
+    if source["tag"]:
+        return f'Download the matching source from <a href="{url}">{name}</a>.'
+    return (f'Look for <strong>{name}</strong> alongside the installer on '
+            f'<a href="{url}">GitHub Releases</a>. For a private test, open the source and reports '
+            'download from the same GitHub Actions run.')
+
+
+def write_index(folder, report, site_prefix, source):
+    archive = link_to_source(source)
     with (folder / "index.html").open("w", encoding="utf-8") as out:
         out.write(f"""<!doctype html><html lang="en"><meta charset="utf-8"><title>Verwrity licences and source</title>
 <style>body{{max-width:60em;margin:2em auto;font:1.05em/1.5 system-ui;padding:0 1em}}</style>
 <h1>Verwrity licences and source</h1>
-<p>Verwrity is free software under the <a href="Verwrity/license.txt">GNU GPL version 3</a>.
+<p>Copyright Dave (dkjroot) and contributors. Verwrity is free software under the
+<a href="Verwrity/license.txt">GNU GPL version 3 only</a>.
 It comes without warranty. You can copy, change and redistribute it under that licence.
-See the <a href="Verwrity/THIRD_PARTY_NOTICES.txt">third-party credits</a> and
-<a href="https://github.com/dkjroot/verwrity/tree/{revision}">source for this build</a>.</p>
+See the <a href="Verwrity/THIRD_PARTY_NOTICES.txt">third-party credits</a>.</p>
+<p>{archive} This includes the editable browser libraries.
+You can also <a href="{escape(source['tree'])}">browse the project at this revision</a>.</p>
 <p>Setup downloads Python and its packages separately. Their own terms apply.
 See the <a href="downloads.json">download addresses and SHA-256 checksums</a>,
 <a href="Changes.txt">runtime changes</a> and <a href="Citations.html">citation credits</a>.</p>

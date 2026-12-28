@@ -16,6 +16,8 @@ On Windows this happens in the installer's temporary folder. On the Mac and Linu
 
 Use a clean Git checkout, Python 3.12 with pip and the computer you're building for. On an Apple Silicon Mac you'll need the Xcode command line tools. For Linux the tests use Ubuntu 22.04 x86-64 with Xvfb and xauth. The Windows build uses [Inno Setup 6](https://jrsoftware.org/isinfo.php) by Jordan Russell and Martijn Laan on a disposable x64 GitHub runner. The check installs and uninstalls Verwrity, which is why it won't do that on your usual Windows computer.
 
+For a private test, leave the release tag blank. Setup and the licence page will tell you the exact source filename and where to find the private download. For an installer you plan to publish, enter the intended GitHub release tag in the manual workflow or set the environment variable `VERWRITY_RELEASE_TAG` before running `build.py`. Use the same tag on all three computers. For example, `v0.1.0-beta.1` gives each installer a direct link to the matching source archive on that release. This doesn't create a tag or publish anything.
+
 From the top of the checkout, choose a new output folder for each build.
 
 ```sh
@@ -37,7 +39,7 @@ git diff --exit-code
 python desktop/sources.py dist/source
 ```
 
-Put the resulting `Verwrity-…-source.tar.gz` and its checksum alongside the installers for that revision. The archive contains the project in `verwrity`, including the build scripts, and the browser packages in `browser-source`. The manifest records the revision and checksums. There are extra source trees for packages where the npm download alone doesn't give you all the editable files. GitHub's automatic source ZIP leaves out those extras.
+Before publishing, check the release tag in the build records. Put the resulting `Verwrity-…-source.tar.gz` and its checksum alongside the installers for that revision. Include the licence files and bills of materials too. Check the source link from the installed copy and keep the archive available for as long as you offer the installers. The archive contains the project in `verwrity`, including the build scripts, and the browser packages in `browser-source`. The manifest records the revision and checksums. There are extra source trees for packages where the npm download alone doesn't give you all the editable files. GitHub's automatic source ZIP leaves out those extras.
 
 You can build the editor from the unpacked project with the npm commands above. To try a change to a library, unpack its sources, rebuild it if necessary and replace the copy in `node_modules` after running `npm ci`. Rebuild the browser files. For Python libraries you can install your own build in the virtual environment described in the source instructions. The installed desktop libraries are ordinary files in `Lib/site-packages` on Windows or `lib/python3.12/site-packages` on the Mac and Linux. You can work on a copy of the runtime and start it with its own Python using `-I -B -X utf8 -m verwrity.desktop`. Back up your library and quit Verwrity first.
 

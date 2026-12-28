@@ -13,7 +13,7 @@ from pathlib import Path
 
 from audit import digest, inventory
 from licences import validate_links
-from build import ACKNOWLEDGEMENT, HERE, ROOT, TARGET, PYTHON, download_notice, python, run, read_lock
+from build import ACKNOWLEDGEMENT, HERE, ROOT, TARGET, PYTHON, download_notice, python, run, read_lock, source_info
 
 def unix_files(work, destination, revision):
     destination.mkdir(parents=True, exist_ok=True)
@@ -21,7 +21,7 @@ def unix_files(work, destination, revision):
     source = lock["python"]
     launcher = (HERE / "launch.sh").read_text(encoding="utf-8")
     launcher = launcher.replace("@ACKNOWLEDGEMENT@", ACKNOWLEDGEMENT)
-    (destination / "Downloads.txt").write_text(download_notice(lock), encoding="utf-8")
+    shutil.copy2(work / "Downloads.txt", destination)
     launcher = launcher.replace("@REVISION@", revision).replace("@URL@", source["url"]).replace("@SHA256@", source["sha256"])
     executable = destination / "Verwrity"
     executable.write_text(launcher, encoding="utf-8")
@@ -114,7 +114,6 @@ def windows(work, revision):
     lock = read_lock(TARGET)
     source = lock["python"]
     notice = work / "Downloads.txt"
-    notice.write_text(download_notice(lock), encoding="utf-8")
     output = subprocess.check_output([compiler, "/O"+str(work), "/DPayload="+str(work / "setup.pyz"),
         "/DNotice="+str(notice), "/DAcknowledgement="+ACKNOWLEDGEMENT,
         "/DTransfer="+str(round(lock["download_bytes"] / 1_000_000)),
@@ -153,6 +152,10 @@ def package(work):
     with ZipFile(work / "setup.pyz") as setup:
         revision = setup.read("REVISION").decode().strip()
         downloads = json.loads(setup.read("downloads.json"))
+        source = json.loads(setup.read("SOURCE.json"))
+        if source != source_info(revision, source["tag"]):
+            raise ValueError("Incorrect source download information.")
+        (work / "Downloads.txt").write_text(download_notice(downloads, source), encoding="utf-8")
         if downloads != read_lock(TARGET):
             raise SystemExit("The dependency pins changed since building the installer.")
     if revision != subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip():
@@ -167,7 +170,7 @@ def package(work):
     (reports / "inventory.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
     if result["issues"] or (root / "REVISION").read_text().strip() != revision:
         raise SystemExit(f"Installed runtime audit failed: {result['issues'][:10]}")
-    evidence = {"revision": revision, "target": TARGET, "host": platform.platform(), "python": PYTHON,
+    evidence = {"revision": revision, "release_tag": source["tag"], "target": TARGET, "host": platform.platform(), "python": PYTHON,
                 "signing": "ad hoc only" if TARGET == "mac" else "unsigned",
                 "installed": result["bytes"], "download": installer.stat().st_size,
                 "setup_transfer": downloads["download_bytes"],

@@ -49,7 +49,7 @@ class ArchiveTests(TestCase):
             (runtime / "private.txt").write_text("exclude")
             (build / installer).write_bytes(b"test")
             (reports / "other.whl").write_text("exclude")
-            save(reports / "candidate.json", {"target": target, "download": 4,
+            save(reports / "candidate.json", {"target": target, "download": 4, "release_tag": "",
                  "hashes": {installer: sha256(b"test").hexdigest()}})
             save(reports / "inventory.json", {"files": {"LICENSE": {
                 "bytes": 4, "sha256": sha256(b"text").hexdigest()}},

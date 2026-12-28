@@ -2,6 +2,10 @@ name: Desktop checks
 on:
   workflow_dispatch:
     inputs:
+      release_tag:
+        description: Planned release tag for source links (leave blank for tests)
+        type: string
+        default: ''
       collect_private_candidates:
         description: Retain installers and source briefly for private archival (private repositories only)
         type: boolean
@@ -57,6 +61,7 @@ jobs:
     timeout-minutes: 45
     env:
       PYTHONUTF8: "1"
+      VERWRITY_RELEASE_TAG: ${{ inputs.release_tag }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
