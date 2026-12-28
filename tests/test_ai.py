@@ -15,6 +15,7 @@ from io import BytesIO
 from pathlib import Path
 from unittest.mock import patch
 
+from verwrity.ai.model_terms import MODELS
 from verwrity.ai.settings import UserAISettings
 from verwrity.ai.models import KokoroModelInstaller, ModelAsset, ModelDownloadError
 from verwrity.ai.llm import DEFAULT_ENDPOINTS, HTTPChatClient, LLMRegistry, LLMRequestError
@@ -462,7 +463,10 @@ class AIModelsTest(unittest.TestCase):
                 "voices-v1.0.bin": "/models/voices-v1.0.bin",
             }
             installer_class.return_value.ready.return_value = False
-            response = self.client.post("/ai/models/tts/kokoro-download")
+            self.assertEqual(self.client.post("/ai/models/tts/kokoro-download").status_code, 400)
+            installer_class.assert_not_called()
+            response = self.client.post("/ai/models/tts/kokoro-download",
+                                        json={"acknowledge_licence": MODELS["kokoro"]["ack"]})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(installer_class.call_count, 1)
         configured = settings.load("local-user")["tts"]

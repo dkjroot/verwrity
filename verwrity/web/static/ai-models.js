@@ -319,14 +319,52 @@ document.querySelector("[data-kokoro-defer]")?.addEventListener("click", () => {
   setProviderFields();
   downloadStatus.textContent = "No files were downloaded. You can choose Kokoro files later in AI Models.";
 });
+window.verwrityReviewModel = function (key) {
+  const dialog = document.querySelector("#model-licence");
+  if (dialog.open) return null;
+  const info = JSON.parse(dialog.dataset.models)[key];
+  if (!info) return null;
+  dialog.querySelector("h2").textContent = info.title;
+  dialog.querySelector("[data-model-detail]").textContent =
+    info.publisher + " · " + info.licence + " · About " + info.mb.toLocaleString() + " MB from " + (info.conversion ? "GitHub" : "Hugging Face");
+  const links = dialog.querySelector("[data-model-links]");
+  links.replaceChildren();
+  for (const [label, url] of [["Model details", info.card], [info.licence + " licence", info.terms],
+                              ["Voice list", info.voices], ["ONNX conversion", info.conversion]]) {
+    if (!url) continue;
+    const link = document.createElement("a");
+    link.href = url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = label;
+    if (links.childNodes.length) links.append(" · ");
+    links.append(link);
+  }
+  const box = dialog.querySelector("input");
+  const download = dialog.querySelector('[value="download"]');
+  box.checked = false;
+  download.disabled = true;
+  box.onchange = () => { download.disabled = !box.checked; };
+  dialog.returnValue = "";
+  return new Promise(resolve => {
+    dialog.addEventListener("close", () => {
+      resolve(dialog.returnValue === "download" && box.checked ? info.ack : null);
+    }, { once: true });
+    dialog.showModal();
+  });
+};
+
 document.querySelector("[data-kokoro-download]")?.addEventListener("click", async (event) => {
   const button = event.currentTarget;
+  const acknowledgement = await window.verwrityReviewModel("kokoro");
+  if (!acknowledgement) return;
   button.disabled = true;
   downloadStatus.textContent = "Saving settings before download…";
   try {
     await saveSettings();
     downloadStatus.textContent = "Downloading and verifying about 338 MiB from GitHub…";
-    const response = await fetch("/ai/models/tts/kokoro-download", { method: "POST", credentials: "same-origin" });
+    const response = await fetch("/ai/models/tts/kokoro-download", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ acknowledge_licence: acknowledgement }) });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || "Could not download Kokoro files");
     fillForm({ tts: result });

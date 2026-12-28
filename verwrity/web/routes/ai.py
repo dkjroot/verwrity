@@ -13,6 +13,7 @@ from flask import Blueprint, Response, current_app, g, jsonify, request, send_fi
 from werkzeug.exceptions import RequestEntityTooLarge
 from itsdangerous import URLSafeTimedSerializer
 
+from verwrity.ai.model_terms import acknowledged
 from verwrity.ai.models import KokoroModelInstaller, ModelDownloadError
 from verwrity.ai.dictate_draft import configuration_hash
 from verwrity.ai.script_dictation import script_prompt, script_text
@@ -211,6 +212,8 @@ def download_stt_model():
     data = request.get_json(silent=True)
     if not isinstance(data, dict) or data.get("accept_download") is not True or not isinstance(data.get("model"), str):
         return jsonify({"error": "Explicitly accept the Whisper model download first."}), 400
+    if not acknowledged(data, data["model"]):
+        return jsonify(error="Please review the licence for this Whisper model."), 400
     settings = _settings()
     if settings.load(_user_id())["stt"]["provider"] != "faster_whisper":
         return jsonify({"error": "Select and save Faster Whisper before downloading a local model."}), 400
@@ -547,6 +550,8 @@ def ask_project_stream():
 
 @ai_blueprint.post("/ai/models/tts/kokoro-download")
 def download_kokoro_models():
+    if not acknowledged(request.get_json(silent=True), "kokoro"):
+        return jsonify(error="Please review the licence for Kokoro and its voices."), 400
     user_id = _user_id()
     configured = _settings().load(user_id)["tts"]
     if configured["provider"] != "kokoro_local":

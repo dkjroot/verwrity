@@ -396,6 +396,21 @@
   <p class="muted">Copy this transcript if you want to keep it, or click where you want the words and choose Insert here.</p>
   <button type="button" data-dictation-insert>Insert here</button><button type="button" data-dictation-dismiss>Dismiss</button>
 </aside>
+<dialog class="file-dialog app-dialog" id="model-licence" aria-labelledby="model-licence-title" data-models="{{ model_terms|tojson|forceescape }}">
+  <form method="dialog">
+    <div class="file-dialog-heading"><h2 id="model-licence-title"></h2></div>
+    <div class="app-dialog-body">
+    <p data-model-detail></p>
+    <p data-model-links></p>
+    <p>Only the model files and their documentation will be downloaded. Your writing and images stay on this computer.</p>
+    <label class="app-dialog-checkbox"><input type="checkbox" autocomplete="off"> I understand that these files have their own licence terms.</label>
+    </div>
+    <div class="app-dialog-actions">
+      <button type="submit" value="cancel" autofocus>Cancel</button>
+      <button type="submit" class="primary-button" value="download" disabled>Download</button>
+    </div>
+  </form>
+</dialog>
 <dialog class="file-dialog ai-models-dialog" id="ai-models-dialog" aria-labelledby="ai-models-title">
   <div class="file-dialog-heading"><h2 id="ai-models-title">AI Models</h2><button type="button" data-ai-models-close aria-label="Close AI Models">×</button></div>
   <div class="ai-models-body">

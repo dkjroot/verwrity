@@ -65,7 +65,7 @@ Your AI settings, API keys and permission to use online services stay behind. Se
 
 ## Dictation, reading aloud and OCR
 
-Open **Settings → AI Models**. For local reading aloud, choose Kokoro and download its model and voices. If you prefer an online voice, Google Cloud TTS needs your own API key. Edge TTS is experimental and available only when running from source. For dictation, choose Faster Whisper and download a suitable model. I'd try `base.en` first if you're dictating in English. You'll need an internet connection for the downloads. After that you can use them offline.
+Open **Settings → AI Models**. Before you download a model you'll see who published it, how much to download and links to the model and its licence. Kokoro includes a separate list of voices. Tick the box for that download, or cancel and use files you already have. For local reading aloud, choose Kokoro and download its model and voices. If you prefer an online voice, Google Cloud TTS needs your own API key. Edge TTS is experimental and available only when running from source. For dictation, choose Faster Whisper and download a suitable model. I'd try `base.en` first if you're dictating in English. You'll need an internet connection for the downloads. After that you can use them offline.
 
 You can use the microphone, import uncompressed PCM WAV files and bring in JPEG, PNG or WebP photos without installing anything else. If you want to import a phone recording such as an M4A, an MP3 or a video of your manuscript, [get FFmpeg separately](FFMPEG.md) and click **Choose FFmpeg…** in the little Verwrity window.
 

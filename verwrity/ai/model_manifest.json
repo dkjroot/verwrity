@@ -1,0 +1,350 @@
+{
+  "PaddlePaddle/PaddleOCR-VL-1.6": {
+    "files": {
+      "LICENSE": {
+        "bytes": 11376,
+        "sha256": "b8c4d7deccd236af023af1c88c4d4e8f0fc2f41914e0fb23a3ec9678fb5a8456"
+      },
+      "README.md": {
+        "bytes": 21424,
+        "sha256": "d6c5b77a660577f6e18021defccd835bdc93a8c6538f5a479d597f3e94288abf"
+      },
+      "added_tokens.json": {
+        "bytes": 25381,
+        "sha256": "f59f889088e0fe21c523e7cf121bb6dca3b0bb148cb7159fbb4572c74dfc5644"
+      },
+      "chat_template.jinja": {
+        "bytes": 1474,
+        "sha256": "2f27812dab7f333e471884e0c803d807f11953d5453140dfb1aaba234f872bc8"
+      },
+      "config.json": {
+        "bytes": 2155,
+        "sha256": "84821ebfdaf43b9ecf3d0839546dcc03f9dbbac655ad5700b67c7accf6179e02"
+      },
+      "generation_config.json": {
+        "bytes": 133,
+        "sha256": "a6701d78ab3b4d972307cdec3b69d4c13f46e0d5140514f50ab7d84259324b94"
+      },
+      "model.safetensors": {
+        "bytes": 1917255968,
+        "sha256": "85a479d506a11e724e7285d395c551be69f41dbc16b6342d3cacfb189aed71db"
+      },
+      "preprocessor_config.json": {
+        "bytes": 641,
+        "sha256": "111872ab1e8bb7fd040ac5087bfced7ab8f011f02139b088cba294964c3b1d0e"
+      },
+      "processor_config.json": {
+        "bytes": 137,
+        "sha256": "1568858960a9760c54431dae693a6152e601ff55cdf6d2eab97a4a99958faea0"
+      },
+      "special_tokens_map.json": {
+        "bytes": 1151,
+        "sha256": "d3a125c03103deb2acaf7730791bdbbf196f620e5a2213b664511ff9b4b25bab"
+      },
+      "tokenizer.json": {
+        "bytes": 11189060,
+        "sha256": "c8a215a59183d0d0781adc33bacd3ce6162716f7fd568fb30234a74d69803a7d"
+      },
+      "tokenizer.model": {
+        "bytes": 1614363,
+        "sha256": "34ef7db83df785924fb83d7b887b6e822a031c56e15cff40aaf9b982988180df"
+      },
+      "tokenizer_config.json": {
+        "bytes": 186947,
+        "sha256": "1f979337347cc0cb72a6282d8a23ed183539aa81a87a906f022aee2bab83c7c5"
+      }
+    },
+    "licence": "apache-2.0",
+    "revision": "806a2faf97cd343d5b5072a34f38bcb8dc3fe2be"
+  },
+  "Systran/faster-whisper-base": {
+    "files": {
+      "README.md": {
+        "bytes": 1991,
+        "sha256": "b922acef3616e27b1d416260b63ba7114c732f0315012006781af2da69cd1ebf"
+      },
+      "config.json": {
+        "bytes": 2309,
+        "sha256": "56a6d8110d311f19c8f0471e562832c7527f146b567275bfca59fcf7c184da9a"
+      },
+      "model.bin": {
+        "bytes": 145217532,
+        "sha256": "d01c3014881c9c6f3133c182f3d2887eb6ca1c789a7538c5c007196857a0a6a9"
+      },
+      "tokenizer.json": {
+        "bytes": 2203239,
+        "sha256": "fb7b63191e9bb045082c79fd742a3106a12c99513ab30df4a0d47fa6cb6fd0ab"
+      },
+      "vocabulary.txt": {
+        "bytes": 459861,
+        "sha256": "34ce3fe1c5041027b3f8d42912270993f986dbc4bb34cf27f951e34a1e453913"
+      }
+    },
+    "licence": "mit",
+    "revision": "ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66"
+  },
+  "Systran/faster-whisper-base.en": {
+    "files": {
+      "README.md": {
+        "bytes": 1323,
+        "sha256": "0360e1518671daf4064d44121ad1c4bbb0446dd5b0f8c724c8d3132fd33a1540"
+      },
+      "config.json": {
+        "bytes": 2227,
+        "sha256": "f3bc3821e9fc76a27bae538e11ae5b677dcdd352b4600429ce7951d398569aeb"
+      },
+      "model.bin": {
+        "bytes": 145216508,
+        "sha256": "2a166925539a16005f14ff328359f9b9adb9dc4fb631bb3b227526862e93e2ef"
+      },
+      "tokenizer.json": {
+        "bytes": 2128466,
+        "sha256": "929c5252409436dce1b38a75d1abbcb5e132d170d8e324e4e04ed915fa2d22df"
+      },
+      "vocabulary.txt": {
+        "bytes": 422309,
+        "sha256": "ff77588746d3a2595d32ab5b69ffd7b95ce2441ac57533cb66fc3eb575a115cf"
+      }
+    },
+    "licence": "mit",
+    "revision": "3d3d5dee26484f91867d81cb899cfcf72b96be6c"
+  },
+  "Systran/faster-whisper-large-v3": {
+    "files": {
+      "README.md": {
+        "bytes": 2052,
+        "sha256": "39e96252229f5a3d0141dc81afb65a36fd205461ac21e5b70f2cd1248ef0082c"
+      },
+      "config.json": {
+        "bytes": 2394,
+        "sha256": "a9306624f5ec14270a014b647e5c316b6e03a662c369758d1b90697a7b0655b9"
+      },
+      "model.bin": {
+        "bytes": 3087284237,
+        "sha256": "69f74147e3334731bc3a76048724833325d2ec74642fb52620eda87352e3d4f1"
+      },
+      "preprocessor_config.json": {
+        "bytes": 340,
+        "sha256": "7ccc62c6f2765af1f3b46c00c9b5894426835a05021c8b9c01eecb6dfb542711"
+      },
+      "tokenizer.json": {
+        "bytes": 2480617,
+        "sha256": "6d8cbd7cd0d8d5815e478dac67b85a26bbe77c1f5e0c6d76d1ce2abc0e5f21ca"
+      },
+      "vocabulary.json": {
+        "bytes": 1068114,
+        "sha256": "c69260f2ab26d659b7c398f9a2b2b48ed0df16c3b47d7326782fd9cba71690c1"
+      }
+    },
+    "licence": "mit",
+    "revision": "edaa852ec7e145841d8ffdb056a99866b5f0a478"
+  },
+  "Systran/faster-whisper-medium": {
+    "files": {
+      "README.md": {
+        "bytes": 2005,
+        "sha256": "a30144a6232423e5e4e9e17952b5a543a506dc0cb9de02fd9d875d7ec40fef83"
+      },
+      "config.json": {
+        "bytes": 2257,
+        "sha256": "3622a2ddc41ec0e0fd4e68c13c6830f03b90c38d89aaad184de02c8c642cf807"
+      },
+      "model.bin": {
+        "bytes": 1527906378,
+        "sha256": "9b45e1009dcc4ab601eff815b61d80e60ce3fd8c74c1a14f4a282258286b51ae"
+      },
+      "tokenizer.json": {
+        "bytes": 2203239,
+        "sha256": "fb7b63191e9bb045082c79fd742a3106a12c99513ab30df4a0d47fa6cb6fd0ab"
+      },
+      "vocabulary.txt": {
+        "bytes": 459861,
+        "sha256": "34ce3fe1c5041027b3f8d42912270993f986dbc4bb34cf27f951e34a1e453913"
+      }
+    },
+    "licence": "mit",
+    "revision": "08e178d48790749d25932bbc082711ddcfdfbc4f"
+  },
+  "Systran/faster-whisper-small": {
+    "files": {
+      "README.md": {
+        "bytes": 1998,
+        "sha256": "329373481008c7c38654aff8ecdcf0163c211557cc7ba8e2ef6f2f84b4f75ec8"
+      },
+      "config.json": {
+        "bytes": 2370,
+        "sha256": "b55496ac7940a7ae47d2c01eab40edfd8701feec1229d9cce3b40014383fb828"
+      },
+      "model.bin": {
+        "bytes": 483546902,
+        "sha256": "3e305921506d8872816023e4c273e75d2419fb89b24da97b4fe7bce14170d671"
+      },
+      "tokenizer.json": {
+        "bytes": 2203239,
+        "sha256": "fb7b63191e9bb045082c79fd742a3106a12c99513ab30df4a0d47fa6cb6fd0ab"
+      },
+      "vocabulary.txt": {
+        "bytes": 459861,
+        "sha256": "34ce3fe1c5041027b3f8d42912270993f986dbc4bb34cf27f951e34a1e453913"
+      }
+    },
+    "licence": "mit",
+    "revision": "536b0662742c02347bc0e980a01041f333bce120"
+  },
+  "Systran/faster-whisper-small.en": {
+    "files": {
+      "README.md": {
+        "bytes": 1330,
+        "sha256": "c87ff776137c2ecb30ee3b324b4cf5f38abf9423464613641ee45430bf580851"
+      },
+      "config.json": {
+        "bytes": 2657,
+        "sha256": "666a9605530ac1f61fa8177f3702b4dacec9966749e42610839fcc32661d5fae"
+      },
+      "model.bin": {
+        "bytes": 483545366,
+        "sha256": "62b2a45b05ee59acb4a5341b33ee35e041395d378d418a18acfe4c9e768ee37a"
+      },
+      "tokenizer.json": {
+        "bytes": 2128466,
+        "sha256": "929c5252409436dce1b38a75d1abbcb5e132d170d8e324e4e04ed915fa2d22df"
+      },
+      "vocabulary.txt": {
+        "bytes": 422309,
+        "sha256": "ff77588746d3a2595d32ab5b69ffd7b95ce2441ac57533cb66fc3eb575a115cf"
+      }
+    },
+    "licence": "mit",
+    "revision": "d1d751a5f8271d482d14ca55d9e2deeebbae577f"
+  },
+  "Systran/faster-whisper-tiny": {
+    "files": {
+      "README.md": {
+        "bytes": 1991,
+        "sha256": "29fb8444a02c1f133ab7e538525aa478ff68845964f21cf42500842b0e4a7b20"
+      },
+      "config.json": {
+        "bytes": 2249,
+        "sha256": "a73a28cdfe1c43ccc7202fa333d1f89c202477271407ae9a7f19afa52039cac8"
+      },
+      "model.bin": {
+        "bytes": 75538270,
+        "sha256": "dcb76c6586fc06cbdac6dd21f14cfd129cc4cdd9dce19bf4ffa62e59cbe6e6d1"
+      },
+      "tokenizer.json": {
+        "bytes": 2203239,
+        "sha256": "fb7b63191e9bb045082c79fd742a3106a12c99513ab30df4a0d47fa6cb6fd0ab"
+      },
+      "vocabulary.txt": {
+        "bytes": 459861,
+        "sha256": "34ce3fe1c5041027b3f8d42912270993f986dbc4bb34cf27f951e34a1e453913"
+      }
+    },
+    "licence": "mit",
+    "revision": "d90ca5fe260221311c53c58e660288d3deb8d356"
+  },
+  "Systran/faster-whisper-tiny.en": {
+    "files": {
+      "README.md": {
+        "bytes": 1323,
+        "sha256": "1b7816626bf0548e4b71a467f4112b4592924bc818e3117f19aefcc50ce4b6aa"
+      },
+      "config.json": {
+        "bytes": 2317,
+        "sha256": "14b1b421a90349bc551b881461426b561a874049cb9e4c4864f2ca384f6a7cc5"
+      },
+      "model.bin": {
+        "bytes": 75537502,
+        "sha256": "1a5afae06a4db91c975c9a9d78be5cc110ee4ea022ad57d55492e4550e936b2a"
+      },
+      "tokenizer.json": {
+        "bytes": 2128466,
+        "sha256": "929c5252409436dce1b38a75d1abbcb5e132d170d8e324e4e04ed915fa2d22df"
+      },
+      "vocabulary.txt": {
+        "bytes": 422309,
+        "sha256": "ff77588746d3a2595d32ab5b69ffd7b95ce2441ac57533cb66fc3eb575a115cf"
+      }
+    },
+    "licence": "mit",
+    "revision": "0d3d19a32d3338f10357c0889762bd8d64bbdeba"
+  },
+  "allenai/olmOCR-2-7B-1025": {
+    "files": {
+      "README.md": {
+        "bytes": 6139,
+        "sha256": "651827a702c15ba145c46f5a34338563d455068a68038f173400e90fd78b00f8"
+      },
+      "added_tokens.json": {
+        "bytes": 605,
+        "sha256": "58b54bbe36fc752f79a24a271ef66a0a0830054b4dfad94bde757d851968060b"
+      },
+      "chat_template.jinja": {
+        "bytes": 1017,
+        "sha256": "a0bc6f6fc7a29a80017a433e8f03a1cc1236e838a944a2d034295a60c4f2fddb"
+      },
+      "chat_template.json": {
+        "bytes": 1050,
+        "sha256": "ad60d90252ed0b0705ba14e2d0ad0fec0beac1ea955642b54059b36052d8bc96"
+      },
+      "config.json": {
+        "bytes": 3219,
+        "sha256": "7daf88568646276440e7f51d9d5c7845925e92c9f54aa18c1f621f5029b4331d"
+      },
+      "generation_config.json": {
+        "bytes": 260,
+        "sha256": "f8f9e40b9d85636128865f0be3c696b915932049b6c25b087241f63f5ef4e785"
+      },
+      "merges.txt": {
+        "bytes": 1671839,
+        "sha256": "599bab54075088774b1733fde865d5bd747cbcc7a547c5bc12610e874e26f5e3"
+      },
+      "model-00001-of-00004.safetensors": {
+        "bytes": 4968243272,
+        "sha256": "f752fd105e3d9ecd4efc16cb5c40e9f97f46c0d0614e328b5723a74df4634561"
+      },
+      "model-00002-of-00004.safetensors": {
+        "bytes": 4991495784,
+        "sha256": "0bbaa22a46fdad5a68c733f59712e87e83dacfccfd0f14c300074992642bcd90"
+      },
+      "model-00003-of-00004.safetensors": {
+        "bytes": 4932751008,
+        "sha256": "41ecc0cc06829b18c2fdcd704c2c3032bafc3b51e79d73c5b536f9c142a07e2e"
+      },
+      "model-00004-of-00004.safetensors": {
+        "bytes": 1691924352,
+        "sha256": "ffca66cb61f6ad70364a095fee84ccf40597476f82649983003e41e305dfc5f8"
+      },
+      "model.safetensors.index.json": {
+        "bytes": 57655,
+        "sha256": "4be35310ddc165e46e88de4c3fec8c1210014b0b8717f4544d82cc740814ae0c"
+      },
+      "preprocessor_config.json": {
+        "bytes": 350,
+        "sha256": "f2058c716eef96ccaed1cc1e2d0c08306b62586d535b28d9d08e691b2fab7ca0"
+      },
+      "special_tokens_map.json": {
+        "bytes": 613,
+        "sha256": "76862e765266b85aa9459767e33cbaf13970f327a0e88d1c65846c2ddd3a1ecd"
+      },
+      "tokenizer.json": {
+        "bytes": 7031645,
+        "sha256": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539"
+      },
+      "tokenizer_config.json": {
+        "bytes": 5702,
+        "sha256": "4abd3520120e266da84c0864fee064d1fb10806f02225911a47253dd38dc5f56"
+      },
+      "video_preprocessor_config.json": {
+        "bytes": 907,
+        "sha256": "09e98526bcd1b8584217418253badf2824ecf2815933b0583cdceb2e8f79ebb0"
+      },
+      "vocab.json": {
+        "bytes": 2776833,
+        "sha256": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"
+      }
+    },
+    "licence": "apache-2.0",
+    "revision": "7c6fa1611328bd17dbf5f3a07509d2b6fa2eba4e"
+  }
+}

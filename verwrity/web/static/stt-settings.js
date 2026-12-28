@@ -139,11 +139,14 @@ form?.addEventListener("submit", async event => {
 
 document.querySelector("[data-stt-download]")?.addEventListener("click", async event => {
   const button = event.currentTarget;
+  const model = document.querySelector("[data-stt-download-model]").value;
+  const acknowledgement = await window.verwrityReviewModel(model);
+  if (!acknowledgement) return;
   button.disabled = true;
   try {
     await save();
     status.textContent = "Downloading Whisper model files from Hugging Face… This may take several minutes.";
-    const response = await fetch("/ai/models/stt/download", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ model: document.querySelector("[data-stt-download-model]").value, accept_download: true }) });
+    const response = await fetch("/ai/models/stt/download", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ model, accept_download: true, acknowledge_licence: acknowledgement }) });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || "Could not download the Whisper model.");
     fill(result);

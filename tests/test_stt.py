@@ -8,6 +8,7 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 from urllib.error import HTTPError
 
+from verwrity.ai.model_terms import MODELS
 from verwrity.ai.dictate_draft import configuration_hash
 from verwrity.ai.settings import DEFAULT_AI_SETTINGS, UserAISettings
 from verwrity.ai.stt import AudioInput, FasterWhisperProvider, OpenAITranscriptionProvider, STTConfigurationError, STTRegistry, STTRequestError, checked_endpoint
@@ -142,7 +143,11 @@ class STTTest(unittest.TestCase):
         with patch("verwrity.web.routes.ai.download_whisper_model", return_value="local-model") as download:
             self.assertEqual(self.client.post("/ai/models/stt/download", json={"model": "base.en"}).status_code, 400)
             download.assert_not_called()
-            response = self.client.post("/ai/models/stt/download", json={"model": "base.en", "accept_download": True})
+            data = {"model": "base.en", "accept_download": True, "acknowledge_licence": MODELS["tiny"]["ack"]}
+            self.assertEqual(self.client.post("/ai/models/stt/download", json=data).status_code, 400)
+            download.assert_not_called()
+            data["acknowledge_licence"] = MODELS["base.en"]["ack"]
+            response = self.client.post("/ai/models/stt/download", json=data)
             self.assertEqual(download.call_args.args[1], Path(default))
         self.assertEqual(response.status_code, 200)
         self.assertEqual(self.settings.load("local-user")["stt"]["model_path"], "local-model")

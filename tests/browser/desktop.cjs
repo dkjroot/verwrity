@@ -61,6 +61,25 @@ with make_server("127.0.0.1", int(sys.argv[1]), lambda env, start: app(env,start
     await page.locator("#app-dialog input:visible").fill("Rehearsal");
     await page.getByRole("button",{name:"Create and save"}).click();
     await page.waitForFunction(()=>document.querySelector(".project-name")?.textContent==="Rehearsal");
+    await page.locator(".settings-menu > summary").click();
+    await page.locator("[data-ai-models-open]").click();
+    const settings=page.locator("#ai-models-dialog");
+    await settings.locator('[data-ai-tab="tts"]').click();
+    assert.equal(await settings.locator('[value="edge_tts"]').count(),0);
+    const terms=page.locator("#model-licence");
+    for(const [tab,button,licence] of [["tts","kokoro","Apache 2.0"],["stt","stt","MIT"],["ocr","ocr-model","Apache 2.0"]]){
+      await settings.locator('[data-ai-tab="'+tab+'"]').click();
+      await settings.locator("[data-"+button+"-download]").click();
+      await terms.waitFor();
+      assert((await terms.innerText()).includes(licence));
+      const accept=terms.locator('[value="download"]');
+      assert(await accept.isDisabled());
+      await terms.locator("input").check();
+      assert(await accept.isEnabled());
+      await terms.locator('[value="cancel"]').click();
+      await terms.waitFor({state:"hidden"});
+    }
+    await settings.evaluate(dialog=>dialog.close());
     const editor=page.locator(".ProseMirror");
     await editor.focus();
     await page.keyboard.type("Named text.");

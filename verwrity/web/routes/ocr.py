@@ -16,6 +16,7 @@ from flask import Blueprint, Response, current_app, jsonify, request
 
 from verwrity.ai.ocr import OCRRequest, OCRError, REMOTE_OCR, cleanup_prompt, review_corrections
 from verwrity.ai.ocr_remote import require_remote_consent
+from verwrity.ai.model_terms import acknowledged
 from verwrity.ai.ocr_models import readiness, install
 from verwrity.ai.ocr_worker import OCRWorker
 from verwrity.ai.ocr_capture import (MAX_UPLOAD, MAX_IMAGE_BYTES, capture_video,
@@ -120,10 +121,12 @@ def download():
     settings, user = settings_store()
     data = request.get_json(silent=True) or {}
     configured = settings.load(user)["ocr"]
-    if data.get("configuration") != configuration_hash(configured):
+    if not isinstance(data, dict) or data.get("configuration") != configuration_hash(configured):
         return jsonify(error="OCR settings changed. Reopen AI Models before downloading."), 409
     if configured["provider"] in REMOTE_OCR:
         return jsonify(error="Online OCR does not need a local model download."), 400
+    if not acknowledged(data, configured["provider"]):
+        return jsonify(error="Please review the licence for this OCR model."), 400
     def perform():
         path = install(settings.root, user, configured["provider"])
         current = settings.load(user)["ocr"]

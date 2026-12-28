@@ -19,6 +19,7 @@ from verwrity.project.preferences import UserPreferences
 from verwrity.project.text_analysis import UserTextAnalyses
 from verwrity.ai.settings import UserAISettings
 from verwrity.ai.llm import LLMRegistry
+from verwrity.ai.model_terms import MODELS
 from verwrity.ai.tts import TTSRegistry
 from verwrity.ai.stt import STTRegistry
 from verwrity.ai.ocr import OCRRegistry
@@ -63,6 +64,7 @@ def create_app(project_store: ProjectStore | None = None, *, library_root=Path("
         app.config[f"SUPPORT_{name}_URL"] = os.environ.get(f"VERWRITY_SUPPORT_{name}_URL", default)
     app.config["INITIAL_PROJECT"] = project_store.get() if project_store else ProjectStore().get()
     app.config["PROJECT_STORES"] = {}
+    app.jinja_env.globals["model_terms"] = MODELS
     app.config["CPU_ONLY"] = cpu_only
     app.config["PROJECT_DRAFT_ROOT"] = Path(library_root)
     app.config["PROJECT_LIBRARY"] = ProjectLibrary(library_root)

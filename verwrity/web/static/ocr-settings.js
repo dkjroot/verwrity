@@ -41,14 +41,15 @@ async function save() {
 }
 async function operate(kind) {
   if (active) return;
-  if (kind === "download" && !await window.verwrityDialog.confirm(`Download ${form.elements.provider.value === "olmocr" ? "olmOCR 2 (about 17 GB)" : "PaddleOCR-VL-1.6 (about 2 GB)"} from Hugging Face into Verwrity's managed model directory? No manuscript or images are sent.`, { title: "Download OCR weights" })) return;
+  const acknowledgement = kind === "download" ? await window.verwrityReviewModel(form.elements.provider.value) : undefined;
+  if (kind === "download" && !acknowledgement) return;
   active = true; controller = new AbortController();
   form.querySelectorAll("input,select,button").forEach(e => { e.disabled = true; }); $("cancel").disabled = false; $("cancel").hidden = false;
   $("result").textContent = "";
   try {
     await save();
     $("status").textContent = kind === "download" ? "Downloading model files…" : "Starting sample OCR test…";
-    const result = await postProgress(`/ai/models/ocr/${kind}`, { configuration: saved.configuration }, {
+    const result = await postProgress(`/ai/models/ocr/${kind}`, { configuration: saved.configuration, acknowledge_licence: acknowledgement }, {
       signal: controller.signal, onProgress: e => { $("status").textContent = `${e.stage} · ${Math.floor(e.elapsed)}s elapsed${e.tokens != null ? ` · ${e.tokens} generated tokens` : ""}.${saved.remote ? " Stop waiting cannot recall an online request already sent." : " CPU loading/recognition may take minutes; Cancel stops a local test."}`; },
     });
     if (kind === "download") { fill(result); $("status").textContent = "Download complete. The model folder is selected. You can try the sample test to check recognition, or start with your own pages."; }

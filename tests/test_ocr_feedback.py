@@ -8,6 +8,7 @@ import time
 import os
 import unittest
 
+from verwrity.ai.model_terms import MODELS
 from verwrity.ai.ocr import OCRRequest, OCRError
 from verwrity.ai.ocr_models import discovered_directory, model_issue
 from verwrity.ai.ocr_worker import OCRWorker
@@ -194,7 +195,11 @@ class FeedbackRoutes(unittest.TestCase):
     def test_explicit_download_selects_managed_directory_and_stale_settings_fail(self):
         state = self.client.get("/ai/models/ocr").json
         with patch("verwrity.web.routes.ocr.install", return_value="fixture-installed") as download:
-            result = self.client.post("/ai/models/ocr/download", json={"configuration": state["configuration"]})
+            data = {"configuration": state["configuration"]}
+            self.assertEqual(self.client.post("/ai/models/ocr/download", json=data).status_code, 400)
+            download.assert_not_called()
+            data["acknowledge_licence"] = MODELS[state["provider"]]["ack"]
+            result = self.client.post("/ai/models/ocr/download", json=data)
             events = [json.loads(line) for line in result.data.splitlines()]
             self.assertEqual(events[-1]["result"]["model_path"], "fixture-installed")
             download.assert_called_once()
