@@ -1,5 +1,5 @@
 Third-party components retain their own licenses independently of Verwrity's GPLv3.
-Reviewed 20 October 2026. Dependencies installed separately are not relicensed
+Dependencies installed separately are not relicensed
 as Verwrity code. Keep their full notices and any required corresponding source
 when distributing them or a bundled runtime.
 
@@ -186,7 +186,7 @@ Study dependencies installed separately
     Individual Citation Style Language styles and locales have their own
     attribution and licence information. See the installed CSL files and
     https://github.com/citation-style-language/styles
-  rispy: MIT. bibtexparser 1.x: LGPLv3 or BSD. pyparsing: MIT.
+  rispy: MIT. bibtexparser 1.4.4: BSD option, see third_party/bibtexparser.txt. pyparsing: MIT.
   Sources and project links: https://pypi.org/ and package metadata.
 
 Distribution scope
@@ -196,3 +196,20 @@ Distribution scope
   Before publishing an installer or dependency bundle, audit its exact contents,
   retain all required notices, and provide corresponding source where required.
   See LICENSING.md for Verwrity's GPLv3 transition and authors' ownership of writing.
+
+Artwork and examples
+  The project maintainer credits OpenAI ChatGPT for the library and desk
+  illustrations, favicon, quill, microphone and speaker icons, and the four
+  examples in user-guides/screenshots, including their sample text.
+  The synthetic speech recognition test is generated from the text in
+  desktop/speech_sample.py with eSpeak NG 1.52.0 (US English voice) using
+  espeakng-loader 0.2.4. It contains no recording of a person.
+
+Additional notices
+  The ProseMirror packages re-exported by Tiptap PM have additional credits
+  in third_party/tiptap-pm.txt.
+  Faster Whisper 1.2.1 includes a converted Silero VAD v6.0 speech detector.
+  Copyright (c) 2020-present Silero Team. MIT licence.
+  https://github.com/snakers4/silero-vad/tree/v6.0
+  https://github.com/SYSTRAN/faster-whisper/pull/1373
+  The desktop installer places additional notices in the licences folder.

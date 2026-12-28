@@ -1,2 +1,6 @@
 # Use LF for text on every platform; leave binary files unchanged.
 * text=auto eol=lf
+# Preserve publisher licence files and their original line endings.
+desktop/notices/** -text -diff
+third_party/bibtexparser.txt -text -diff
+third_party/tiptap-pm.txt -text -diff
