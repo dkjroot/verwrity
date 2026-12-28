@@ -1,16 +1,20 @@
 from copy import deepcopy
 from pathlib import Path
+import tarfile
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
 
-from desktop import advisories, review
+from desktop import advisories, review, sources
 
 
 class ReviewTest(TestCase):
     def test_inputs_are_reviewed_and_unknown_changes_fail(self):
         review.check_inputs()
         updated = review.reviewed_inputs()
+        for asset in ("verwrity/web/static/writing-desk.webp", "verwrity/web/static/quill.svg",
+                      "user-guides/screenshots/01-writing-workspace.png"):
+            self.assertIn(asset, updated)
         updated["desktop/locks/linux.json"] = "unreviewed"
         with patch.object(review, "reviewed_inputs", return_value=updated), self.assertRaisesRegex(ValueError, "linux.json"):
             review.check_inputs()
@@ -63,6 +67,17 @@ class ReviewTest(TestCase):
             advisories.scan(inputs, lambda *_: {"results": []})
         with self.assertRaises(ValueError):
             advisories.scan(inputs, lambda *_: {"results": [{"next_page_token": "more"}]})
+
+    def test_browser_archives_omit_local_identity_and_use_commit_time(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "sources.tar"
+            with tarfile.open(path, "w") as archive:
+                sources.add_source(archive, "npm/example.tgz", b"test", 123456)
+            with tarfile.open(path) as archive:
+                item, = archive.getmembers()
+                self.assertEqual((item.uid, item.gid, item.uname, item.gname), (0, 0, "", ""))
+                self.assertEqual(item.mtime, 123456)
+                self.assertEqual(archive.extractfile(item).read(), b"test")
 
     def test_missing_source_is_not_accepted(self):
         with TemporaryDirectory() as tmp, self.assertRaises(FileNotFoundError):

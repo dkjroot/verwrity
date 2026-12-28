@@ -68,6 +68,10 @@
   "third_party/browser-editor-licenses.txt": "50b4b4d26333346e067fba525ce3ecda8d7b8b673a5c41c9ffabef94fee05694",
   "third_party/three-LICENSE.txt": "8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc",
   "third_party/tiptap-pm.txt": "eabc218716e37c2439772ed9133ac7ac1e593b6a5c60370dc1295282c93c9b09",
+  "user-guides/screenshots/01-writing-workspace.png": "10c15aa4c586ae6ee5a42a6d55fe16a8e5b1bf6a344599eac8645a7c1b780f87",
+  "user-guides/screenshots/02-scene-metadata.png": "ef513b2020d53a6171adc742f0b8b8dde7db366f27436d2a6593e9bce5feab8d",
+  "user-guides/screenshots/03-storyboard.png": "cf92a1bb64d5c3a3884c3cd7281f00922eec063822ad49e84e2d26a62096964d",
+  "user-guides/screenshots/04-file-operations.png": "06b7ebfbd780211883984d561bd02a28fe8dde62d9b781b31dfb9175d4baff75",
   "verwrity/ai/model_manifest.json": "b98eaf9d75ca85e386fed70a5ac65e70baa3b55b39efdd68620db687a5add745",
   "verwrity/ai/model_terms.py": "ab50260d7480c5799b1e5daeb642a762b1d5c889fe82d6d726219344b918b477",
   "verwrity/ai/models.py": "82ab70d37fc7b4ac1dbd8613c431075b9f741b3084d626883e0e14437944856f",
@@ -80,6 +84,11 @@
   "verwrity/analysis/data/th_en_US_v2.dat": "8a3e4637450b7277428da248f0a604b5c92942bc30507220c051181462340f39",
   "verwrity/web/static/editor.bundle.js": "dd4e056d653acd2e3d3221d7e8f3742aeab3c2069b63ca3e6f4dc8c1d7315ab1",
   "verwrity/web/static/favicon.ico": "3e63d3924fc44a86c553f17ae136a8660f15949fc4cc8d9a89bbfe6b877307c3",
+  "verwrity/web/static/library.webp": "53be4a03e1a66b0b5157ccc725e1f4e0f2f2137e3c68b2aaf7b8774b631f55b7",
+  "verwrity/web/static/microphone.svg": "23af090367d3aad5dd7f8eb08f2c115a0777cb2977fce072abd12ce3adf52abb",
+  "verwrity/web/static/quill.svg": "d3781e8a8495ed2aa24b7ad1457711d72927a8c558cb02a9b7aebc741076130c",
+  "verwrity/web/static/speaker.svg": "15c199409e328834e0e8d1bd5814c80965e0459684cc69539555a0dbb9698e24",
   "verwrity/web/static/speech-test.wav": "61397139f1e422292a9207c07de3c109dba8d20d5da0c4c28242bb5098276a1e",
-  "verwrity/web/static/three.bundle.js": "9f32777bd08f82c20d1f02b232d5bb5af4180e5ea7fb8019e506db0f998d2b8e"
+  "verwrity/web/static/three.bundle.js": "9f32777bd08f82c20d1f02b232d5bb5af4180e5ea7fb8019e506db0f998d2b8e",
+  "verwrity/web/static/writing-desk.webp": "3b9f7b567e163c88f630bcd887eafb97be562741395d51f13444de7d946b03e5"
 }

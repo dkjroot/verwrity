@@ -30,12 +30,14 @@ def reviewed_inputs():
     paths = ["package.json", "package-lock.json", "pyproject.toml", "requirements.txt",
              "license.txt", "LICENSING.md", "THIRD_PARTY_NOTICES.txt",
              "verwrity/ai/model_manifest.json", "verwrity/ai/model_terms.py", "verwrity/ai/models.py",
-             "desktop/speech_wheel.py", "desktop/reviewed/licences.json",
-             "verwrity/web/static/speech-test.wav", "verwrity/web/static/favicon.ico"]
-    for subdir in ("desktop/locks", "desktop/notices", "third_party", "verwrity/analysis/data"):
+             "desktop/speech_wheel.py", "desktop/reviewed/licences.json"]
+    for subdir in ("desktop/locks", "desktop/notices", "third_party", "verwrity/analysis/data",
+                   "user-guides/screenshots"):
         paths.extend(p.relative_to(ROOT).as_posix() for p in (ROOT / subdir).rglob("*")
                      if p.is_file() and not p.name.startswith("."))
-    paths.extend(p.relative_to(ROOT).as_posix() for p in (ROOT / "verwrity/web/static").glob("*.bundle.js"))
+    paths.extend(p.relative_to(ROOT).as_posix() for p in (ROOT / "verwrity/web/static").rglob("*")
+                 if p.is_file() and not p.name.startswith(".")
+                 and (p.suffix not in {".js", ".css"} or p.name.endswith(".bundle.js")))
     return {name: digest(ROOT / name) for name in paths}
 
 

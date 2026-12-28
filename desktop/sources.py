@@ -3,6 +3,7 @@ import argparse
 import base64
 import gzip
 import hashlib
+import io
 import json
 from pathlib import Path
 import shutil
@@ -60,10 +61,19 @@ def runtime_sources(destination):
     print(f"Verified {len(items)} upstream source downloads.")
 
 
+def add_source(archive, name, data, timestamp):
+    # Don't include the local account, file permissions or download time from the cache.
+    member = tarfile.TarInfo("browser-source/" + name)
+    member.size = len(data)
+    member.mtime = timestamp
+    archive.addfile(member, io.BytesIO(data))
+
+
 def assemble(destination, cache):
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     if subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT):
         raise SystemExit("Please use a clean checkout.")
+    timestamp = int(subprocess.check_output(["git", "show", "-s", "--format=%ct", revision], cwd=ROOT))
     destination.mkdir(parents=True, exist_ok=True)
     target = destination / f"Verwrity-{revision[:12]}-source.tar.gz"
     with TemporaryDirectory() as tmp:
@@ -76,11 +86,10 @@ def assemble(destination, cache):
                 if name in manifest["files"]:
                     raise ValueError(f"Duplicate source file {name}")
                 manifest["files"][name] = {"url": url, algorithm: expected}
-                archive.add(path, arcname="browser-source/" + name)
-            index = Path(tmp) / "manifest.json"
-            index.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-            archive.add(index, arcname="browser-source/manifest.json")
-        with source.open("rb") as incoming, gzip.open(target, "wb") as out:
+                add_source(archive, name, path.read_bytes(), timestamp)
+            index = (json.dumps(manifest, indent=2) + "\n").encode()
+            add_source(archive, "manifest.json", index, timestamp)
+        with source.open("rb") as incoming, gzip.GzipFile(target, "wb", mtime=timestamp) as out:
             shutil.copyfileobj(incoming, out)
     with target.open("rb") as stream:
         result = hashlib.file_digest(stream, "sha256").hexdigest() + "  " + target.name + "\n"
