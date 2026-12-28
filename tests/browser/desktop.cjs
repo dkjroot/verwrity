@@ -16,7 +16,10 @@ from verwrity.desktop import create_desktop_app
 from verwrity.desktop_library import prepare
 from unittest.mock import Mock
 home = Path.cwd()
-prepare(home, Mock(askyesnocancel=Mock(return_value=False)), None)
+def start_writing(destination):
+    destination.mkdir(mode=0o700, parents=True)
+    return True
+assert prepare(home, Mock(), start_writing)
 with make_server("127.0.0.1", int(sys.argv[1]), lambda env, start: app(env,start), threaded=True) as httpd:
     app = create_desktop_app(home, secrets.token_bytes(32), httpd.server_port)
     thread = threading.Thread(target=httpd.serve_forever)
