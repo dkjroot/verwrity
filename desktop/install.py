@@ -21,11 +21,11 @@ from urllib.request import urlopen
 from zipfile import ZipFile
 
 if __package__:
-    from .audit import inventory, trim_staging
+    from .audit import trim_staging
     from .licences import index
     from .speech_wheel import rewrite
 else:
-    from audit import inventory, trim_staging
+    from audit import trim_staging
     from licences import index
     from speech_wheel import rewrite
 
@@ -146,8 +146,7 @@ def install(payload, destination, progress, report=None):
                     raise RuntimeError(f"Package installation failed. See {saved}") from None
             trim_staging(site)
             progress("Preparing the citation credits and checking the installation…")
-            index(root, site, revision)
-            check = inventory(root, site)
+            check = index(root, site, revision)
             if check["missing_notices"]:
                 raise RuntimeError(f"Missing licence information for {check['missing_notices']}")
             if check["issues"]:

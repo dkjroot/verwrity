@@ -37,6 +37,7 @@ class ArchiveTests(TestCase):
                                 side_effect=lambda path: save(path, {"findings": {}})))
         self.enterContext(patch.object(archive.review, "check_reports",
             side_effect=lambda path, *args: (read(path / "candidate.json"), read(path / "inventory.json"))))
+        self.enterContext(patch.object(archive.licences, "validate_links"))
         self.enterContext(patch.object(archive.sbom, "inventory_bom", return_value={"bom": True}))
         for target, installer in archive.INSTALLERS.items():
             build = self.root / target

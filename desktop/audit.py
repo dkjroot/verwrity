@@ -25,6 +25,36 @@ SUPPLEMENT = {"ctranslate2": "CTranslate2.txt", "espeakng-loader": "espeakng-loa
               "faster-whisper": "silero-vad.txt", "citeproc-py": "CSL-schema.txt"}
 
 
+def document_kind(path):
+    """Recognise complete notice trees, including files named for their authors or licence."""
+    path = str(path).replace("\\", "/").lower()
+    if path.endswith((".py", ".pyi", ".pyc", ".pyo")):
+        return None
+    if ".dist-info/sboms/" in path:
+        return "sboms"
+    if re.search(r"licen[cs]e|copying|notice|copyright|third.party|(?:^|/)(?:authors|patents|contributors)\b", path):
+        return "notices"
+    return None
+
+
+def package_documents(dist, site):
+    documents = {"notices": [], "sboms": []}
+    for item in dist.files or ():
+        kind = document_kind(item)
+        if kind:
+            path = Path(dist.locate_file(item))
+            if path.is_file():
+                documents[kind].append(path.resolve().relative_to(site).as_posix())
+    return documents
+
+
+def references(package, site):
+    refs = {site + name for name in package["notices"]}
+    if "supplement" in package:
+        refs.add(package["supplement"])
+    return refs
+
+
 def digest(path):
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
@@ -77,9 +107,7 @@ def inventory(root, packages, measure=False):
             issues.append("GPU package " + name)
         deps[name] = {"version": dist.version, "license": dist.metadata.get("License-Expression")
                       or (dist.metadata.get("License") or "").split("\n")[0][:120],
-                      "notices": [str(f) for f in dist.files or ()
-                                  if re.search(r"(licen[sc]e|copying|notice)", str(f), re.I)
-                                  and dist.locate_file(f).is_file()]}
+                      **package_documents(dist, packages)}
         if name in SUPPLEMENT:
             extra = "licences/" + SUPPLEMENT[name]
             if (root / extra).is_file():
@@ -117,7 +145,7 @@ def inventory(root, packages, measure=False):
             natives.append(rel)
             if GPU_LIB.match(name):
                 issues.append("GPU library " + rel)
-        if re.search(r"(^|/)(licen[sc]e|copying|notice|copyright|third.party)", rel, re.I):
+        if document_kind(rel):
             notices.append(rel)
         if name.endswith(".csl") and member and member.parts[0] == "citeproc_styles":
             groups["styles"].append(path)

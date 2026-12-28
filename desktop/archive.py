@@ -9,11 +9,11 @@ from tempfile import TemporaryDirectory
 from zipfile import ZipFile, ZIP_DEFLATED
 
 if __package__:
-    from . import advisories, review, sbom
+    from . import advisories, licences, review, sbom
     from .build import ROOT, HOSTS, download_notice, read_lock
     from .audit import digest
 else:
-    import advisories, review, sbom
+    import advisories, licences, review, sbom
     from build import ROOT, HOSTS, download_notice, read_lock
     from audit import digest
 
@@ -35,16 +35,7 @@ def copy(src, dest):
 
 
 def notices(target, inventory):
-    paths = set(inventory["notices"])
-    site = "Lib/site-packages/" if target == "windows" else "lib/python3.12/site-packages/"
-    for package in inventory["packages"].values():
-        paths.update(site + name.replace("\\", "/") for name in package["notices"])
-        if "supplement" in package:
-            paths.add(package["supplement"])
-    for name in sorted(paths):
-        # packaging/licenses/ contains Python code, not licence documents.
-        if name.endswith(".py"):
-            continue
+    for name in sorted(inventory["notices"]):
         path = PurePosixPath(name)
         if (path.is_absolute() or ".." in path.parts or "\\" in name or ":" in name
                 or name != path.as_posix() or name in inventory["native"]):
@@ -68,6 +59,8 @@ def check_candidate(folder, target, commit):
         for name, info in expected.items():
             if z.getinfo(name).file_size != info["bytes"] or hashlib.sha256(z.read(name)).hexdigest() != info["sha256"]:
                 raise ValueError(f"Notice mismatch for {name}")
+        site = "Lib/site-packages/" if target == "windows" else "lib/python3.12/site-packages/"
+        licences.validate_links(inventory, site, z.read)
     return candidate
 
 

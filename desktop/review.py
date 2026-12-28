@@ -7,11 +7,11 @@ import subprocess
 import tarfile
 
 if __package__:
-    from .audit import digest
+    from .audit import digest, references
     from .build import ROOT, HERE, HOSTS, read_lock
     from .sources import inputs
 else:
-    from audit import digest
+    from audit import digest, references
     from build import ROOT, HERE, HOSTS, read_lock
     from sources import inputs
 
@@ -65,9 +65,7 @@ def snapshot(target, inventory):
         raise ValueError("Installed package set differs from the dependency lock.")
     result = {}
     for name, item in packages.items():
-        refs = {site + ref.replace("\\", "/") for ref in item["notices"]}
-        if "supplement" in item:
-            refs.add(item["supplement"])
+        refs = references(item, site)
         if not refs:
             raise ValueError(f"No notice for {name}")
         evidence = {path: files[path]["sha256"] for path in refs}

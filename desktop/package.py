@@ -12,6 +12,7 @@ from zipfile import ZipFile
 from pathlib import Path
 
 from audit import digest, inventory
+from licences import validate_links
 from build import ACKNOWLEDGEMENT, HERE, ROOT, TARGET, PYTHON, download_notice, python, run, read_lock
 
 def unix_files(work, destination, revision):
@@ -162,6 +163,7 @@ def package(work):
     root = work / "runtime"
     site = root / ("Lib/site-packages" if TARGET == "windows" else "lib/python3.12/site-packages")
     result = inventory(root, site)
+    validate_links(result, site.relative_to(root).as_posix() + "/", lambda name: (root / name).read_bytes())
     (reports / "inventory.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
     if result["issues"] or (root / "REVISION").read_text().strip() != revision:
         raise SystemExit(f"Installed runtime audit failed: {result['issues'][:10]}")

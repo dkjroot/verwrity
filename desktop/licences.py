@@ -1,16 +1,17 @@
 """Build a readable notice index from the files actually installed."""
 from html import escape
-from importlib.metadata import distributions
+from html.parser import HTMLParser
+from posixpath import normpath
 import json
 from pathlib import Path
 import shutil
 import xml.etree.ElementTree as ET
-from urllib.parse import quote
+from urllib.parse import quote, unquote, urlsplit
 
 if __package__:
-    from .audit import SUPPLEMENT
+    from .audit import digest, inventory, references
 else:
-    from audit import SUPPLEMENT
+    from audit import digest, inventory, references
 
 
 def link(path, text):
@@ -54,6 +55,21 @@ def index(root, site, revision):
     for name in ("SCOWL_LICENSE.txt", "WordNet_license.txt", "SPELLING_SOURCE.txt", "THESAURUS_SOURCE.txt"):
         shutil.copy2(data / name, app / name)
     citations(site, folder)
+    report = inventory(root, site)
+    site_prefix = site.relative_to(root).as_posix() + "/"
+    write_index(folder, report, site_prefix, revision)
+    path = folder / "index.html"
+    size = path.stat().st_size
+    key = "licences/index.html"
+    report["files"][key] = {"bytes": size, "sha256": digest(path)}
+    report["bytes"] += size
+    report["sizes"]["(runtime)"] += size
+    report["notices"].append(key)
+    validate_links(report, site_prefix, lambda name: (root / name).read_bytes())
+    return report
+
+
+def write_index(folder, report, site_prefix, revision):
     with (folder / "index.html").open("w", encoding="utf-8") as out:
         out.write(f"""<!doctype html><html lang="en"><meta charset="utf-8"><title>Verwrity licences and source</title>
 <style>body{{max-width:60em;margin:2em auto;font:1.05em/1.5 system-ui;padding:0 1em}}</style>
@@ -66,26 +82,90 @@ See the <a href="Verwrity/THIRD_PARTY_NOTICES.txt">third-party credits</a> and
 See the <a href="downloads.json">download addresses and SHA-256 checksums</a>,
 <a href="Changes.txt">runtime changes</a> and <a href="Citations.html">citation credits</a>.</p>
 <h2>Included notices</h2><ul>""")
-        for path in sorted(folder.rglob("*")):
-            if path.is_file() and path.name not in ("index.html", "Citations.html", "downloads.json"):
-                relative = path.relative_to(folder)
-                out.write("<li>" + link(relative, relative.as_posix()) + "</li>\n")
+        rows = []
+        other = set(report["notices"]) - {"licences/" + name for name in (
+            "index.html", "Citations.html", "downloads.json", "Changes.txt", "runtime-sources.json")}
+        for name, package in sorted(report["packages"].items()):
+            docs = references(package, site_prefix)
+            if not docs:
+                raise ValueError(f"No licence information for {name}")
+            boms = {site_prefix + filename for filename in package["sboms"]}
+            other.difference_update((docs | boms) - {package.get("supplement")})
+            links = [link(Path("..") / path, Path(path).name) for path in sorted(docs)]
+            links.extend(link(Path("..") / path, "Bill of materials (" + Path(path).name + ")")
+                         for path in sorted(boms))
+            rows.append(f'<li data-package="{escape(name)}">{escape(name)} {escape(package["version"])} '
+                        + " · ".join(links) + "</li>\\n")
+        for path in sorted(other):
+            label = path.removeprefix("licences/")
+            out.write("<li>" + link(Path("..") / path, label) + "</li>\\n")
         out.write("</ul><h2>Python packages</h2><ul>")
-        for dist in sorted(distributions(path=[str(site)]), key=lambda d: d.name.lower()):
-            refs = []
-            extra = SUPPLEMENT.get(dist.name.lower().replace("_", "-"))
-            if extra:
-                refs.append(link(Path(extra), extra))
-            for item in dist.files or ():
-                if not any(x in item.name.lower() for x in ("license", "licence", "copying", "notice")):
-                    continue
-                path = Path(dist.locate_file(item)).resolve()
-                if path.is_file() and path.is_relative_to(root.resolve()):
-                    refs.append(link(Path("..") / path.relative_to(root.resolve()), item.name))
-            out.write(f"<li>{escape(dist.name)} {escape(dist.version)} {' '.join(refs)}</li>\n")
+        out.writelines(rows)
         out.write("</ul><h2>Upstream source downloads</h2>"
                   "<p>These links cover selected parts of the runtime, including the speech tools, "
                   "citation files and Python itself. See the <a href='runtime-sources.json'>checksums</a>.</p><ul>")
         for name, item in json.loads((folder / "runtime-sources.json").read_bytes()).items():
             out.write(f'<li><a href="{escape(item["url"])}">{escape(name)}</a></li>\n')
         out.write("</ul></html>")
+
+
+class LocalLinks(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.paths = set()
+        self.rows = {}
+        self.package = None
+
+    def handle_starttag(self, tag, attrs):
+        values = dict(attrs)
+        if tag == "li":
+            self.package = values.get("data-package")
+            if self.package is not None:
+                if self.package in self.rows:
+                    raise ValueError(f"Duplicate licence row for {self.package}")
+                self.rows[self.package] = set()
+        if tag != "a":
+            return
+        url = urlsplit(values["href"])
+        if url.scheme == "https" and url.netloc:
+            return
+        path = unquote(url.path)
+        if url.scheme or url.netloc or path.startswith("/") or "\\" in path:
+            raise ValueError(f"Unexpected licence link {path}")
+        target = normpath("licences/" + path)
+        self.paths.add(target)
+        if self.package is not None:
+            self.rows[self.package].add(target)
+
+    def handle_endtag(self, tag):
+        if tag == "li":
+            self.package = None
+
+
+def validate_links(report, site_prefix, read):
+    """Check rendered HTML against installed files, including the separate CSL index."""
+    pages = {}
+    for name in ("index.html", "Citations.html"):
+        parser = LocalLinks()
+        parser.feed(read("licences/" + name).decode("utf-8"))
+        parser.close()
+        pages[name] = parser
+        for path in parser.paths:
+            if not report["files"].get(path, {}).get("bytes"):
+                raise ValueError(f"Broken link in {name} to {path}")
+    main = pages["index.html"]
+    missing = set(report["notices"]) - main.paths - {"licences/index.html"}
+    if missing:
+        raise ValueError(f"Unlinked notice {min(missing)}")
+    if set(main.rows) != set(report["packages"]):
+        raise ValueError("Licence index does not match installed packages.")
+    for name, package in report["packages"].items():
+        expected = references(package, site_prefix)
+        boms = {site_prefix + filename for filename in package["sboms"]}
+        if not expected or main.rows[name] != expected | boms:
+            raise ValueError(f"Incorrect links for {name}")
+    prefixes = tuple(site_prefix + part for part in (
+        "citeproc_styles/styles/", "citeproc/data/styles/", "citeproc/data/locales/"))
+    styles = {path for path in report["files"] if path.startswith(prefixes) and path.endswith((".csl", ".xml"))}
+    if styles != pages["Citations.html"].paths:
+        raise ValueError("Citation credits do not match the installed styles and locales.")
