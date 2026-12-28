@@ -201,6 +201,8 @@ Artwork and examples
   The project maintainer credits OpenAI ChatGPT for the library and desk
   illustrations, favicon, quill, microphone and speaker icons, and the four
   examples in user-guides/screenshots, including their sample text.
+  The maintainer includes these under GPL version 3 only to the extent
+  that he holds rights in them. See LICENSING.md for details.
   The synthetic speech recognition test is generated from the text in
   desktop/speech_sample.py with eSpeak NG 1.52.0 (US English voice) using
   espeakng-loader 0.2.4. It contains no recording of a person.

@@ -64,6 +64,13 @@ class KokoroModelInstaller:
             if not self._valid_file(asset, target):
                 self._download(asset, target)
             installed[asset.filename] = str(target.resolve())
+        # The catalogue imports our pinned asset list. Read its terms only on installation.
+        from verwrity.ai.model_terms import kokoro_notice
+        from verwrity.project.files import atomic_write
+        try:
+            atomic_write(self.root / "LICENSE-INFO.txt", kokoro_notice(self.assets).encode("utf-8"))
+        except OSError as error:
+            raise ModelDownloadError("Could not save Kokoro's licence information. Check the folder and try again.") from error
         return installed
 
     @staticmethod

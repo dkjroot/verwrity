@@ -51,3 +51,20 @@ MODELS = catalogue()
 def acknowledged(data, key):
     return (isinstance(data, dict) and key in MODELS
             and data.get("acknowledge_licence") == MODELS[key]["ack"])
+
+
+def kokoro_notice(assets):
+    """Keep the provenance of the two downloads alongside the verified files."""
+    model = MODELS["kokoro"]
+    lines = [
+        f"{model['title']} by {model['publisher']}", model["card"], "",
+        f"The publisher lists the model under {model['licence']} (Apache-2.0).",
+        model["terms"], "",
+        "See the publisher's voice list for the individual voices and usage notes.",
+        model["voices"], "",
+        "Verwrity uses the ONNX conversion and voice pack from this release.",
+        model["conversion"], "", "Verified downloads and SHA-256 checksums", "",
+    ]
+    for asset in assets:
+        lines.extend([asset.filename, asset.url, asset.sha256, ""])
+    return "\n".join(lines)

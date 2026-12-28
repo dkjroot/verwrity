@@ -317,8 +317,8 @@
   "notice/lib/python3.12/site-packages/typer/_click/LICENSE.txt": "9a8ad106a394e853bfe21f42f4e72d592819a22805d991b5f3275029292b658d",
   "notice/lib/python3.12/site-packages/typing_extensions-4.16.0.dist-info/licenses/LICENSE": "3b2f81fe21d181c499c59a256c8e1968455d6689d269aa85373bfb6af41da3bf",
   "notice/lib/python3.12/site-packages/typing_inspection-0.4.5.dist-info/licenses/LICENSE": "804b59b25f2c31bd278f9202a19ae49a3945aa2664387e2d0a128c7cacc61ec3",
-  "notice/lib/python3.12/site-packages/verwrity-0.1.0.dist-info/licenses/LICENSING.md": "1ce658ba493dbbcd43e614d7cec214aa31a5ce34a20a7ffaccef34fb32998ab1",
-  "notice/lib/python3.12/site-packages/verwrity-0.1.0.dist-info/licenses/THIRD_PARTY_NOTICES.txt": "6cad41e79753a4f7668ef8e5b7d93d2a4f254f6884861a81712c8afd9e45c6da",
+  "notice/lib/python3.12/site-packages/verwrity-0.1.0.dist-info/licenses/LICENSING.md": "1079740b67719cfe19c0fd6ddc1b725d751c85ab339339c9dfcd2808d574d4b2",
+  "notice/lib/python3.12/site-packages/verwrity-0.1.0.dist-info/licenses/THIRD_PARTY_NOTICES.txt": "e2ead238cbe33c34d670a80f08a65d939f34486581f468f3699fd52075b37ad2",
   "notice/lib/python3.12/site-packages/verwrity-0.1.0.dist-info/licenses/license.txt": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
   "notice/lib/python3.12/site-packages/verwrity-0.1.0.dist-info/licenses/third_party/bibtexparser.txt": "c02f8a4a92559c753d7f774ff0b00b2d9fa90fe516cf0942e28c5c4153b321ca",
   "notice/lib/python3.12/site-packages/verwrity-0.1.0.dist-info/licenses/third_party/browser-editor-licenses.txt": "50b4b4d26333346e067fba525ce3ecda8d7b8b673a5c41c9ffabef94fee05694",
@@ -362,11 +362,11 @@
   "notice/licences/Python/LICENSE.zlib-ng.txt": "6c9f0d975b41afaa34d22f55bb8986ce69e5cb7ad327cb2b28820cd425edf5ee",
   "notice/licences/Python/LICENSE.zlib.txt": "e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2",
   "notice/licences/Python/LICENSE.zstd.txt": "7055266497633c9025b777c78eb7235af13922117480ed5c674677adc381c9d8",
-  "notice/licences/Verwrity/LICENSING.md": "1ce658ba493dbbcd43e614d7cec214aa31a5ce34a20a7ffaccef34fb32998ab1",
+  "notice/licences/Verwrity/LICENSING.md": "1079740b67719cfe19c0fd6ddc1b725d751c85ab339339c9dfcd2808d574d4b2",
   "notice/licences/Verwrity/SCOWL_LICENSE.txt": "090575a131b4260926c7a6b30a90aca0f5db5fbb5c46778e0c5855227bf6ebc3",
   "notice/licences/Verwrity/SPELLING_SOURCE.txt": "997fe9108d4726908fbbcb9ef6b2d0a58e3fbb4bb03c30f489810846a04fa2d7",
   "notice/licences/Verwrity/THESAURUS_SOURCE.txt": "71f95e9f812207ae84361c0a3a2f38bcc56dfb9aa6a182b01b64a5471279276d",
-  "notice/licences/Verwrity/THIRD_PARTY_NOTICES.txt": "6cad41e79753a4f7668ef8e5b7d93d2a4f254f6884861a81712c8afd9e45c6da",
+  "notice/licences/Verwrity/THIRD_PARTY_NOTICES.txt": "e2ead238cbe33c34d670a80f08a65d939f34486581f468f3699fd52075b37ad2",
   "notice/licences/Verwrity/WordNet_license.txt": "23dbc4f3ea771304e5ab3e5709843813d2619f3c0cfc81229b53fcdb9985f29a",
   "notice/licences/Verwrity/license.txt": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
   "notice/licences/Verwrity/third_party/bibtexparser.txt": "c02f8a4a92559c753d7f774ff0b00b2d9fa90fe516cf0942e28c5c4153b321ca",
@@ -379,7 +379,7 @@
   "notice/licences/eSpeak-NG/COPYING.BSD2": "a8b0c1c7d7af6c0415c068be8cf373799d1a42b0707b79dc4ccfcaf593cd902d",
   "notice/licences/eSpeak-NG/COPYING.UCD": "be029c50df83105a810e391778b6edcb522d6cb4b4e142332aca54437a499bf7",
   "notice/licences/espeakng-loader.txt": "b05c73bb1335b4320ec97edff106b3991c12d0acdc6e899c96f061a15039119f",
-  "notice/licences/kernels.txt": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+  "notice/licences/kernels.txt": "ae7fa4602d9adbc9d2a922577c93d290489508b75fcfec1434a9a4db2ceaa8ce",
   "notice/licences/runtime-sources.json": "cc7d5fd9f217eddcc00a78bf34057e9b5257c9118c7dc5aa0acfb3c0e7d98ac4",
   "notice/licences/silero-vad.txt": "2e63e9a38b6e8fc0c7bc37ce174caca1862870856c6daf5697cfb785e925520b",
   "notice/licences/terms/GCC-exception-3.1.txt": "7103d4f7f7e2f8ce10d282a05e0689637f8d6d9ef7b399d808d1da313e69b960",
@@ -388,7 +388,7 @@
   "notice/licences/terms/LGPL-2.1-only.txt": "5749785c8bdefafcb5d798270ed0a967036fe2ca63dcedade1627565dfef81d2",
   "notice/licences/terms/LGPL-3.0-only.txt": "996af0513df21f7496288951c41428a03c174e9e4a9d63665c57d670f845ccb1",
   "notice/licences/terms/MPL-2.0.txt": "fab3dd6bdab226f1c08630b1dd917e11fcb4ec5e1e020e2c16f83a0a13863e85",
-  "notice/licences/tokenizers.txt": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+  "notice/licences/tokenizers.txt": "8a1731565f2569fe553c78122e4645b4e22c4ea2be42c8cc024b7cb8c358c8e8",
   "package/accelerate": [
     "1.16.0",
     "Apache",
@@ -537,7 +537,7 @@
   "package/kernels": [
     "0.19.3",
     "Apache-2.0",
-    "c4df494f2173732545b9dfba37ff57c996710cd47853a35964287eb98d9833de"
+    "44e85dd2d327bf3b46276b7765a9792ed853d62a470b193c106dfce1c148f05f"
   ],
   "package/kokoro-onnx": [
     "0.7.0",
@@ -682,7 +682,7 @@
   "package/tokenizers": [
     "0.23.3",
     "",
-    "cd842e4833d2ba6f7ff70cde7ad1cc82f39d0590f9561870fc0f64f994136b7c"
+    "f1203dcae4dcba55c59aef0f95204505deafb8d5ef5133ac235f75b1d72ec37c"
   ],
   "package/tomlkit": [
     "0.15.3",
@@ -732,7 +732,7 @@
   "package/verwrity": [
     "0.1.0",
     "GPL-3.0-only",
-    "73d16ee74a3285373263416b65577fde369222e75a43be0fcb433159ec2ba3af"
+    "4c9bbba051da440355dac98f9cd92886457a744a547977266d4e231c693bce13"
   ],
   "package/werkzeug": [
     "3.1.9",

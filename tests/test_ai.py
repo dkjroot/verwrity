@@ -93,6 +93,18 @@ class KokoroModelInstallerTest(unittest.TestCase):
             self.assertEqual(mocked.call_count, 2)
             self.assertEqual([Path(installed[asset.filename]).read_bytes() for asset in assets], contents)
             self.assertTrue(installer.ready())
+            notice = Path(directory, "LICENSE-INFO.txt")
+            text = notice.read_text(encoding="utf-8")
+            for expected in ("Hexgrad", "Apache-2.0", "VOICES.md", "kokoro-onnx"):
+                self.assertIn(expected, text)
+            for asset in assets:
+                self.assertIn(asset.sha256, text)
+                self.assertIn(asset.url, text)
+            notice.unlink()
+            with patch("verwrity.ai.models.urlopen") as fetch:
+                self.assertEqual(installer.install(), installed)
+                fetch.assert_not_called()
+            self.assertEqual(notice.read_text(encoding="utf-8"), text)
 
     def test_rejects_bad_hash_and_removes_partial_download(self):
         with tempfile.TemporaryDirectory() as directory:

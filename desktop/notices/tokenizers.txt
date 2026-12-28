@@ -1,3 +1,7 @@
+Hugging Face tokenizers 0.23.3 (Apache-2.0)
+The package credits Nicolas Patry and Anthony Moi.
+https://github.com/huggingface/tokenizers
+
                                  Apache License
                            Version 2.0, January 2004
                         http://www.apache.org/licenses/

@@ -4,6 +4,8 @@ Copyright in the project's original contributions belongs to Dave (GitHub: [`dkj
 
 Except for separately identified third-party components and assets, this project's original code and documentation are free software: you may redistribute them and/or modify them under the **GNU General Public License, version 3** (`GPL-3.0-only`), published by the Free Software Foundation. The complete license is in [license.txt](license.txt). The software is provided without warranty; see that license for details. This notice grants version 3, without an "or any later version" option.
 
+The illustrations, icons, guide screenshots and example text credited to ChatGPT in [the credits](THIRD_PARTY_NOTICES.txt) are included under the same GPL version 3 only, to the extent that I hold rights in them. I don't claim exclusive rights in raw AI output. Any third-party material keeps its own terms.
+
 ## The maintainer's request and your legal rights
 
 The README asks people to keep the software freely available, avoid profiting from paid copies or services built around it, use the official GitHub repository, and send voluntary development support directly to the maintainer. These are requests, not added license conditions. Commercial use, charging for copies, lawful forks, and redistribution remain permitted by GPLv3. Recipients keep their license rights; donations and maintainer approval are not prerequisites.

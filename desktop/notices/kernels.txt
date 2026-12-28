@@ -1,3 +1,7 @@
+Hugging Face kernels 0.19.3 (Apache-2.0)
+The package credits Daniel de Kok and David Holtz.
+https://github.com/huggingface/kernels
+
                                  Apache License
                            Version 2.0, January 2004
                         http://www.apache.org/licenses/
