@@ -4,6 +4,7 @@ import json
 import os
 import platform
 import plistlib
+import re
 import shutil
 import subprocess
 import tarfile
@@ -97,26 +98,31 @@ def linux(work, revision):
     return target
 
 
+def compiler_version(output):
+    match = re.search(r"Compiler engine version:\s*Inno Setup (6\.\d+(?:\.\d+)+)\b", output)
+    if not match:
+        raise RuntimeError(f"Review this Inno Setup version: {output[:500]}")
+    return match[1]
+
+
 def windows(work, revision):
     compiler = Path(os.environ["ProgramFiles(x86)"]) / "Inno Setup 6/ISCC.exe"
     if not compiler.exists():
         compiler = shutil.which("iscc") or "iscc"
-    version = subprocess.check_output([
-        "powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
-        "(Get-Item -LiteralPath $env:VERWRITY_ISCC).VersionInfo.ProductVersion"],
-        env=dict(os.environ, VERWRITY_ISCC=str(compiler)), text=True).strip()
-    if not version.startswith("6."):
-        raise RuntimeError(f"Review this Inno Setup version: {version}")
-    (work / "inno.json").write_text(json.dumps({"version": version, "compiler_sha256": digest(Path(compiler))}))
     folder = "runtime-" + revision[:12]
     lock = read_lock(TARGET)
     source = lock["python"]
     notice = work / "Downloads.txt"
     notice.write_text(download_notice(lock), encoding="utf-8")
-    run(compiler, "/Qp", "/O"+str(work), "/DPayload="+str(work / "setup.pyz"),
+    output = subprocess.check_output([compiler, "/O"+str(work), "/DPayload="+str(work / "setup.pyz"),
         "/DNotice="+str(notice), "/DAcknowledgement="+ACKNOWLEDGEMENT,
         "/DTransfer="+str(round(lock["download_bytes"] / 1_000_000)),
-        "/DPythonURL="+source["url"], "/DPythonHash="+source["sha256"], "/DBuild="+folder, HERE / "setup.iss")
+        "/DPythonURL="+source["url"], "/DPythonHash="+source["sha256"], "/DBuild="+folder, HERE / "setup.iss"],
+        errors="replace", text=True)
+    # ISCC.exe can have a placeholder ProductVersion. Use the engine that built the file.
+    version = compiler_version(output)
+    print("Inno Setup", version)
+    (work / "inno.json").write_text(json.dumps({"version": version, "compiler_sha256": digest(Path(compiler))}))
     target = work / "Verwrity-Windows-x64-Setup.exe"
     # Never run a silent installation on the developer's desktop.
     if os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted":
